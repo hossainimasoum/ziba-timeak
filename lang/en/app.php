@@ -240,4 +240,7 @@ return [
     'step_3_title' => 'Verified Confirmation',
     'step_3_desc' => 'The provider confirms your deposit, secures your appointment, and you can rate after your visit.',
     'starting_from' => 'Starting from',
+    'theme_light' => 'Light',
+    'theme_dark' => 'Dark',
+    'theme_toggle_label' => 'Toggle Dark / Light Mode',
 ];

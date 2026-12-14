@@ -14,24 +14,23 @@
     }
 @endphp
 
-<!-- 1. Inverse White Editorial Hero (Zero Black Gradients — Architectural Split Gallery) -->
-<section class="bg-white border-b border-black/10">
+<!-- 1. Clean Architectural Split Hero (No Dark Gradients — Adapts to Light & Dark Theme) -->
+<section class="v-bg border-b v-border">
     <div class="max-w-[1170px] mx-auto px-5 sm:px-8 py-12 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        <!-- Start Column: Editorial Typography + Search Bar -->
         <div class="lg:col-span-7 space-y-6">
-            <p class="text-[11px] uppercase tracking-[0.25em] text-[#666666]">
+            <p class="text-[11px] uppercase tracking-[0.25em] v-muted">
                 {{ __('app.hero_badge') }}
             </p>
-            <h1 class="text-[30px] sm:text-[38px] font-light leading-tight text-[#0D0D0D]">
+            <h1 class="text-[30px] sm:text-[38px] font-light leading-tight v-text">
                 {{ __('app.hero_title') }}
             </h1>
-            <p class="text-[17px] sm:text-[20px] font-light leading-relaxed text-[#666666] max-w-xl">
+            <p class="text-[17px] sm:text-[20px] font-light leading-relaxed v-muted max-w-xl">
                 {{ __('app.hero_subtitle') }}
             </p>
 
             <!-- Search & Filter Bar -->
             <form method="GET" action="{{ route('home') }}"
-                  class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-[#F6F6F6] border border-black/12 rounded-[3px] p-3">
+                  class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 v-surface-band border v-border rounded-[3px] p-3">
                 <input type="text" name="q" value="{{ $q }}" placeholder="{{ __('app.search_placeholder') }}"
                        class="sm:col-span-2 vand-input px-4 py-2.5 text-sm">
 
@@ -57,23 +56,22 @@
                     @endforeach
                 </select>
 
-                <button type="submit"
-                        class="rounded-[3px] bg-[#0D0D0D] px-6 py-2.5 text-sm font-normal text-white hover:bg-[#444444] transition">
+                <button type="submit" class="v-btn-primary px-6 py-2.5 text-sm font-normal">
                     {{ __('app.search_button') }}
                 </button>
             </form>
         </div>
 
-        <!-- End Column: Clean Framed Editorial Visual (No Dark Overlay) -->
+        <!-- Clean Framed Editorial Visual (No Black Gradient Overlay) -->
         <div class="lg:col-span-5">
-            <div class="border border-black/12 rounded-[3px] bg-[#F7F7F7] p-3">
+            <div class="border v-border rounded-[3px] v-surface-band p-3">
                 <div class="aspect-[4/3] overflow-hidden rounded-[2px]">
                     <img src="{{ asset('images/salon-beauty.jpg') }}"
                          alt="{{ __('app.brand_name') }}"
                          class="w-full h-full object-cover grayscale contrast-105">
                 </div>
-                <div class="pt-3 px-1 flex items-center justify-between text-[11px] text-[#666666]">
-                    <span class="vand-editorial-serif italic text-[#0D0D0D]">{{ __('app.brand_name') }} Editorial</span>
+                <div class="pt-3 px-1 flex items-center justify-between text-[11px] v-muted">
+                    <span class="vand-editorial-serif italic v-text">{{ __('app.brand_name') }} Editorial</span>
                     <span>{{ __('app.featured_salons') }} &amp; {{ __('app.featured_stylists') }}</span>
                 </div>
             </div>
@@ -81,37 +79,37 @@
     </div>
 </section>
 
-<!-- Added Idea 1: Minimalist 3-Discipline Architectural Index Strip -->
-<section class="bg-[#FAFAFA] border-b border-black/10">
-    <div class="max-w-[1170px] mx-auto px-5 sm:px-8 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse divide-black/10">
+<!-- 3-Discipline Architectural Index Strip -->
+<section class="v-surface-alt border-b v-border">
+    <div class="max-w-[1170px] mx-auto px-5 sm:px-8 grid grid-cols-1 sm:grid-cols-3">
         <a href="{{ route('home', ['type' => 'salon', 'category' => 'mens_barbershop']) }}"
-           class="group py-6 sm:px-6 first:ps-0 last:pe-0 flex items-center justify-between hover:bg-white transition">
+           class="group py-6 sm:px-6 ps-0 border-b sm:border-b-0 sm:border-e v-border flex items-center justify-between hover:opacity-75 transition">
             <div>
-                <span class="text-[11px] font-mono text-[#888888]" dir="ltr">01</span>
-                <div class="mt-1 text-base font-normal text-[#0D0D0D] group-hover:underline">{{ __('app.discipline_mens') }}</div>
+                <span class="text-[11px] font-mono v-subtle" dir="ltr">01</span>
+                <div class="mt-1 text-base font-normal v-text group-hover:underline">{{ __('app.discipline_mens') }}</div>
             </div>
-            <span class="text-sm text-[#666666] group-hover:text-[#0D0D0D] transition">→</span>
+            <span class="text-sm v-muted transition">→</span>
         </a>
         <a href="{{ route('home', ['type' => 'salon', 'category' => 'womens_salon']) }}"
-           class="group py-6 sm:px-6 flex items-center justify-between hover:bg-white transition">
+           class="group py-6 sm:px-6 border-b sm:border-b-0 sm:border-e v-border flex items-center justify-between hover:opacity-75 transition">
             <div>
-                <span class="text-[11px] font-mono text-[#888888]" dir="ltr">02</span>
-                <div class="mt-1 text-base font-normal text-[#0D0D0D] group-hover:underline">{{ __('app.discipline_womens') }}</div>
+                <span class="text-[11px] font-mono v-subtle" dir="ltr">02</span>
+                <div class="mt-1 text-base font-normal v-text group-hover:underline">{{ __('app.discipline_womens') }}</div>
             </div>
-            <span class="text-sm text-[#666666] group-hover:text-[#0D0D0D] transition">→</span>
+            <span class="text-sm v-muted transition">→</span>
         </a>
         <a href="{{ route('home', ['type' => 'mobile_stylist']) }}"
-           class="group py-6 sm:px-6 last:pe-0 flex items-center justify-between hover:bg-white transition">
+           class="group py-6 sm:px-6 pe-0 flex items-center justify-between hover:opacity-75 transition">
             <div>
-                <span class="text-[11px] font-mono text-[#888888]" dir="ltr">03</span>
-                <div class="mt-1 text-base font-normal text-[#0D0D0D] group-hover:underline">{{ __('app.discipline_mobile') }}</div>
+                <span class="text-[11px] font-mono v-subtle" dir="ltr">03</span>
+                <div class="mt-1 text-base font-normal v-text group-hover:underline">{{ __('app.discipline_mobile') }}</div>
             </div>
-            <span class="text-sm text-[#666666] group-hover:text-[#0D0D0D] transition">→</span>
+            <span class="text-sm v-muted transition">→</span>
         </a>
     </div>
 </section>
 
-<!-- 2. Alternating Clean White / Soft-Gray Split Showcase Bands (Zero Gradients) -->
+<!-- 2. Alternating Split Showcase Bands (Zero Gradients) -->
 @if(! $isFiltered && $showcaseItems->isNotEmpty())
     @foreach($showcaseItems as $idx => $entry)
         @php
@@ -125,11 +123,10 @@
             $isOdd = $idx % 2 === 1;
             $minPrice = $provider->activeServices()->min('price');
         @endphp
-        <section class="{{ $isOdd ? 'bg-[#F6F6F6]' : 'bg-white' }} border-b border-black/10 py-16 sm:py-24">
+        <section class="{{ $isOdd ? 'v-surface-band' : 'v-bg' }} border-b v-border py-16 sm:py-24">
             <div class="max-w-[1170px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-                <!-- Image Frame (alternates side, clean un-gradiented framing) -->
                 <div class="lg:col-span-6 {{ $isOdd ? 'lg:order-2' : 'lg:order-1' }}">
-                    <div class="border border-black/12 rounded-[3px] bg-white p-3 shadow-[0_6px_24px_rgba(0,0,0,0.05)]">
+                    <div class="v-card p-3">
                         <div class="aspect-[16/10] overflow-hidden rounded-[2px]">
                             <img src="{{ $bgImage }}"
                                  alt="{{ $provider->displayName() }}"
@@ -138,36 +135,34 @@
                     </div>
                 </div>
 
-                <!-- Editorial Details + Price Preview + Crisp VAND-Dimension CTA -->
                 <div class="lg:col-span-6 {{ $isOdd ? 'lg:order-1' : 'lg:order-2' }}">
                     <div class="max-w-[460px]">
-                        <div class="flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-[#666666] mb-3">
-                            <span class="font-mono text-[#0D0D0D]" dir="ltr">0{{ $idx + 1 }}</span>
+                        <div class="flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] v-muted mb-3">
+                            <span class="font-mono v-text" dir="ltr">0{{ $idx + 1 }}</span>
                             <span>•</span>
                             <span>{{ __('app.categories.' . $catKey) }}</span>
                             <span>•</span>
                             <span>{{ $provider->displayCity() }}</span>
                         </div>
 
-                        <h2 class="text-[28px] sm:text-[34px] font-light leading-tight text-[#0D0D0D]">
+                        <h2 class="text-[28px] sm:text-[34px] font-light leading-tight v-text">
                             {{ $provider->displayName() }}
                         </h2>
 
-                        <p class="mt-3.5 text-[18px] sm:text-[21px] font-light leading-snug text-[#666666]">
+                        <p class="mt-3.5 text-[18px] sm:text-[21px] font-light leading-snug v-muted">
                             {{ $provider->displayDescription() ?? ($isSalon ? $provider->displayAddress() : $provider->displayCoverageAreas()) }}
                         </p>
 
-                        <!-- Added Idea 2: Transparent Rating & Starting Price Preview -->
-                        <div class="mt-6 pt-4 border-t border-black/10 flex flex-wrap items-center gap-6 text-xs text-[#555555]">
+                        <div class="mt-6 pt-4 border-t v-border flex flex-wrap items-center gap-6 text-xs v-muted">
                             <x-star-rating :rating="$provider->averageRating()" :count="$provider->visibleReviews()->count()" />
                             @if($minPrice)
-                                <span>{{ __('app.starting_from') }}: <strong class="text-[#0D0D0D] font-medium">{{ number_format((float) $minPrice) }}</strong></span>
+                                <span>{{ __('app.starting_from') }}: <strong class="v-text font-medium">{{ number_format((float) $minPrice) }}</strong></span>
                             @endif
                         </div>
 
                         <div class="mt-7">
                             <a href="{{ $routeUrl }}"
-                               class="inline-flex items-center justify-center w-full sm:w-[360px] h-[45px] rounded-[3px] bg-[#0D0D0D] text-[15px] font-light text-white hover:bg-[#444444] transition">
+                               class="inline-flex items-center justify-center w-full sm:w-[360px] h-[45px] v-btn-primary text-[15px] font-light">
                                 {{ __('app.view_details_book') }}
                             </a>
                         </div>
@@ -178,41 +173,41 @@
     @endforeach
 @endif
 
-<!-- Added Idea 3: Clean 3-Step Reservation Guide Strip -->
-<section class="bg-white border-b border-black/10 py-14 sm:py-20">
+<!-- 3-Step Reservation Guide -->
+<section class="v-bg border-b v-border py-14 sm:py-20">
     <div class="max-w-[1170px] mx-auto px-5 sm:px-8">
-        <h2 class="text-[26px] sm:text-[30px] font-light text-[#0D0D0D] mb-10">{{ __('app.how_it_works_title') }}</h2>
+        <h2 class="text-[26px] sm:text-[30px] font-light v-text mb-10">{{ __('app.how_it_works_title') }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             @foreach([1, 2, 3] as $stepNum)
-                <div class="rounded-[3px] border border-black/12 bg-[#FAFAFA] p-6 space-y-2.5">
-                    <span class="inline-block text-xs font-mono text-[#777777]" dir="ltr">0{{ $stepNum }}</span>
-                    <h3 class="text-lg font-normal text-[#0D0D0D]">{{ __("app.step_{$stepNum}_title") }}</h3>
-                    <p class="text-sm font-light text-[#666666] leading-relaxed">{{ __("app.step_{$stepNum}_desc") }}</p>
+                <div class="rounded-[3px] border v-border v-surface-alt p-6 space-y-2.5">
+                    <span class="inline-block text-xs font-mono v-subtle" dir="ltr">0{{ $stepNum }}</span>
+                    <h3 class="text-lg font-normal v-text">{{ __("app.step_{$stepNum}_title") }}</h3>
+                    <p class="text-sm font-light v-muted leading-relaxed">{{ __("app.step_{$stepNum}_desc") }}</p>
                 </div>
             @endforeach
         </div>
     </div>
 </section>
 
-<!-- 3. Light Architectural Directory Section -->
-<section class="bg-[#F6F6F6] border-b border-black/10 py-16 sm:py-24">
+<!-- Directory Section -->
+<section class="v-surface-band border-b v-border py-16 sm:py-24">
     <div class="max-w-[1170px] mx-auto px-5 sm:px-8">
         <div class="max-w-[540px] mb-12">
-            <h2 class="text-[28px] sm:text-[34px] font-light text-[#0D0D0D]">{{ __('app.directory_title') }}</h2>
-            <p class="mt-2 text-[17px] sm:text-[19px] font-light text-[#666666]">{{ __('app.directory_subtitle') }}</p>
+            <h2 class="text-[28px] sm:text-[34px] font-light v-text">{{ __('app.directory_title') }}</h2>
+            <p class="mt-2 text-[17px] sm:text-[19px] font-light v-muted">{{ __('app.directory_subtitle') }}</p>
         </div>
 
         @if($salons->isEmpty() && $stylists->isEmpty())
-            <div class="rounded-[3px] border border-black/15 bg-white p-12 text-center text-[#666666]">
+            <div class="v-card p-12 text-center v-muted">
                 {{ __('app.no_providers_found') }}
             </div>
         @endif
 
         @if($salons->isNotEmpty())
             <div class="mb-14">
-                <div class="flex items-center justify-between border-b border-black/10 pb-3 mb-6">
-                    <h3 class="text-xl font-light text-[#0D0D0D]">{{ __('app.featured_salons') }}</h3>
-                    <span class="text-xs text-[#666666]">{{ $salons->count() }}</span>
+                <div class="flex items-center justify-between border-b v-border pb-3 mb-6">
+                    <h3 class="text-xl font-light v-text">{{ __('app.featured_salons') }}</h3>
+                    <span class="text-xs v-muted">{{ $salons->count() }}</span>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach($salons as $salon)
@@ -224,9 +219,9 @@
 
         @if($stylists->isNotEmpty())
             <div>
-                <div class="flex items-center justify-between border-b border-black/10 pb-3 mb-6">
-                    <h3 class="text-xl font-light text-[#0D0D0D]">{{ __('app.featured_stylists') }}</h3>
-                    <span class="text-xs text-[#666666]">{{ $stylists->count() }}</span>
+                <div class="flex items-center justify-between border-b v-border pb-3 mb-6">
+                    <h3 class="text-xl font-light v-text">{{ __('app.featured_stylists') }}</h3>
+                    <span class="text-xs v-muted">{{ $stylists->count() }}</span>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach($stylists as $stylist)
