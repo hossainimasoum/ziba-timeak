@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\ManagesProviderBookings;
+use App\Http\Controllers\Concerns\ManagesProviderServices;
+use App\Models\Booking;
+use App\Models\MobileStylist;
+use App\Models\Salon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class MobileStylistController extends Controller
+{
+    use ManagesProviderBookings, ManagesProviderServices;
+
+    protected function ownedProvider(Request $request): Salon|MobileStylist|null
+    {
+        return $request->user()->mobileStylist;
+    }
+
+    public function dashboard(Request $request): View
+    {
+        $stylist = $request->user()->mobileStylist;
+        $services = $stylist ? $stylist->services()->latest()->get() : collect();
+        $bookings = $stylist ? $stylist->bookings()->with(['customer', 'service'])->latest()->get() : collect();
+
+        $stats = [
+            'total' => $bookings->count(),
+            'awaiting' => $bookings->where('status', Booking::STATUS_AWAITING_CONFIRMATION)->count(),
+            'confirmed' => $bookings->where('status', Booking::STATUS_CONFIRMED)->count(),
+            'completed' => $bookings->where('status', Booking::STATUS_COMPLETED)->count(),
+        ];
+
+        return view('stylist.dashboard', compact('stylist', 'services', 'bookings', 'stats'));
+    }
+
+    public function saveProfile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'display_name_en' => ['required', 'string', 'max:150'],
+            'display_name_fa' => ['required', 'string', 'max:150'],
+            'specialty' => ['required', Rule::in(MobileStylist::SPECIALTIES)],
+            'city_en' => ['required', 'string', 'max:100'],
+            'city_fa' => ['required', 'string', 'max:100'],
+            'coverage_areas_en' => ['required', 'string', 'max:500'],
+            'coverage_areas_fa' => ['required', 'string', 'max:500'],
+            'max_radius_km' => ['required', 'integer', 'min:1', 'max:200'],
+            'travel_fee' => ['required', 'numeric', 'min:0'],
+            'phone' => ['required', 'string', 'max:30'],
+            'bio_en' => ['nullable', 'string', 'max:1000'],
+            'bio_fa' => ['nullable', 'string', 'max:1000'],
+            'deposit_card_info' => ['nullable', 'string', 'max:500'],
+            'is_available' => ['nullable', 'boolean'],
+        ]);
+
+        $validated['is_available'] = $request->boolean('is_available');
+
+        $stylist = $request->user()->mobileStylist;
+        if ($stylist) {
+            $stylist->update($validated);
+        } else {
+            $validated['user_id'] = $request->user()->id;
+            $validated['slug'] = Str::slug($validated['display_name_en']) . '-' . Str::lower(Str::random(4));
+            $validated['status'] = 'pending';
+            MobileStylist::create($validated);
+        }
+
+        return back()->with('success', __('app.stylist_saved_success'));
+    }
+}

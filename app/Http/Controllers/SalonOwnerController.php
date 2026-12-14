@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\ManagesProviderBookings;
+use App\Http\Controllers\Concerns\ManagesProviderServices;
+use App\Models\Booking;
+use App\Models\MobileStylist;
+use App\Models\Salon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class SalonOwnerController extends Controller
+{
+    use ManagesProviderBookings, ManagesProviderServices;
+
+    protected function ownedProvider(Request $request): Salon|MobileStylist|null
+    {
+        return $request->user()->salon;
+    }
+
+    public function dashboard(Request $request): View
+    {
+        $salon = $request->user()->salon;
+        $services = $salon ? $salon->services()->latest()->get() : collect();
+        $bookings = $salon ? $salon->bookings()->with(['customer', 'service'])->latest()->get() : collect();
+
+        $customers = $bookings->groupBy('customer_id')->map(function ($group) {
+            $first = $group->first();
+
+            return [
+                'customer' => $first->customer,
+                'count' => $group->count(),
+                'latest_at' => $group->max('appointment_at'),
+            ];
+        })->values();
+
+        $stats = [
+            'total' => $bookings->count(),
+            'awaiting' => $bookings->where('status', Booking::STATUS_AWAITING_CONFIRMATION)->count(),
+            'confirmed' => $bookings->where('status', Booking::STATUS_CONFIRMED)->count(),
+            'completed' => $bookings->where('status', Booking::STATUS_COMPLETED)->count(),
+        ];
+
+        return view('salon.dashboard', compact('salon', 'services', 'bookings', 'customers', 'stats'));
+    }
+
+    public function saveProfile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name_en' => ['required', 'string', 'max:150'],
+            'name_fa' => ['required', 'string', 'max:150'],
+            'category' => ['required', Rule::in(Salon::CATEGORIES)],
+            'city_en' => ['required', 'string', 'max:100'],
+            'city_fa' => ['required', 'string', 'max:100'],
+            'address_en' => ['required', 'string', 'max:255'],
+            'address_fa' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'opening_hours' => ['required', 'string', 'max:100'],
+            'description_en' => ['nullable', 'string', 'max:1000'],
+            'description_fa' => ['nullable', 'string', 'max:1000'],
+            'deposit_card_info' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $salon = $request->user()->salon;
+        if ($salon) {
+            $salon->update($validated);
+        } else {
+            $validated['owner_id'] = $request->user()->id;
+            $validated['slug'] = Str::slug($validated['name_en']) . '-' . Str::lower(Str::random(4));
+            $validated['status'] = 'pending';
+            Salon::create($validated);
+        }
+
+        return back()->with('success', __('app.salon_saved_success'));
+    }
+}

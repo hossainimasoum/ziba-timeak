@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\MobileStylist;
+use App\Models\Review;
+use App\Models\Salon;
+use App\Models\Service;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class CustomerBookingController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $bookings = $request->user()
+            ->bookings()
+            ->with(['bookable', 'service', 'review'])
+            ->latest()
+            ->get();
+
+        return view('customer.bookings', compact('bookings'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'provider_type' => ['required', Rule::in(['salon', 'mobile_stylist'])],
+            'provider_id' => ['required', 'integer'],
+            'service_id' => ['required', 'integer'],
+            'appointment_at' => ['required', 'date', 'after:now'],
+            'customer_address' => ['nullable', 'string', 'max:500'],
+            'customer_notes' => ['nullable', 'string', 'max:500'],
+            'deposit_reference' => ['nullable', 'string', 'max:120'],
+            'deposit_receipt_note' => ['nullable', 'string', 'max:500'],
+            'deposit_receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
+        ]);
+
+        $providerClass = $validated['provider_type'] === 'salon' ? Salon::class : MobileStylist::class;
+        $provider = $providerClass::where('id', $validated['provider_id'])
+            ->where('status', 'approved')
+            ->firstOrFail();
+
+        if ($providerClass === MobileStylist::class && blank($validated['customer_address'] ?? null)) {
+            return back()->withInput()->withErrors([
+                'customer_address' => __('app.your_address_mobile'),
+            ]);
+        }
+
+        $service = Service::where('id', $validated['service_id'])
+            ->where('serviceable_type', $providerClass)
+            ->where('serviceable_id', $provider->id)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $travelFee = $providerClass === MobileStylist::class ? (float) $provider->travel_fee : 0.0;
+        $totalPrice = (float) $service->price + $travelFee;
+
+        $receiptPath = null;
+        if ($request->hasFile('deposit_receipt')) {
+            $receiptPath = $request->file('deposit_receipt')->store('receipts', 'local');
+        }
+
+        $hasDeposit = filled($validated['deposit_reference'] ?? null) || $receiptPath !== null;
+        $code = 'BK-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5));
+
+        Booking::create([
+            'booking_code' => $code,
+            'customer_id' => $request->user()->id,
+            'bookable_type' => $providerClass,
+            'bookable_id' => $provider->id,
+            'service_id' => $service->id,
+            'appointment_at' => $validated['appointment_at'],
+            'customer_address' => $validated['customer_address'] ?? null,
+            'customer_notes' => $validated['customer_notes'] ?? null,
+            'total_price' => $totalPrice,
+            'deposit_amount' => $service->deposit_amount,
+            'deposit_reference' => $validated['deposit_reference'] ?? null,
+            'deposit_receipt_note' => $validated['deposit_receipt_note'] ?? null,
+            'deposit_receipt_path' => $receiptPath,
+            'deposit_submitted_at' => $hasDeposit ? now() : null,
+            'status' => $hasDeposit ? Booking::STATUS_AWAITING_CONFIRMATION : Booking::STATUS_PENDING_DEPOSIT,
+        ]);
+
+        $messageKey = $hasDeposit ? 'app.booking_created_awaiting' : 'app.booking_created_pending';
+
+        return redirect()->route('customer.bookings.index')
+            ->with('success', __($messageKey, ['code' => $code]));
+    }
+
+    public function submitDeposit(Request $request, Booking $booking): RedirectResponse
+    {
+        abort_unless((int) $booking->customer_id === (int) $request->user()->id, 403);
+
+        if (! in_array($booking->status, [Booking::STATUS_PENDING_DEPOSIT, Booking::STATUS_AWAITING_CONFIRMATION], true)) {
+            abort(422);
+        }
+
+        $validated = $request->validate([
+            'deposit_reference' => ['required', 'string', 'max:120'],
+            'deposit_receipt_note' => ['nullable', 'string', 'max:500'],
+            'deposit_receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
+        ]);
+
+        $receiptPath = $booking->deposit_receipt_path;
+        if ($request->hasFile('deposit_receipt')) {
+            $receiptPath = $request->file('deposit_receipt')->store('receipts', 'local');
+        }
+
+        $booking->update([
+            'deposit_reference' => $validated['deposit_reference'],
+            'deposit_receipt_note' => $validated['deposit_receipt_note'] ?? $booking->deposit_receipt_note,
+            'deposit_receipt_path' => $receiptPath,
+            'deposit_submitted_at' => now(),
+            'status' => Booking::STATUS_AWAITING_CONFIRMATION,
+        ]);
+
+        return back()->with('success', __('app.deposit_submitted_success'));
+    }
+
+    public function cancel(Request $request, Booking $booking): RedirectResponse
+    {
+        abort_unless((int) $booking->customer_id === (int) $request->user()->id, 403);
+
+        if (! $booking->canBeCancelledByCustomer()) {
+            return back()->with('error', __('app.unauthorized_action'));
+        }
+
+        $booking->update([
+            'status' => Booking::STATUS_CANCELLED,
+            'cancelled_by' => 'customer',
+            'cancelled_at' => now(),
+        ]);
+
+        return back()->with('success', __('app.booking_cancelled_success'));
+    }
+
+    public function storeReview(Request $request, Booking $booking): RedirectResponse
+    {
+        abort_unless((int) $booking->customer_id === (int) $request->user()->id, 403);
+
+        if (! $booking->canBeReviewed()) {
+            return back()->with('error', __('app.unauthorized_action'));
+        }
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        Review::create([
+            'booking_id' => $booking->id,
+            'customer_id' => $request->user()->id,
+            'reviewable_type' => $booking->bookable_type,
+            'reviewable_id' => $booking->bookable_id,
+            'rating' => $validated['rating'],
+            'comment' => $validated['comment'] ?? null,
+            'is_visible' => true,
+        ]);
+
+        return back()->with('success', __('app.review_submitted_success'));
+    }
+
+    public function downloadReceipt(Request $request, Booking $booking): StreamedResponse
+    {
+        $user = $request->user();
+        $isCustomer = (int) $booking->customer_id === (int) $user->id;
+        $isAdmin = $user->role === 'admin';
+        $isOwner = false;
+
+        if ($booking->bookable_type === Salon::class) {
+            $isOwner = (int) $booking->bookable?->owner_id === (int) $user->id;
+        } elseif ($booking->bookable_type === MobileStylist::class) {
+            $isOwner = (int) $booking->bookable?->user_id === (int) $user->id;
+        }
+
+        abort_unless($isCustomer || $isOwner || $isAdmin, 403);
+        abort_unless($booking->deposit_receipt_path && Storage::disk('local')->exists($booking->deposit_receipt_path), 404);
+
+        return Storage::disk('local')->response($booking->deposit_receipt_path);
+    }
+}

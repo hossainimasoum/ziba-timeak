@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\ActsAsProvider;
+use App\Models\Concerns\HasLocalizedAttributes;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class MobileStylist extends Model
+{
+    use ActsAsProvider, HasFactory, HasLocalizedAttributes;
+
+    public const SPECIALTIES = ['mens_barber', 'womens_stylist', 'unisex'];
+    public const STATUSES = ['pending', 'approved', 'rejected'];
+
+    protected $fillable = [
+        'user_id',
+        'slug',
+        'display_name_en',
+        'display_name_fa',
+        'specialty',
+        'city_en',
+        'city_fa',
+        'coverage_areas_en',
+        'coverage_areas_fa',
+        'max_radius_km',
+        'travel_fee',
+        'phone',
+        'bio_en',
+        'bio_fa',
+        'deposit_card_info',
+        'is_available',
+        'status',
+        'admin_note',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_available' => 'boolean',
+            'travel_fee' => 'decimal:2',
+            'max_radius_km' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function displayName(): string
+    {
+        return (string) $this->localized('display_name');
+    }
+
+    public function displayCity(): string
+    {
+        return (string) $this->localized('city');
+    }
+
+    public function displayCoverageAreas(): string
+    {
+        return (string) $this->localized('coverage_areas');
+    }
+
+    public function displayBio(): ?string
+    {
+        return $this->localized('bio');
+    }
+
+    public function displayDescription(): ?string
+    {
+        return $this->displayBio();
+    }
+}

@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+#[Fillable([
+    'name',
+    'email',
+    'phone',
+    'role',
+    'preferred_locale',
+    'is_active',
+    'city',
+    'password',
+])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    public const ROLE_CUSTOMER = 'customer';
+    public const ROLE_SALON_OWNER = 'salon_owner';
+    public const ROLE_MOBILE_STYLIST = 'mobile_stylist';
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLES = [
+        self::ROLE_CUSTOMER,
+        self::ROLE_SALON_OWNER,
+        self::ROLE_MOBILE_STYLIST,
+        self::ROLE_ADMIN,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'is_active' => 'boolean',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function salon(): HasOne
+    {
+        return $this->hasOne(Salon::class, 'owner_id');
+    }
+
+    public function mobileStylist(): HasOne
+    {
+        return $this->hasOne(MobileStylist::class, 'user_id');
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'customer_id');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'customer_id');
+    }
+
+    public function reportsFiled(): HasMany
+    {
+        return $this->hasMany(Report::class, 'reporter_id');
+    }
+
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
+    public function dashboardRouteName(): string
+    {
+        return match ($this->role) {
+            self::ROLE_SALON_OWNER => 'salon.dashboard',
+            self::ROLE_MOBILE_STYLIST => 'stylist.dashboard',
+            self::ROLE_ADMIN => 'admin.dashboard',
+            default => 'customer.bookings.index',
+        };
+    }
+}
