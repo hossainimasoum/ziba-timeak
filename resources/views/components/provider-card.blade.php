@@ -11,20 +11,20 @@
     $servicesCount = $provider->activeServices()->count();
 @endphp
 
-<article class="group flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-5 shadow-sm hover:shadow-md hover:border-amber-300 transition">
+<article class="group flex flex-col justify-between rounded-[3px] border border-black/15 bg-white p-6 hover:border-black transition shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
     <div>
-        <div class="flex items-start justify-between gap-3 mb-3">
-            <span class="inline-flex items-center rounded-full bg-sand px-3 py-1 text-xs font-semibold text-amber-900">
+        <div class="flex items-start justify-between gap-3 mb-4">
+            <span class="inline-flex items-center rounded-[3px] border border-black/15 bg-[#F7F7F7] px-2.5 py-1 text-[11px] font-normal text-[#444444]">
                 {{ $badgeText }}
             </span>
             <x-star-rating :rating="$rating" :count="$reviewsCount" />
         </div>
 
-        <h3 class="text-lg font-bold text-espresso group-hover:text-amber-800 transition">
+        <h3 class="text-xl font-light text-[#0D0D0D] group-hover:text-[#555555] transition">
             {{ $provider->displayName() }}
         </h3>
 
-        <p class="mt-1 text-xs text-stone-500 flex items-center gap-1.5">
+        <p class="mt-2 text-xs text-[#666666] flex items-center gap-2">
             <span>{{ $provider->displayCity() }}</span>
             <span>•</span>
             @if($isSalon)
@@ -35,33 +35,33 @@
         </p>
 
         @if($summary = $provider->displayDescription())
-            <p class="mt-3 text-sm text-stone-600 line-clamp-2">
+            <p class="mt-4 text-sm font-light text-[#555555] line-clamp-2 leading-relaxed">
                 {{ $summary }}
             </p>
         @endif
 
         @if(! $isSalon)
-            <div class="mt-3 flex flex-wrap gap-2 text-xs">
-                <span class="rounded-lg bg-stone-100 px-2.5 py-1 text-stone-700">
+            <div class="mt-4 flex flex-wrap gap-2 text-xs">
+                <span class="rounded-[3px] border border-black/10 bg-[#F7F7F7] px-2.5 py-1 text-[#333333]">
                     {{ __('app.travel_fee_label') }}: {{ number_format((float) $provider->travel_fee) }}
                 </span>
-                <span class="rounded-lg px-2.5 py-1 font-medium {{ $provider->is_available ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500' }}">
+                <span class="rounded-[3px] border border-black/15 px-2.5 py-1 {{ $provider->is_available ? 'text-[#0D0D0D] bg-[#EFEFEF]' : 'text-[#777777]' }}">
                     {{ $provider->is_available ? __('app.available_now') : __('app.unavailable_now') }}
                 </span>
             </div>
         @else
-            <div class="mt-3 text-xs text-stone-500">
-                {{ __('app.opening_hours') }}: <span class="font-medium text-stone-700">{{ $provider->opening_hours }}</span>
+            <div class="mt-4 text-xs text-[#666666]">
+                {{ __('app.opening_hours') }}: <span class="text-[#0D0D0D]">{{ $provider->opening_hours }}</span>
             </div>
         @endif
     </div>
 
-    <div class="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between">
-        <span class="text-xs font-medium text-stone-500">
+    <div class="mt-6 pt-4 border-t border-black/10 flex items-center justify-between gap-4">
+        <span class="text-xs text-[#666666]">
             {{ __('app.services_count', ['count' => $servicesCount]) }}
         </span>
         <a href="{{ $routeUrl }}"
-           class="inline-flex items-center rounded-xl bg-espresso px-4 py-2 text-xs font-semibold text-white hover:bg-amber-900 transition">
+           class="inline-flex items-center justify-center rounded-[3px] bg-[#0D0D0D] px-5 py-2.5 text-xs font-normal text-white hover:bg-[#444444] transition">
             {{ __('app.view_details_book') }}
         </a>
     </div>

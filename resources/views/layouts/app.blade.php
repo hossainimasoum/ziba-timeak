@@ -10,24 +10,16 @@
     <title>@yield('title', __('app.brand_name')) — {{ __('app.brand_tagline') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: {
-                        ivory: '#FAF7F2',
-                        sand: '#F2ECE2',
-                        espresso: '#1C1917',
-                        terracotta: '#B45309',
-                        roseclay: '#9A3412',
-                        sage: '#15803D',
-                    },
                     fontFamily: {
                         sans: ['"Plus Jakarta Sans"', '"Vazirmatn"', 'system-ui', 'sans-serif'],
-                        serif: ['"Cormorant Garamond"', '"Vazirmatn"', 'serif'],
-                        persian: ['"Vazirmatn"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        serif: ['"Playfair Display"', '"Vazirmatn"', 'serif'],
+                        persian: ['"Vazirmatn"', 'tahoma', 'sans-serif'],
                     }
                 }
             }
@@ -35,173 +27,199 @@
     </script>
     <style>
         body {
-            background-color: #FAF7F2;
-            color: #1C1917;
-            font-family: {{ $isRtl ? '"Vazirmatn", system-ui, sans-serif' : '"Plus Jakarta Sans", "Vazirmatn", system-ui, sans-serif' }};
+            background-color: #FFFFFF;
+            color: #0D0D0D;
+            font-family: {{ $isRtl ? '"Vazirmatn", tahoma, sans-serif' : '"Plus Jakarta Sans", "Vazirmatn", system-ui, sans-serif' }};
+        }
+        .vand-editorial-serif {
+            font-family: {{ $isRtl ? '"Vazirmatn", tahoma, serif' : '"Playfair Display", "Vazirmatn", serif' }};
+        }
+        .vand-input {
+            background-color: #FFFFFF;
+            border: 1px solid rgba(0, 0, 0, 0.18);
+            color: #0D0D0D;
+            border-radius: 3px;
+        }
+        .vand-input:focus {
+            border-color: #0D0D0D;
+            outline: none;
+        }
+        .vand-input::placeholder {
+            color: #888888;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-stone-900">
-    <header class="sticky top-0 z-40 border-b border-stone-200/80 bg-ivory/95 backdrop-blur">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex h-16 items-center justify-between gap-4">
-                <div class="flex items-center gap-6">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2.5 group">
-                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-espresso text-amber-300 font-bold text-lg shadow-sm group-hover:bg-amber-800 transition">
-                            Z
-                        </span>
-                        <div class="leading-tight">
-                            <span class="block text-lg font-bold tracking-tight text-espresso">{{ __('app.brand_name') }}</span>
-                            <span class="hidden sm:block text-[11px] text-stone-500">{{ __('app.brand_tagline') }}</span>
-                        </div>
-                    </a>
+<body class="min-h-screen flex flex-col bg-white text-[#0D0D0D] antialiased selection:bg-[#0D0D0D] selection:text-white">
+    <!-- Inverse White VAND-style minimal header (~94px) -->
+    <header class="bg-white/95 border-b border-black/10 shadow-[0_1px_16px_rgba(0,0,0,0.04)]">
+        <div class="max-w-[1170px] mx-auto px-5 sm:px-8">
+            <div class="flex h-[94px] items-center justify-between gap-4">
+                <!-- Wide letter-spaced wordmark -->
+                <a href="{{ route('home') }}" class="flex items-center gap-3 group">
+                    <span class="text-sm sm:text-base font-light tracking-[0.42em] text-[#0D0D0D] uppercase group-hover:text-[#666666] transition" dir="ltr">
+                        Z I B A T I M E
+                    </span>
+                </a>
 
-                    <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+                <!-- Minimalist Desktop Navigation & Auth Links -->
+                <div class="flex items-center gap-5 sm:gap-7">
+                    <nav class="hidden md:flex items-center gap-6 text-[13px] font-normal">
                         <a href="{{ route('home') }}"
-                           class="px-3 py-2 rounded-lg transition {{ request()->routeIs('home') ? 'bg-stone-200/70 text-espresso font-semibold' : 'text-stone-600 hover:text-espresso hover:bg-stone-100' }}">
+                           class="transition {{ request()->routeIs('home') ? 'text-[#0D0D0D] font-medium' : 'text-[#666666] hover:text-[#0D0D0D]' }}">
                             {{ __('app.nav_explore') }}
                         </a>
                         @auth
                             @if(auth()->user()->role === 'customer')
                                 <a href="{{ route('customer.bookings.index') }}"
-                                   class="px-3 py-2 rounded-lg transition {{ request()->routeIs('customer.*') ? 'bg-stone-200/70 text-espresso font-semibold' : 'text-stone-600 hover:text-espresso hover:bg-stone-100' }}">
+                                   class="transition {{ request()->routeIs('customer.*') ? 'text-[#0D0D0D] font-medium' : 'text-[#666666] hover:text-[#0D0D0D]' }}">
                                     {{ __('app.nav_my_bookings') }}
                                 </a>
                             @elseif(auth()->user()->role === 'salon_owner')
                                 <a href="{{ route('salon.dashboard') }}"
-                                   class="px-3 py-2 rounded-lg transition {{ request()->routeIs('salon.*') ? 'bg-stone-200/70 text-espresso font-semibold' : 'text-stone-600 hover:text-espresso hover:bg-stone-100' }}">
+                                   class="transition {{ request()->routeIs('salon.*') ? 'text-[#0D0D0D] font-medium' : 'text-[#666666] hover:text-[#0D0D0D]' }}">
                                     {{ __('app.nav_salon_panel') }}
                                 </a>
                             @elseif(auth()->user()->role === 'mobile_stylist')
                                 <a href="{{ route('stylist.dashboard') }}"
-                                   class="px-3 py-2 rounded-lg transition {{ request()->routeIs('stylist.*') ? 'bg-stone-200/70 text-espresso font-semibold' : 'text-stone-600 hover:text-espresso hover:bg-stone-100' }}">
+                                   class="transition {{ request()->routeIs('stylist.*') ? 'text-[#0D0D0D] font-medium' : 'text-[#666666] hover:text-[#0D0D0D]' }}">
                                     {{ __('app.nav_stylist_panel') }}
                                 </a>
                             @elseif(auth()->user()->role === 'admin')
                                 <a href="{{ route('admin.dashboard') }}"
-                                   class="px-3 py-2 rounded-lg transition {{ request()->routeIs('admin.*') ? 'bg-stone-200/70 text-espresso font-semibold' : 'text-stone-600 hover:text-espresso hover:bg-stone-100' }}">
+                                   class="transition {{ request()->routeIs('admin.*') ? 'text-[#0D0D0D] font-medium' : 'text-[#666666] hover:text-[#0D0D0D]' }}">
                                     {{ __('app.nav_admin_panel') }}
                                 </a>
                             @endif
                         @endauth
                     </nav>
-                </div>
 
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <!-- Bilingual EN / FA Switcher -->
-                    <div class="inline-flex items-center rounded-xl border border-stone-300 bg-white p-0.5 text-xs font-semibold shadow-sm" aria-label="Language switcher">
+                    <!-- Monochrome Inverse Locale Switcher -->
+                    <div class="inline-flex items-center border border-black/20 rounded-[3px] text-[11px] tracking-wide overflow-hidden" aria-label="Language switcher">
                         <a href="{{ route('locale.switch', 'en') }}"
-                           class="px-2.5 py-1 rounded-lg transition {{ app()->getLocale() === 'en' ? 'bg-espresso text-white' : 'text-stone-600 hover:text-espresso' }}">
+                           class="px-2.5 py-1 transition {{ app()->getLocale() === 'en' ? 'bg-[#0D0D0D] text-white font-medium' : 'text-[#666666] hover:text-[#0D0D0D]' }}">
                             EN
                         </a>
                         <a href="{{ route('locale.switch', 'fa') }}"
-                           class="px-2.5 py-1 rounded-lg transition {{ app()->getLocale() === 'fa' ? 'bg-espresso text-white' : 'text-stone-600 hover:text-espresso' }}">
+                           class="px-2.5 py-1 transition {{ app()->getLocale() === 'fa' ? 'bg-[#0D0D0D] text-white font-medium' : 'text-[#666666] hover:text-[#0D0D0D]' }}">
                             فارسی
                         </a>
                     </div>
 
                     @auth
-                        <div class="hidden sm:flex items-center gap-2 text-xs text-stone-600 bg-white border border-stone-200 rounded-xl px-3 py-1.5">
-                            <span class="font-semibold text-espresso">{{ auth()->user()->name }}</span>
-                            <span class="text-stone-400">•</span>
-                            <span class="text-amber-800 font-medium">{{ __('app.roles.' . auth()->user()->role) }}</span>
+                        <div class="hidden md:flex items-center gap-4 text-[13px]">
+                            <span class="text-[#666666]">{{ auth()->user()->name }}</span>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="text-[#666666] hover:text-[#0D0D0D] transition">
+                                    {{ __('app.nav_logout') }}
+                                </button>
+                            </form>
                         </div>
-                        <form method="POST" action="{{ route('logout') }}" class="hidden md:block">
-                            @csrf
-                            <button type="submit" class="px-3 py-2 rounded-xl text-xs font-semibold border border-stone-300 text-stone-700 hover:bg-stone-100 transition">
-                                {{ __('app.nav_logout') }}
-                            </button>
-                        </form>
                     @else
-                        <a href="{{ route('login') }}" class="hidden md:inline-flex px-3.5 py-2 rounded-xl text-sm font-semibold text-stone-700 hover:bg-stone-100 transition">
-                            {{ __('app.nav_login') }}
-                        </a>
-                        <a href="{{ route('register') }}" class="hidden md:inline-flex px-4 py-2 rounded-xl text-sm font-semibold bg-espresso text-white hover:bg-amber-900 transition shadow-sm">
-                            {{ __('app.nav_register') }}
-                        </a>
+                        <div class="hidden md:flex items-center gap-2 text-[13px] text-[#666666]">
+                            <a href="{{ route('login') }}" class="hover:text-[#0D0D0D] transition">{{ __('app.nav_login') }}</a>
+                            <span class="text-black/25">/</span>
+                            <a href="{{ route('register') }}" class="hover:text-[#0D0D0D] transition">{{ __('app.nav_register') }}</a>
+                        </div>
                     @endauth
 
                     <button type="button" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')"
-                            class="md:hidden inline-flex items-center justify-center rounded-xl border border-stone-300 bg-white p-2 text-stone-700 hover:bg-stone-100"
+                            class="md:hidden inline-flex items-center justify-center rounded-[3px] border border-black/20 p-2 text-[#0D0D0D] hover:bg-black/5"
                             aria-label="Toggle Menu">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
                 </div>
             </div>
 
-            <!-- Mobile Navigation Drawer -->
-            <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-stone-200 space-y-1">
-                <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-stone-100">
-                    {{ __('app.nav_explore') }}
-                </a>
+            <!-- Mobile Drawer -->
+            <div id="mobile-menu" class="hidden md:hidden pb-5 pt-2 border-t border-black/10 space-y-2 text-sm">
+                <a href="{{ route('home') }}" class="block py-2 text-[#0D0D0D] hover:text-[#666666]">{{ __('app.nav_explore') }}</a>
                 @auth
                     @if(auth()->user()->role === 'customer')
-                        <a href="{{ route('customer.bookings.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-stone-100">
-                            {{ __('app.nav_my_bookings') }}
-                        </a>
+                        <a href="{{ route('customer.bookings.index') }}" class="block py-2 text-[#0D0D0D]">{{ __('app.nav_my_bookings') }}</a>
                     @elseif(auth()->user()->role === 'salon_owner')
-                        <a href="{{ route('salon.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-stone-100">
-                            {{ __('app.nav_salon_panel') }}
-                        </a>
+                        <a href="{{ route('salon.dashboard') }}" class="block py-2 text-[#0D0D0D]">{{ __('app.nav_salon_panel') }}</a>
                     @elseif(auth()->user()->role === 'mobile_stylist')
-                        <a href="{{ route('stylist.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-stone-100">
-                            {{ __('app.nav_stylist_panel') }}
-                        </a>
+                        <a href="{{ route('stylist.dashboard') }}" class="block py-2 text-[#0D0D0D]">{{ __('app.nav_stylist_panel') }}</a>
                     @elseif(auth()->user()->role === 'admin')
-                        <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-stone-100">
-                            {{ __('app.nav_admin_panel') }}
-                        </a>
+                        <a href="{{ route('admin.dashboard') }}" class="block py-2 text-[#0D0D0D]">{{ __('app.nav_admin_panel') }}</a>
                     @endif
-                    <form method="POST" action="{{ route('logout') }}" class="pt-1">
+                    <form method="POST" action="{{ route('logout') }}" class="pt-2">
                         @csrf
-                        <button type="submit" class="w-full text-start px-3 py-2 rounded-lg text-sm font-semibold text-rose-700 hover:bg-rose-50">
-                            {{ __('app.nav_logout') }}
-                        </button>
+                        <button type="submit" class="w-full text-start py-2 text-[#666666] hover:text-[#0D0D0D]">{{ __('app.nav_logout') }}</button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="block px-3 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-stone-100">
-                        {{ __('app.nav_login') }}
-                    </a>
-                    <a href="{{ route('register') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold bg-espresso text-white">
-                        {{ __('app.nav_register') }}
-                    </a>
+                    <a href="{{ route('login') }}" class="block py-2 text-[#0D0D0D]">{{ __('app.nav_login') }}</a>
+                    <a href="{{ route('register') }}" class="block py-2.5 text-center bg-[#0D0D0D] text-white rounded-[3px] font-normal">{{ __('app.nav_register') }}</a>
                 @endauth
             </div>
         </div>
     </header>
 
     <main class="flex-1">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-            @if(session('success'))
-                <div class="mb-6 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 shadow-sm">
-                    {{ session('success') }}
-                </div>
-            @endif
-            @if(session('error'))
-                <div class="mb-6 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900 shadow-sm">
-                    {{ session('error') }}
-                </div>
-            @endif
-            @if($errors->any())
-                <div class="mb-6 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900 shadow-sm">
-                    <ul class="list-disc ps-5 space-y-1">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-        </div>
+        @if(session('success') || session('error') || $errors->any())
+            <div class="max-w-[1170px] mx-auto px-5 sm:px-8 pt-6 space-y-3">
+                @if(session('success'))
+                    <div class="rounded-[3px] border border-black/25 bg-[#F6F6F6] px-5 py-3.5 text-sm text-[#0D0D0D]">
+                        {{ session('success') }}
+                    </div>
+                @endif
+                @if(session('error'))
+                    <div class="rounded-[3px] border border-black bg-[#F6F6F6] px-5 py-3.5 text-sm text-[#0D0D0D]">
+                        {{ session('error') }}
+                    </div>
+                @endif
+                @if($errors->any())
+                    <div class="rounded-[3px] border border-black bg-[#F6F6F6] px-5 py-3.5 text-sm text-[#0D0D0D]">
+                        <ul class="list-disc ps-5 space-y-1 text-[#333333]">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
+        @endif
 
         @yield('content')
     </main>
 
-    <footer class="mt-16 border-t border-stone-200 bg-sand/70 py-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-600">
-            <div class="font-semibold text-espresso">{{ __('app.brand_name') }} — {{ __('app.brand_tagline') }}</div>
-            <div>{{ __('app.footer_note') }}</div>
+    <!-- Asymmetric VAND-style Inverse White Editorial Footer -->
+    <footer class="bg-[#FAFAFA] border-t border-black/10">
+        <div class="max-w-[1170px] mx-auto px-5 sm:px-8 py-16 sm:py-24 flex flex-col md:flex-row justify-between gap-12">
+            <!-- Start Column: Large Wordmark + 2-paragraph Manifesto -->
+            <div class="flex flex-col justify-between gap-12 max-w-[420px]">
+                <div class="text-xl sm:text-2xl font-light tracking-[0.55em] text-[#0D0D0D] uppercase" dir="ltr">
+                    Z I B A T I M E
+                </div>
+                <div class="vand-editorial-serif text-[14px] text-[#666666] space-y-5 leading-relaxed">
+                    <p>{{ __('app.footer_manifesto_1') }}</p>
+                    <p>{{ __('app.footer_manifesto_2') }}</p>
+                </div>
+            </div>
+
+            <!-- End Column: Monochrome Seal + Vertical Navigation Links -->
+            <div class="flex flex-col items-start md:items-end justify-between gap-8">
+                <div class="h-[88px] w-[88px] border border-black/20 rounded-[3px] flex flex-col items-center justify-center text-center p-2 bg-white">
+                    <span class="text-xs tracking-[0.3em] text-[#0D0D0D] font-light" dir="ltr">Z T</span>
+                    <span class="mt-1 text-[9px] tracking-[0.15em] text-[#666666] uppercase">Verified</span>
+                </div>
+
+                <div class="flex flex-col items-start md:items-end text-[14px] leading-[2em] vand-editorial-serif">
+                    <a href="{{ route('home') }}" class="text-[#0D0D0D] hover:text-[#666666] transition">{{ __('app.nav_explore') }}</a>
+                    @auth
+                        <a href="{{ route(auth()->user()->dashboardRouteName()) }}" class="text-[#0D0D0D] hover:text-[#666666] transition">
+                            {{ __('app.roles.' . auth()->user()->role) }}
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}" class="text-[#0D0D0D] hover:text-[#666666] transition">{{ __('app.nav_login') }}</a>
+                        <a href="{{ route('register') }}" class="text-[#666666] hover:text-[#0D0D0D] transition">{{ __('app.nav_register') }}</a>
+                    @endauth
+                    <span class="text-[#777777] text-xs pt-2 font-sans">{{ __('app.footer_note') }}</span>
+                </div>
+            </div>
         </div>
     </footer>
 </body>

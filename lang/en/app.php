@@ -224,4 +224,20 @@ return [
 
     // Footer
     'footer_note' => 'Bilingual EN / FA (RTL) Laravel & MySQL Platform • Customer, Salon Owner, Mobile Stylist & Admin Panels',
+    'footer_manifesto_1' => 'Great grooming is never accidental. It is shaped by craft, time, and trusted professionals.',
+    'footer_manifesto_2' => 'ZibaTime connects discerning clients with verified barbershops, beauty salons, and mobile stylists.',
+    'directory_title' => 'Curated Directory & Search',
+    'directory_subtitle' => 'Filter verified salons and travelling stylists by city, discipline, or availability.',
+    'featured_showcase_cta' => 'Explore & Reserve',
+    'discipline_mens' => "Men's Barbershops",
+    'discipline_womens' => "Women's Beauty Salons",
+    'discipline_mobile' => 'Mobile Stylists At-Home',
+    'how_it_works_title' => 'Simple 3-Step Reservation',
+    'step_1_title' => 'Choose Salon or Mobile Stylist',
+    'step_1_desc' => 'Compare verified profiles, service menus, travel zones, and client ratings.',
+    'step_2_title' => 'Book & Submit Deposit Reference',
+    'step_2_desc' => 'Select your time slot and enter your transfer tracking code or upload a receipt.',
+    'step_3_title' => 'Verified Confirmation',
+    'step_3_desc' => 'The provider confirms your deposit, secures your appointment, and you can rate after your visit.',
+    'starting_from' => 'Starting from',
 ];
