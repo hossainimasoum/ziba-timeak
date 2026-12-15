@@ -51,7 +51,10 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if (! $user->hasVerifiedEmail()) {
-            PlatformNotifier::sendWelcomeAndVerification($user);
+            $sent = PlatformNotifier::sendWelcomeAndVerification($user);
+            if (! $sent) {
+                return back()->with('error', __('app.registration_smtp_missing'));
+            }
         }
 
         return back()->with('success', __('app.verification_sent'));

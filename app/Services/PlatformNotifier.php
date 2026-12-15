@@ -15,7 +15,7 @@ use Throwable;
 
 class PlatformNotifier
 {
-    public static function sendWelcomeAndVerification(User $user): void
+    public static function sendWelcomeAndVerification(User $user): bool
     {
         $locale = in_array($user->preferred_locale, ['en', 'fa'], true) ? $user->preferred_locale : 'en';
         $verificationUrl = URL::temporarySignedRoute(
@@ -24,17 +24,23 @@ class PlatformNotifier
             ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
         );
 
-        self::dispatchMail($user->email, new WelcomeVerifyMail($user, $verificationUrl, $locale));
+        $sent = self::dispatchMail($user->email, new WelcomeVerifyMail($user, $verificationUrl, $locale));
 
         self::notifyUser(
             $user,
             'welcome',
             'Welcome to ZibaTime',
             'به زیباتایم خوش آمدید',
-            'A verification email has been issued for your account.',
-            'ایمیل خوش‌آمدگویی و تأیید حساب برای شما ارسال شد.',
+            $sent
+                ? 'A verification email has been sent to your inbox.'
+                : 'Account created. Add SMTP credentials in .env to deliver emails to real inboxes.',
+            $sent
+                ? 'ایمیل خوش‌آمدگویی و تأیید حساب به ایمیل شما ارسال شد.'
+                : 'حساب ایجاد شد. برای ارسال واقعی ایمیل، تنظیمات SMTP را در فایل .env وارد کنید.',
             route('profile.edit')
         );
+
+        return $sent;
     }
 
     public static function sendBookingUpdate(Booking $booking, User $recipient, string $eventKey): void
@@ -78,7 +84,7 @@ class PlatformNotifier
         ]);
     }
 
-    public static function dispatchMail(string $to, Mailable $mailable): void
+    public static function dispatchMail(string $to, Mailable $mailable): bool
     {
         $mailer = config('mail.default');
         $smtpUser = config('mail.mailers.smtp.username');
@@ -89,17 +95,19 @@ class PlatformNotifier
                 'to' => $to,
                 'mailable' => $mailable::class,
             ]);
-            return;
+            return false;
         }
 
         try {
             Mail::to($to)->send($mailable);
+            return true;
         } catch (Throwable $e) {
             Log::warning('Failed to send email via configured mailer.', [
                 'to' => $to,
                 'mailable' => $mailable::class,
                 'error' => $e->getMessage(),
             ]);
+            return false;
         }
     }
 }

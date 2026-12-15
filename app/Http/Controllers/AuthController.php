@@ -98,13 +98,13 @@ class AuthController extends Controller
             'password' => $validated['password'],
         ]);
 
-        PlatformNotifier::sendWelcomeAndVerification($user);
+        $mailSent = PlatformNotifier::sendWelcomeAndVerification($user);
 
         Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->route($user->dashboardRouteName())
-            ->with('success', __('app.registration_email_sent'));
+            ->with('success', __($mailSent ? 'app.registration_email_sent' : 'app.registration_smtp_missing'));
     }
 
     public function verifyEmail(Request $request, int $id, string $hash): RedirectResponse

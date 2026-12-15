@@ -246,6 +246,7 @@ return [
 
     // Email Verification, Password Reset & Profile
     'registration_email_sent' => 'حساب شما ایجاد شد و ایمیل خوش‌آمدگویی و تأیید ارسال گردید.',
+    'registration_smtp_missing' => 'حساب ایجاد شد! برای ارسال واقعی ایمیل به جیمیل، مقادیر MAIL_USERNAME، MAIL_PASSWORD (رمز برنامه جیمیل) و MAIL_FROM_ADDRESS را در فایل .env وارد کرده و سرور را مجدداً راه‌اندازی کنید.',
     'email_verified_success' => 'ایمیل شما با موفقیت تأیید شد.',
     'verification_sent' => 'ایمیل تأیید مجدداً ارسال شد.',
     'forgot_password_link' => 'رمز عبور را فراموش کرده‌اید؟',

@@ -246,6 +246,7 @@ return [
 
     // Email Verification, Password Reset & Profile
     'registration_email_sent' => 'Account created! A welcome & verification email has been sent to your email address.',
+    'registration_smtp_missing' => 'Account created! To deliver emails to real Gmail inboxes, add MAIL_USERNAME, MAIL_PASSWORD (Gmail App Password), and MAIL_FROM_ADDRESS in .env and restart the server.',
     'email_verified_success' => 'Your email address has been verified.',
     'verification_sent' => 'Verification email sent. Please check your inbox.',
     'forgot_password_link' => 'Forgot password?',
