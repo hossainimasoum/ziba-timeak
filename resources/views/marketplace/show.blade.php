@@ -9,6 +9,7 @@
     $rating = $provider->averageRating();
     $reviews = $provider->visibleReviews;
     $services = $provider->activeServices;
+    $photos = $provider->photos;
     $bgImage = $isSalon
         ? ($provider->category === 'mens_barbershop' ? asset('images/salon-barber.jpg') : asset('images/salon-beauty.jpg'))
         : asset('images/stylist-mobile.jpg');
@@ -100,6 +101,25 @@
             </div>
         </div>
 
+        <!-- Portfolio Work Gallery -->
+        @if($photos->isNotEmpty())
+            <div class="v-card p-6 sm:p-8">
+                <h2 class="text-2xl font-light v-text mb-5">{{ __('app.portfolio_gallery_title') }}</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    @foreach($photos as $photo)
+                        <figure class="rounded-[3px] border v-border v-surface-alt p-2">
+                            <div class="aspect-[4/3] overflow-hidden rounded-[2px]">
+                                <img src="{{ route('photos.show', $photo) }}" alt="{{ $photo->displayCaption() }}" class="w-full h-full object-cover">
+                            </div>
+                            @if($photo->displayCaption())
+                                <figcaption class="mt-2 px-1 text-xs v-muted truncate">{{ $photo->displayCaption() }}</figcaption>
+                            @endif
+                        </figure>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <!-- Reviews -->
         <div class="v-card p-6 sm:p-8">
             <h2 class="text-2xl font-light v-text mb-6">{{ __('app.client_reviews') }}</h2>
@@ -163,7 +183,7 @@
 
                     <div>
                         <label class="block text-xs v-muted mb-1.5">{{ __('app.select_service') }}</label>
-                        <select name="service_id" required class="w-full vand-input px-3.5 py-2.5 text-sm">
+                        <select id="booking-service-select" name="service_id" required class="w-full vand-input px-3.5 py-2.5 text-sm">
                             @foreach($services as $service)
                                 <option value="{{ $service->id }}" @selected(old('service_id') == $service->id)>
                                     {{ $service->displayName() }} — {{ number_format((float) $service->price) }} ({{ __('app.deposit_label') }}: {{ number_format((float) $service->deposit_amount) }})
@@ -172,11 +192,23 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block text-xs v-muted mb-1.5">{{ __('app.appointment_datetime') }}</label>
-                        <input type="datetime-local" name="appointment_at"
-                               value="{{ old('appointment_at', now()->addDay()->setTime(14, 0)->format('Y-m-d\TH:i')) }}" required dir="ltr"
-                               class="w-full vand-input px-3.5 py-2.5 text-sm">
+                    <!-- Smart Time-Slot Picker -->
+                    <div class="space-y-2.5">
+                        <div>
+                            <label class="block text-xs v-muted mb-1.5">{{ __('app.pick_date_label') }}</label>
+                            <input type="date" id="booking-date-picker"
+                                   value="{{ old('appointment_date', now()->addDay()->format('Y-m-d')) }}"
+                                   min="{{ now()->format('Y-m-d') }}" dir="ltr"
+                                   class="w-full vand-input px-3.5 py-2.5 text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs v-muted mb-1.5">{{ __('app.available_slots_label') }}</label>
+                            <div id="slot-buttons-grid" class="grid grid-cols-3 gap-2"></div>
+                            <input type="hidden" id="booking-appointment-at" name="appointment_at"
+                                   value="{{ old('appointment_at', now()->addDay()->setTime(14, 0)->format('Y-m-d\TH:i')) }}" required>
+                            <p id="selected-slot-preview" class="mt-1.5 text-[11px] v-muted" dir="ltr"></p>
+                        </div>
                     </div>
 
                     @if(! $isSalon)
@@ -215,4 +247,74 @@
         @endguest
     </div>
 </div>
+
+@if(auth()->check() && auth()->user()->role === 'customer')
+<script>
+(function () {
+    const dateInput = document.getElementById('booking-date-picker');
+    const serviceSelect = document.getElementById('booking-service-select');
+    const grid = document.getElementById('slot-buttons-grid');
+    const hiddenInput = document.getElementById('booking-appointment-at');
+    const preview = document.getElementById('selected-slot-preview');
+    if (!dateInput || !grid || !hiddenInput) return;
+
+    const endpoint = @json(route('providers.slots', ['type' => $providerType, 'id' => $provider->id]));
+
+    async function loadSlots() {
+        const date = dateInput.value;
+        const serviceId = serviceSelect ? serviceSelect.value : '';
+        if (!date) return;
+
+        grid.innerHTML = '<span class="col-span-3 text-xs v-muted">...</span>';
+        try {
+            const res = await fetch(`${endpoint}?date=${encodeURIComponent(date)}&service_id=${encodeURIComponent(serviceId)}`);
+            const data = await res.json();
+            grid.innerHTML = '';
+
+            let selectedApplied = false;
+            (data.slots || []).forEach(function (slot) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = slot.time;
+                btn.disabled = !slot.available;
+                btn.className = slot.available
+                    ? 'rounded-[3px] border v-border v-surface py-1.5 text-xs v-text hover:opacity-80 transition'
+                    : 'rounded-[3px] border v-border v-surface-band py-1.5 text-xs v-subtle line-through opacity-50 cursor-not-allowed';
+
+                if (slot.available && (!selectedApplied || hiddenInput.value === slot.datetime)) {
+                    selectSlot(btn, slot.datetime);
+                    selectedApplied = true;
+                }
+
+                btn.addEventListener('click', function () {
+                    if (!slot.available) return;
+                    grid.querySelectorAll('button').forEach(function (b) {
+                        b.classList.remove('v-btn-primary');
+                    });
+                    selectSlot(btn, slot.datetime);
+                });
+
+                grid.appendChild(btn);
+            });
+
+            if (!selectedApplied && (data.slots || []).length === 0) {
+                grid.innerHTML = '<span class="col-span-3 text-xs v-muted">{{ __("app.no_slots_available") }}</span>';
+            }
+        } catch (e) {
+            grid.innerHTML = '';
+        }
+    }
+
+    function selectSlot(btn, datetime) {
+        btn.classList.add('v-btn-primary');
+        hiddenInput.value = datetime;
+        if (preview) preview.textContent = datetime.replace('T', ' ');
+    }
+
+    dateInput.addEventListener('change', loadSlots);
+    if (serviceSelect) serviceSelect.addEventListener('change', loadSlots);
+    loadSlots();
+})();
+</script>
+@endif
 @endsection

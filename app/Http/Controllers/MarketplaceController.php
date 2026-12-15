@@ -3,9 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\MobileStylist;
+use App\Models\ProviderPhoto;
 use App\Models\Salon;
+use App\Models\Service;
+use App\Services\SlotAvailabilityService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MarketplaceController extends Controller
 {
@@ -82,7 +88,7 @@ class MarketplaceController extends Controller
     {
         $provider = Salon::where('slug', $slug)
             ->where('status', 'approved')
-            ->with(['activeServices', 'visibleReviews.customer'])
+            ->with(['activeServices', 'visibleReviews.customer', 'photos'])
             ->firstOrFail();
 
         return view('marketplace.show', [
@@ -95,12 +101,45 @@ class MarketplaceController extends Controller
     {
         $provider = MobileStylist::where('slug', $slug)
             ->where('status', 'approved')
-            ->with(['activeServices', 'visibleReviews.customer'])
+            ->with(['activeServices', 'visibleReviews.customer', 'photos'])
             ->firstOrFail();
 
         return view('marketplace.show', [
             'provider' => $provider,
             'providerType' => 'mobile_stylist',
         ]);
+    }
+
+    public function availableSlots(Request $request, string $type, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date', 'after_or_equal:today'],
+            'service_id' => ['nullable', 'integer'],
+        ]);
+
+        $providerClass = $type === 'salon' ? Salon::class : MobileStylist::class;
+        $provider = $providerClass::where('id', $id)->where('status', 'approved')->firstOrFail();
+
+        $duration = 45;
+        if (! empty($validated['service_id'])) {
+            $service = Service::where('id', $validated['service_id'])
+                ->where('serviceable_type', $providerClass)
+                ->where('serviceable_id', $provider->id)
+                ->first();
+            if ($service) {
+                $duration = (int) $service->duration_minutes;
+            }
+        }
+
+        return response()->json([
+            'slots' => SlotAvailabilityService::getSlotsForDate($provider, $validated['date'], $duration),
+        ]);
+    }
+
+    public function servePhoto(ProviderPhoto $photo): StreamedResponse
+    {
+        abort_unless(Storage::disk('local')->exists($photo->path), 404);
+
+        return Storage::disk('local')->response($photo->path);
     }
 }

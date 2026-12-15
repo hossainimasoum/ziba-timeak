@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ManagesProviderBookings;
+use App\Http\Controllers\Concerns\ManagesProviderPhotos;
 use App\Http\Controllers\Concerns\ManagesProviderServices;
 use App\Models\Booking;
 use App\Models\MobileStylist;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 
 class MobileStylistController extends Controller
 {
-    use ManagesProviderBookings, ManagesProviderServices;
+    use ManagesProviderBookings, ManagesProviderPhotos, ManagesProviderServices;
 
     protected function ownedProvider(Request $request): Salon|MobileStylist|null
     {
@@ -26,7 +27,8 @@ class MobileStylistController extends Controller
     {
         $stylist = $request->user()->mobileStylist;
         $services = $stylist ? $stylist->services()->latest()->get() : collect();
-        $bookings = $stylist ? $stylist->bookings()->with(['customer', 'service'])->latest()->get() : collect();
+        $photos = $stylist ? $stylist->photos()->get() : collect();
+        $bookings = $stylist ? $stylist->bookings()->with(['customer', 'service', 'messages'])->latest()->get() : collect();
 
         $stats = [
             'total' => $bookings->count(),
@@ -35,7 +37,7 @@ class MobileStylistController extends Controller
             'completed' => $bookings->where('status', Booking::STATUS_COMPLETED)->count(),
         ];
 
-        return view('stylist.dashboard', compact('stylist', 'services', 'bookings', 'stats'));
+        return view('stylist.dashboard', compact('stylist', 'services', 'photos', 'bookings', 'stats'));
     }
 
     public function saveProfile(Request $request): RedirectResponse

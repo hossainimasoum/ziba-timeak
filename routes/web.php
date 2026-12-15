@@ -2,35 +2,69 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingChatController;
 use App\Http\Controllers\CustomerBookingController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\MobileStylistController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalonOwnerController;
+use App\Http\Controllers\WebRtcCallController;
 use Illuminate\Support\Facades\Route;
 
-// Public Marketplace & Locale
+// Public Marketplace, Slots, Gallery Photos & Locale
 Route::get('/', [MarketplaceController::class, 'index'])->name('home');
 Route::get('/salons/{slug}', [MarketplaceController::class, 'showSalon'])->name('salons.show');
 Route::get('/stylists/{slug}', [MarketplaceController::class, 'showStylist'])->name('stylists.show');
+Route::get('/providers/{type}/{id}/slots', [MarketplaceController::class, 'availableSlots'])
+    ->whereIn('type', ['salon', 'mobile_stylist'])
+    ->name('providers.slots');
+Route::get('/photos/{photo}', [MarketplaceController::class, 'servePhoto'])->name('photos.show');
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
 
-// Authentication
+// Authentication & Password Reset
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
     Route::post('/login/demo/{role}', [AuthController::class, 'demoLogin'])->name('login.demo');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 });
+
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+    ->middleware('signed')
+    ->name('verification.verify');
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-// Shared Authenticated Endpoints
+// Shared Authenticated Endpoints (Profile, Notifications, Receipts, Reports, Booking Chat & Voice Calls)
 Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/email/verification-notification', [ProfileController::class, 'resendVerification'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+
+    Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
+
     Route::get('/bookings/{booking}/receipt', [CustomerBookingController::class, 'downloadReceipt'])->name('bookings.receipt');
     Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+
+    Route::get('/bookings/{booking}/chat', [BookingChatController::class, 'show'])->name('bookings.chat.show');
+    Route::get('/bookings/{booking}/messages', [BookingChatController::class, 'messages'])->name('bookings.chat.messages');
+    Route::post('/bookings/{booking}/messages', [BookingChatController::class, 'store'])->name('bookings.chat.store');
+    Route::get('/bookings/{booking}/messages/{message}/attachment', [BookingChatController::class, 'attachment'])->name('bookings.chat.attachment');
+
+    Route::post('/bookings/{booking}/call/signal', [WebRtcCallController::class, 'sendSignal'])->name('bookings.call.signal');
+    Route::get('/bookings/{booking}/call/signals', [WebRtcCallController::class, 'pollSignals'])->name('bookings.call.signals');
 });
 
 // 1. Customer Panel
@@ -49,6 +83,8 @@ Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')
     Route::post('/services', [SalonOwnerController::class, 'storeService'])->name('services.store');
     Route::put('/services/{service}', [SalonOwnerController::class, 'updateService'])->name('services.update');
     Route::delete('/services/{service}', [SalonOwnerController::class, 'deleteService'])->name('services.delete');
+    Route::post('/photos', [SalonOwnerController::class, 'storePhoto'])->name('photos.store');
+    Route::delete('/photos/{photo}', [SalonOwnerController::class, 'deletePhoto'])->name('photos.delete');
     Route::patch('/bookings/{booking}/status', [SalonOwnerController::class, 'updateBookingStatus'])->name('bookings.status');
 });
 
@@ -59,6 +95,8 @@ Route::middleware(['auth', 'role:mobile_stylist'])->prefix('stylist')->name('sty
     Route::post('/services', [MobileStylistController::class, 'storeService'])->name('services.store');
     Route::put('/services/{service}', [MobileStylistController::class, 'updateService'])->name('services.update');
     Route::delete('/services/{service}', [MobileStylistController::class, 'deleteService'])->name('services.delete');
+    Route::post('/photos', [MobileStylistController::class, 'storePhoto'])->name('photos.store');
+    Route::delete('/photos/{photo}', [MobileStylistController::class, 'deletePhoto'])->name('photos.delete');
     Route::patch('/bookings/{booking}/status', [MobileStylistController::class, 'updateBookingStatus'])->name('bookings.status');
 });
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,9 +21,10 @@ use Illuminate\Notifications\Notifiable;
     'is_active',
     'city',
     'password',
+    'email_verified_at',
 ])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -71,6 +73,11 @@ class User extends Authenticatable
     public function reportsFiled(): HasMany
     {
         return $this->hasMany(Report::class, 'reporter_id');
+    }
+
+    public function appNotifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class)->latest('id');
     }
 
     public function hasRole(string ...$roles): bool

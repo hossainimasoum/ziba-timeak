@@ -2,14 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Mail\WelcomeVerifyMail;
 use App\Models\Booking;
 use App\Models\MobileStylist;
+use App\Models\ProviderPhoto;
 use App\Models\Report;
 use App\Models\Salon;
 use App\Models\Service;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class SalonPlatformTest extends TestCase
@@ -222,5 +228,134 @@ class SalonPlatformTest extends TestCase
         $this->actingAs($customer)->get('/admin/dashboard')->assertForbidden();
         $this->actingAs($customer)->get('/salon/dashboard')->assertForbidden();
         $this->actingAs($customer)->get('/stylist/dashboard')->assertForbidden();
+    }
+
+    public function test_registration_sends_welcome_verification_email_and_verifies_signed_link(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', [
+            'name' => 'New Client',
+            'email' => 'newclient@zibatime.test',
+            'phone' => '+989120009988',
+            'city' => 'Tehran',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+        ])->assertRedirect(route('customer.bookings.index'));
+
+        $user = User::where('email', 'newclient@zibatime.test')->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+
+        Mail::assertSent(WelcomeVerifyMail::class, fn ($mail) => $mail->hasTo('newclient@zibatime.test'));
+
+        $verifyUrl = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id,
+            'hash' => sha1($user->getEmailForVerification()),
+        ]);
+
+        $this->get($verifyUrl)->assertRedirect(route('customer.bookings.index'));
+        $this->assertNotNull($user->fresh()->email_verified_at);
+
+        // Profile update & password reset form load
+        $this->actingAs($user)->put('/profile', [
+            'name' => 'Updated Client',
+            'phone' => '+989120009999',
+            'city' => 'Shiraz',
+            'preferred_locale' => 'fa',
+        ])->assertRedirect();
+
+        $this->assertSame('Updated Client', $user->fresh()->name);
+    }
+
+    public function test_smart_time_slot_picker_blocks_double_bookings(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $salon = Salon::where('status', 'approved')->firstOrFail();
+        $service = $salon->activeServices()->firstOrFail();
+
+        $targetDate = now()->addDays(5)->format('Y-m-d');
+        $slotTime = "{$targetDate}T14:00";
+
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slotTime,
+        ])->assertRedirect(route('customer.bookings.index'));
+
+        // Slot endpoint marks 14:00 unavailable
+        $slotsResp = $this->getJson("/providers/salon/{$salon->id}/slots?date={$targetDate}&service_id={$service->id}");
+        $slotsResp->assertOk();
+        $slot14 = collect($slotsResp->json('slots'))->firstWhere('time', '14:00');
+        $this->assertFalse($slot14['available']);
+
+        // Attempting to double-book 14:00 fails validation
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slotTime,
+        ])->assertSessionHasErrors('appointment_at');
+    }
+
+    public function test_provider_can_upload_and_delete_portfolio_photos(): void
+    {
+        Storage::fake('local');
+        $this->seed(DatabaseSeeder::class);
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+
+        $this->actingAs($owner)->post('/salon/photos', [
+            'photo' => UploadedFile::fake()->image('haircut.jpg', 600, 400),
+            'caption_en' => 'Classic Taper',
+            'caption_fa' => 'فید کلاسیک',
+        ])->assertRedirect();
+
+        $photo = ProviderPhoto::firstOrFail();
+        $this->get("/photos/{$photo->id}")->assertOk();
+
+        $this->actingAs($owner)->delete("/salon/photos/{$photo->id}")->assertRedirect();
+        $this->assertDatabaseCount('provider_photos', 0);
+    }
+
+    public function test_booking_chat_call_requests_webrtc_signaling_and_notifications(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $outsider = User::where('email', 'owner2@zibatime.test')->firstOrFail();
+        $booking = Booking::where('booking_code', 'BK-20261215-2044')->firstOrFail();
+
+        // Outsider blocked
+        $this->actingAs($outsider)->get("/bookings/{$booking->id}/chat")->assertForbidden();
+
+        // Customer sends chat message & callback request
+        $this->actingAs($customer)->postJson("/bookings/{$booking->id}/messages", [
+            'message_type' => 'text',
+            'message' => 'Can we start 10 mins earlier?',
+        ])->assertCreated();
+
+        $this->actingAs($customer)->postJson("/bookings/{$booking->id}/messages", [
+            'message_type' => 'call_request',
+        ])->assertCreated();
+
+        // Customer sends WebRTC ringing + offer signal to salon owner
+        $this->actingAs($customer)->postJson("/bookings/{$booking->id}/call/signal", [
+            'signal_type' => 'ringing',
+        ])->assertCreated();
+
+        // Owner polls signals and receives ringing signal once
+        $poll = $this->actingAs($owner)->getJson("/bookings/{$booking->id}/call/signals");
+        $poll->assertOk()->assertJsonCount(1, 'signals');
+        $this->actingAs($owner)->getJson("/bookings/{$booking->id}/call/signals")->assertJsonCount(0, 'signals');
+
+        // Owner polls header notifications and marks all read
+        $notifPoll = $this->actingAs($owner)->getJson('/notifications/poll');
+        $notifPoll->assertOk();
+        $this->assertGreaterThanOrEqual(1, $notifPoll->json('unread_count'));
+
+        $this->actingAs($owner)->postJson('/notifications/read-all')->assertOk();
+        $this->assertSame(0, $this->actingAs($owner)->getJson('/notifications/poll')->json('unread_count'));
     }
 }

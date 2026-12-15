@@ -3,12 +3,14 @@
 namespace Database\Seeders;
 
 use App\Models\Booking;
+use App\Models\BookingMessage;
 use App\Models\MobileStylist;
 use App\Models\Report;
 use App\Models\Review;
 use App\Models\Salon;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\UserNotification;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -262,7 +264,7 @@ class DatabaseSeeder extends Seeder
             'is_visible' => true,
         ]);
 
-        Booking::create([
+        $pendingBooking = Booking::create([
             'booking_code' => 'BK-20261215-2044',
             'customer_id' => $customer->id,
             'bookable_type' => Salon::class,
@@ -275,6 +277,23 @@ class DatabaseSeeder extends Seeder
             'deposit_receipt_note' => 'Card ending 4321 at 14:15',
             'deposit_submitted_at' => now()->subHours(2),
             'status' => Booking::STATUS_AWAITING_CONFIRMATION,
+        ]);
+
+        BookingMessage::create([
+            'booking_id' => $pendingBooking->id,
+            'sender_id' => $customer->id,
+            'message_type' => BookingMessage::TYPE_TEXT,
+            'message' => 'Hi! I transferred the deposit and would like a classic low fade.',
+        ]);
+
+        UserNotification::create([
+            'user_id' => $owner1->id,
+            'type' => 'chat_message',
+            'title_en' => 'New message: BK-20261215-2044',
+            'title_fa' => 'پیام جدید: BK-20261215-2044',
+            'body_en' => 'Customer sent a message regarding their appointment.',
+            'body_fa' => 'مشتری پیامی درباره نوبت خود ارسال کرد.',
+            'link' => '/bookings/' . $pendingBooking->id . '/chat',
         ]);
 
         Booking::create([

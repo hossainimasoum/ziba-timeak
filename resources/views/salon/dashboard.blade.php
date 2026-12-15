@@ -105,6 +105,15 @@
         </div>
 
         <div>
+            <h2 class="text-2xl font-light v-text mb-4">{{ __('app.portfolio_gallery_title') }}</h2>
+            @include('partials.photo-gallery-manager', [
+                'photos' => $photos,
+                'storeRoute' => route('salon.photos.store'),
+                'deleteRouteName' => 'salon.photos.delete',
+            ])
+        </div>
+
+        <div>
             <h2 class="text-2xl font-light v-text mb-4">{{ __('app.salon_appointments_tab') }}</h2>
             @include('partials.booking-manager', [
                 'bookings' => $bookings,

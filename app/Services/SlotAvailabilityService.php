@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\MobileStylist;
+use App\Models\Salon;
+use Illuminate\Support\Carbon;
+
+class SlotAvailabilityService
+{
+    private const BLOCKING_STATUSES = [
+        Booking::STATUS_PENDING_DEPOSIT,
+        Booking::STATUS_AWAITING_CONFIRMATION,
+        Booking::STATUS_CONFIRMED,
+    ];
+
+    /**
+     * @return array<int, array{time: string, datetime: string, available: bool}>
+     */
+    public static function getSlotsForDate(Salon|MobileStylist $provider, string $date, int $durationMinutes = 45): array
+    {
+        $day = Carbon::parse($date)->startOfDay();
+        [$startTime, $endTime] = self::parseHours($provider instanceof Salon ? $provider->opening_hours : null);
+
+        $windowStart = $day->copy()->setTimeFromTimeString($startTime);
+        $windowEnd = $day->copy()->setTimeFromTimeString($endTime);
+        if ($windowEnd->lte($windowStart)) {
+            $windowEnd = $day->copy()->setTime(21, 0);
+        }
+
+        $existingBookings = $provider->bookings()
+            ->with('service')
+            ->whereIn('status', self::BLOCKING_STATUSES)
+            ->whereDate('appointment_at', $day->toDateString())
+            ->get();
+
+        $slots = [];
+        $cursor = $windowStart->copy();
+        $now = now();
+
+        while ($cursor->copy()->addMinutes($durationMinutes)->lte($windowEnd)) {
+            $slotEnd = $cursor->copy()->addMinutes($durationMinutes);
+            $isAvailable = $cursor->gt($now) && ! self::overlapsExisting($cursor, $slotEnd, $existingBookings);
+
+            $slots[] = [
+                'time' => $cursor->format('H:i'),
+                'datetime' => $cursor->format('Y-m-d\TH:i'),
+                'available' => $isAvailable,
+            ];
+
+            $cursor->addMinutes(30);
+        }
+
+        return $slots;
+    }
+
+    public static function hasConflict(Salon|MobileStylist $provider, Carbon $startAt, int $durationMinutes): bool
+    {
+        $endAt = $startAt->copy()->addMinutes($durationMinutes);
+
+        $existingBookings = $provider->bookings()
+            ->with('service')
+            ->whereIn('status', self::BLOCKING_STATUSES)
+            ->whereDate('appointment_at', $startAt->toDateString())
+            ->get();
+
+        return self::overlapsExisting($startAt, $endAt, $existingBookings);
+    }
+
+    private static function overlapsExisting(Carbon $start, Carbon $end, $bookings): bool
+    {
+        foreach ($bookings as $booking) {
+            $bStart = $booking->appointment_at->copy();
+            $bDuration = (int) ($booking->service?->duration_minutes ?? 45);
+            $bEnd = $bStart->copy()->addMinutes($bDuration);
+
+            if ($start->lt($bEnd) && $end->gt($bStart)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private static function parseHours(?string $openingHours): array
+    {
+        if ($openingHours && preg_match('/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/', $openingHours, $matches)) {
+            return [$matches[1], $matches[2]];
+        }
+
+        return ['09:00', '21:00'];
+    }
+}

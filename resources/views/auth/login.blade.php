@@ -18,10 +18,13 @@
                 <label class="block text-xs v-muted mb-1.5">{{ __('app.password') }}</label>
                 <input type="password" name="password" required class="w-full vand-input px-3.5 py-2.5 text-sm">
             </div>
-            <label class="inline-flex items-center gap-2 text-xs v-muted">
-                <input type="checkbox" name="remember" class="rounded-[3px] border v-border-strong">
-                <span>{{ __('app.remember_me') }}</span>
-            </label>
+            <div class="flex items-center justify-between text-xs v-muted">
+                <label class="inline-flex items-center gap-2">
+                    <input type="checkbox" name="remember" class="rounded-[3px] border v-border-strong">
+                    <span>{{ __('app.remember_me') }}</span>
+                </label>
+                <a href="{{ route('password.request') }}" class="v-text hover:underline">{{ __('app.forgot_password_link') }}</a>
+            </div>
             <button type="submit" class="w-full h-[45px] v-btn-primary text-sm font-normal">
                 {{ __('app.nav_login') }}
             </button>

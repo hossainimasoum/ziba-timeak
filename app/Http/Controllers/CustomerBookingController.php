@@ -7,8 +7,11 @@ use App\Models\MobileStylist;
 use App\Models\Review;
 use App\Models\Salon;
 use App\Models\Service;
+use App\Services\PlatformNotifier;
+use App\Services\SlotAvailabilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -21,7 +24,7 @@ class CustomerBookingController extends Controller
     {
         $bookings = $request->user()
             ->bookings()
-            ->with(['bookable', 'service', 'review'])
+            ->with(['bookable', 'service', 'review', 'messages'])
             ->latest()
             ->get();
 
@@ -59,6 +62,13 @@ class CustomerBookingController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
+        $appointmentAt = Carbon::parse($validated['appointment_at']);
+        if (SlotAvailabilityService::hasConflict($provider, $appointmentAt, (int) $service->duration_minutes)) {
+            return back()->withInput()->withErrors([
+                'appointment_at' => __('app.slot_already_booked'),
+            ]);
+        }
+
         $travelFee = $providerClass === MobileStylist::class ? (float) $provider->travel_fee : 0.0;
         $totalPrice = (float) $service->price + $travelFee;
 
@@ -70,13 +80,13 @@ class CustomerBookingController extends Controller
         $hasDeposit = filled($validated['deposit_reference'] ?? null) || $receiptPath !== null;
         $code = 'BK-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5));
 
-        Booking::create([
+        $booking = Booking::create([
             'booking_code' => $code,
             'customer_id' => $request->user()->id,
             'bookable_type' => $providerClass,
             'bookable_id' => $provider->id,
             'service_id' => $service->id,
-            'appointment_at' => $validated['appointment_at'],
+            'appointment_at' => $appointmentAt,
             'customer_address' => $validated['customer_address'] ?? null,
             'customer_notes' => $validated['customer_notes'] ?? null,
             'total_price' => $totalPrice,
@@ -87,6 +97,10 @@ class CustomerBookingController extends Controller
             'deposit_submitted_at' => $hasDeposit ? now() : null,
             'status' => $hasDeposit ? Booking::STATUS_AWAITING_CONFIRMATION : Booking::STATUS_PENDING_DEPOSIT,
         ]);
+
+        if ($providerUser = $booking->providerUser()) {
+            PlatformNotifier::sendBookingUpdate($booking, $providerUser, 'created');
+        }
 
         $messageKey = $hasDeposit ? 'app.booking_created_awaiting' : 'app.booking_created_pending';
 
@@ -121,6 +135,10 @@ class CustomerBookingController extends Controller
             'status' => Booking::STATUS_AWAITING_CONFIRMATION,
         ]);
 
+        if ($providerUser = $booking->providerUser()) {
+            PlatformNotifier::sendBookingUpdate($booking->fresh(), $providerUser, 'deposit_submitted');
+        }
+
         return back()->with('success', __('app.deposit_submitted_success'));
     }
 
@@ -137,6 +155,10 @@ class CustomerBookingController extends Controller
             'cancelled_by' => 'customer',
             'cancelled_at' => now(),
         ]);
+
+        if ($providerUser = $booking->providerUser()) {
+            PlatformNotifier::sendBookingUpdate($booking->fresh(), $providerUser, 'cancelled');
+        }
 
         return back()->with('success', __('app.booking_cancelled_success'));
     }

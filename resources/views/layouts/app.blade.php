@@ -229,8 +229,40 @@
                     </div>
 
                     @auth
+                        @php
+                            $unreadNotifCount = auth()->user()->appNotifications()->whereNull('read_at')->count();
+                        @endphp
+                        <!-- Header Notification Bell -->
+                        <div class="relative">
+                            <button type="button" id="notif-bell-btn"
+                                    onclick="document.getElementById('notif-dropdown').classList.toggle('hidden')"
+                                    class="relative inline-flex items-center justify-center rounded-[3px] border v-border-strong v-surface p-1.5 v-text hover:opacity-80 transition"
+                                    aria-label="{{ __('app.notifications_title') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
+                                </svg>
+                                <span id="notif-badge" class="{{ $unreadNotifCount > 0 ? '' : 'hidden' }} ms-1 rounded-full v-btn-primary px-1.5 py-0.2 text-[10px]">
+                                    {{ $unreadNotifCount }}
+                                </span>
+                            </button>
+
+                            <div id="notif-dropdown" class="hidden absolute end-0 mt-2 w-80 max-w-[90vw] v-card p-4 z-50 space-y-3">
+                                <div class="flex items-center justify-between border-b v-border pb-2">
+                                    <span class="text-xs font-medium v-text">{{ __('app.notifications_title') }}</span>
+                                    <button type="button" id="notif-mark-read-btn" class="text-[11px] v-muted hover:underline">
+                                        {{ __('app.mark_all_read') }}
+                                    </button>
+                                </div>
+                                <div id="notif-list" class="space-y-2 max-h-64 overflow-y-auto text-xs">
+                                    <div class="v-muted py-2">{{ __('app.loading_label') }}</div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="hidden md:flex items-center gap-4 text-[13px]">
-                            <span class="v-muted">{{ auth()->user()->name }}</span>
+                            <a href="{{ route('profile.edit') }}" class="v-muted hover:opacity-100 transition underline-offset-4 hover:underline">
+                                {{ auth()->user()->name }}
+                            </a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit" class="v-muted hover:opacity-100 transition">
@@ -269,6 +301,7 @@
                     @elseif(auth()->user()->role === 'admin')
                         <a href="{{ route('admin.dashboard') }}" class="block py-2 v-text">{{ __('app.nav_admin_panel') }}</a>
                     @endif
+                    <a href="{{ route('profile.edit') }}" class="block py-2 v-text">{{ __('app.profile_title') }}</a>
                     <form method="POST" action="{{ route('logout') }}" class="pt-2">
                         @csrf
                         <button type="submit" class="w-full text-start py-2 v-muted">{{ __('app.nav_logout') }}</button>
@@ -352,6 +385,69 @@
                 localStorage.setItem('zibatime_theme', isDark ? 'dark' : 'light');
             } catch (e) {}
         }
+
+        @auth
+        (function () {
+            const bellBtn = document.getElementById('notif-bell-btn');
+            const badgeEl = document.getElementById('notif-badge');
+            const listEl = document.getElementById('notif-list');
+            const markBtn = document.getElementById('notif-mark-read-btn');
+            if (!bellBtn || !listEl) return;
+
+            const pollUrl = @json(route('notifications.poll'));
+            const readUrl = @json(route('notifications.read_all'));
+            const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            async function refreshNotifications() {
+                try {
+                    const res = await fetch(pollUrl, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data.unread_count > 0) {
+                        badgeEl.textContent = data.unread_count;
+                        badgeEl.classList.remove('hidden');
+                    } else {
+                        badgeEl.classList.add('hidden');
+                    }
+                    if (!data.items || data.items.length === 0) {
+                        listEl.innerHTML = '<div class="v-muted py-2">{{ __("app.no_notifications") }}</div>';
+                        return;
+                    }
+                    listEl.innerHTML = '';
+                    data.items.forEach(function (item) {
+                        const row = document.createElement('a');
+                        row.href = item.link || '#';
+                        row.className = 'block rounded-[3px] border v-border p-2.5 hover:opacity-80 ' + (item.unread ? 'v-surface-band' : 'v-surface');
+                        const t = document.createElement('div');
+                        t.className = 'font-medium v-text';
+                        t.textContent = item.title;
+                        row.appendChild(t);
+                        if (item.body) {
+                            const b = document.createElement('div');
+                            b.className = 'v-muted mt-0.5 line-clamp-2';
+                            b.textContent = item.body;
+                            row.appendChild(b);
+                        }
+                        const ts = document.createElement('div');
+                        ts.className = 'text-[10px] v-subtle mt-1';
+                        ts.textContent = item.created_at;
+                        row.appendChild(ts);
+                        listEl.appendChild(row);
+                    });
+                } catch (e) {}
+            }
+
+            if (markBtn) {
+                markBtn.addEventListener('click', async function () {
+                    await fetch(readUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } });
+                    refreshNotifications();
+                });
+            }
+
+            refreshNotifications();
+            setInterval(refreshNotifications, 8000);
+        })();
+        @endauth
     </script>
 </body>
 </html>

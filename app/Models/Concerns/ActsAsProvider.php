@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Models\Booking;
+use App\Models\ProviderPhoto;
 use App\Models\Report;
 use App\Models\Review;
 use App\Models\Service;
@@ -10,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 trait ActsAsProvider
 {
+    public function photos(): MorphMany
+    {
+        return $this->morphMany(ProviderPhoto::class, 'photoable')->orderBy('sort_order')->orderBy('id');
+    }
     public function services(): MorphMany
     {
         return $this->morphMany(Service::class, 'serviceable');

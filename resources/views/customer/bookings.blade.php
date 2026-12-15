@@ -47,7 +47,14 @@
                     @endif
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    @php $unread = $booking->unreadMessagesCountFor(auth()->id()); @endphp
+                    <a href="{{ route('bookings.chat.show', $booking) }}" class="v-btn-primary px-4 py-2 text-xs font-normal inline-flex items-center gap-1.5">
+                        <span>{{ __('app.chat_call_btn') }}</span>
+                        @if($unread > 0)
+                            <span class="rounded-full bg-white text-black px-1.5 py-0.5 text-[10px] font-bold">{{ $unread }}</span>
+                        @endif
+                    </a>
                     @if($booking->canBeCancelledByCustomer())
                         <form method="POST" action="{{ route('customer.bookings.cancel', $booking) }}"
                               onsubmit="return confirm('{{ __('app.confirm_cancel_booking') }}')">

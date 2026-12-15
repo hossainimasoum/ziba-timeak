@@ -37,27 +37,36 @@
                     @endif
                 </div>
 
-                @if(! in_array($booking->status, ['completed', 'cancelled'], true))
-                    <form method="POST" action="{{ route($statusRouteName, $booking) }}" class="flex flex-wrap items-center gap-2">
-                        @csrf
-                        @method('PATCH')
-                        <input type="text" name="provider_note" value="{{ $booking->provider_note }}" placeholder="{{ __('app.provider_note_placeholder') }}"
-                               class="vand-input px-3 py-1.5 text-xs">
-                        @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation'], true))
-                            <button type="submit" name="action" value="confirm" class="v-btn-primary px-3.5 py-1.5 text-xs font-normal">
-                                {{ __('app.confirm_deposit_btn') }}
-                            </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    @php $unread = $booking->unreadMessagesCountFor(auth()->id()); @endphp
+                    <a href="{{ route('bookings.chat.show', $booking) }}" class="v-btn-outline px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+                        <span>{{ __('app.chat_call_btn') }}</span>
+                        @if($unread > 0)
+                            <span class="rounded-full v-btn-primary px-1.5 py-0.5 text-[10px]">{{ $unread }}</span>
                         @endif
-                        @if($booking->status === 'confirmed')
-                            <button type="submit" name="action" value="complete" class="v-btn-primary px-3.5 py-1.5 text-xs font-normal">
-                                {{ __('app.mark_completed_btn') }}
+                    </a>
+                    @if(! in_array($booking->status, ['completed', 'cancelled'], true))
+                        <form method="POST" action="{{ route($statusRouteName, $booking) }}" class="flex flex-wrap items-center gap-2">
+                            @csrf
+                            @method('PATCH')
+                            <input type="text" name="provider_note" value="{{ $booking->provider_note }}" placeholder="{{ __('app.provider_note_placeholder') }}"
+                                   class="vand-input px-3 py-1.5 text-xs">
+                            @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation'], true))
+                                <button type="submit" name="action" value="confirm" class="v-btn-primary px-3.5 py-1.5 text-xs font-normal">
+                                    {{ __('app.confirm_deposit_btn') }}
+                                </button>
+                            @endif
+                            @if($booking->status === 'confirmed')
+                                <button type="submit" name="action" value="complete" class="v-btn-primary px-3.5 py-1.5 text-xs font-normal">
+                                    {{ __('app.mark_completed_btn') }}
+                                </button>
+                            @endif
+                            <button type="submit" name="action" value="cancel" class="v-btn-outline px-3 py-1.5 text-xs">
+                                {{ __('app.reject_cancel_btn') }}
                             </button>
-                        @endif
-                        <button type="submit" name="action" value="cancel" class="v-btn-outline px-3 py-1.5 text-xs">
-                            {{ __('app.reject_cancel_btn') }}
-                        </button>
-                    </form>
-                @endif
+                        </form>
+                    @endif
+                </div>
             </div>
         </div>
     @empty

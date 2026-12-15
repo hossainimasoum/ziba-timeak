@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -82,6 +83,34 @@ class Booking extends Model
     public function reports(): MorphMany
     {
         return $this->morphMany(Report::class, 'reportable');
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(BookingMessage::class)->orderBy('id');
+    }
+
+    public function unreadMessagesCountFor(int $userId): int
+    {
+        return $this->messages()
+            ->where('sender_id', '!=', $userId)
+            ->whereNull('read_at')
+            ->count();
+    }
+
+    public function providerUser(): ?User
+    {
+        $bookable = $this->bookable;
+        if (! $bookable) {
+            return null;
+        }
+
+        return $this->isMobileBooking() ? $bookable->user : $bookable->owner;
+    }
+
+    public function providerPhone(): ?string
+    {
+        return $this->bookable?->phone ?? $this->providerUser()?->phone;
     }
 
     public function isMobileBooking(): bool
