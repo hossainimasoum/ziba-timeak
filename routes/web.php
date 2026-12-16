@@ -14,8 +14,9 @@ use App\Http\Controllers\SalonOwnerController;
 use App\Http\Controllers\WebRtcCallController;
 use Illuminate\Support\Facades\Route;
 
-// Public Marketplace, Slots, Gallery Photos & Locale
+// Public Marketplace, Mobile Stylists Hub, Slots, Gallery Photos & Locale
 Route::get('/', [MarketplaceController::class, 'index'])->name('home');
+Route::get('/mobile-stylists', [MarketplaceController::class, 'mobileHub'])->name('mobile.hub');
 Route::get('/salons/{slug}', [MarketplaceController::class, 'showSalon'])->name('salons.show');
 Route::get('/stylists/{slug}', [MarketplaceController::class, 'showStylist'])->name('stylists.show');
 Route::get('/providers/{type}/{id}/slots', [MarketplaceController::class, 'availableSlots'])
@@ -48,6 +49,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/switch-role/{role}', [ProfileController::class, 'switchDemoRole'])->name('profile.switch_role');
     Route::post('/email/verify-code', [ProfileController::class, 'verifyCode'])
         ->middleware('throttle:10,1')
         ->name('verification.code');

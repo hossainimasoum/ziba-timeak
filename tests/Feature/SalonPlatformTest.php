@@ -563,4 +563,56 @@ class SalonPlatformTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(Booking::STATUS_CONFIRMED, $booking->fresh()->status);
     }
+
+    public function test_landing_structure_mobile_hub_bookings_tabs_and_profile_editing(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->get('/locale/fa');
+
+        // Landing page includes hero canvas animation, top menu, sidebar, and required sections (and omits removed 3-step & reviews)
+        $home = $this->get('/');
+        $home->assertOk()
+            ->assertSee('zibaHeroDiscCanvas', false)
+            ->assertSee('آرایشگاه‌های برتر')
+            ->assertSee('آرایشگاه داری؟')
+            ->assertSee('آرایشگر به محل تو می‌آید')
+            ->assertDontSee('رزرو در سه قدم')
+            ->assertDontSee('پویا کاظمی');
+
+        // Mobile stylists hub renders without sample Pouya Kazemi artist
+        $this->get('/mobile-stylists')
+            ->assertOk()
+            ->assertSee('آرمان آرایشگر سیار مردانه')
+            ->assertDontSee('پویا کاظمی');
+
+        // Login page renders split visual form
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('نوبتت را خودت انتخاب کن،');
+
+        // Customer bookings segmented tabs & profile name/email edit
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $this->actingAs($customer)
+            ->get('/customer/bookings')
+            ->assertOk()
+            ->assertSee('لیست انتظار')
+            ->assertSee('شبیه‌سازی لغو توسط مشتری دیگر');
+
+        $this->actingAs($customer)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('اعتبار کیف پول');
+
+        $this->actingAs($customer)
+            ->put('/profile', [
+                'name' => 'سارا احمدی جدید',
+                'email' => 'sara.updated@zibatime.test',
+                'phone' => '+989121112233',
+                'city' => 'تهران',
+                'preferred_locale' => 'fa',
+            ])->assertRedirect();
+
+        $this->assertSame('سارا احمدی جدید', $customer->fresh()->name);
+        $this->assertSame('sara.updated@zibatime.test', $customer->fresh()->email);
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Booking;
 use App\Models\MobileStylist;
 use App\Models\ProviderPhoto;
 use App\Models\Salon;
@@ -90,10 +91,23 @@ class MarketplaceController extends Controller
             ->sort()
             ->values();
 
+        $featuredServices = Service::query()
+            ->where('is_active', true)
+            ->where(function ($query) {
+                $query->whereHasMorph('serviceable', [Salon::class, MobileStylist::class], function ($q) {
+                    $q->where('status', 'approved');
+                });
+            })
+            ->with('serviceable')
+            ->orderBy('price')
+            ->take(8)
+            ->get();
+
         return view('marketplace.index', compact(
             'salons',
             'stylists',
             'cities',
+            'featuredServices',
             'q',
             'city',
             'category',
@@ -102,6 +116,28 @@ class MarketplaceController extends Controller
             'maxPrice',
             'sort',
         ));
+    }
+
+    public function mobileHub(Request $request): View
+    {
+        $stylists = MobileStylist::query()
+            ->where('status', 'approved')
+            ->with(['activeServices', 'visibleReviews'])
+            ->withCount(['activeServices', 'visibleReviews'])
+            ->latest()
+            ->get();
+
+        $myMobileRequests = collect();
+        if ($request->user() && $request->user()->role === 'customer') {
+            $myMobileRequests = Booking::query()
+                ->where('customer_id', $request->user()->id)
+                ->where('bookable_type', MobileStylist::class)
+                ->with(['bookable', 'service'])
+                ->latest()
+                ->get();
+        }
+
+        return view('marketplace.mobile-hub', compact('stylists', 'myMobileRequests'));
     }
 
     public function showSalon(string $slug): View

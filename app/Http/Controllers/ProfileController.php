@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Booking;
+use App\Models\User;
 use App\Services\PlatformNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -12,8 +15,23 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
+        $user = $request->user();
+        $refundedCredit = 0;
+
+        if ($user->role === User::ROLE_CUSTOMER) {
+            $refundedCredit = (float) Booking::query()
+                ->where('customer_id', $user->id)
+                ->where('status', Booking::STATUS_CANCELLED)
+                ->whereNotNull('deposit_submitted_at')
+                ->sum('deposit_amount');
+        }
+
+        $recentNotifications = $user->appNotifications()->latest()->take(12)->get();
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
+            'refundedCredit' => $refundedCredit,
+            'recentNotifications' => $recentNotifications,
         ]);
     }
 
@@ -23,6 +41,7 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['required', 'string', 'max:30'],
             'city' => ['required', 'string', 'max:100'],
             'preferred_locale' => ['required', Rule::in(['en', 'fa'])],
@@ -36,6 +55,11 @@ class ProfileController extends Controller
             'preferred_locale' => $validated['preferred_locale'],
         ];
 
+        if (filled($validated['email'] ?? null) && strtolower(trim($validated['email'])) !== strtolower($user->email)) {
+            $updates['email'] = trim($validated['email']);
+            $updates['email_verified_at'] = null;
+        }
+
         if (filled($validated['password'] ?? null)) {
             $updates['password'] = $validated['password'];
         }
@@ -44,6 +68,26 @@ class ProfileController extends Controller
         session(['locale' => $validated['preferred_locale']]);
 
         return back()->with('success', __('app.profile_updated_success'));
+    }
+
+    public function switchDemoRole(Request $request, string $role): RedirectResponse
+    {
+        abort_unless((bool) config('app.demo_login_enabled', false), 403);
+
+        if (! in_array($role, User::ROLES, true)) {
+            abort(404);
+        }
+
+        $targetUser = User::where('role', $role)->where('is_active', true)->first();
+        if (! $targetUser) {
+            return back()->with('error', __('app.demo_user_missing'));
+        }
+
+        Auth::login($targetUser);
+        $request->session()->regenerate();
+
+        return redirect()->route($targetUser->dashboardRouteName())
+            ->with('success', __('app.welcome_back', ['name' => $targetUser->name]));
     }
 
     public function resendVerification(Request $request): RedirectResponse
