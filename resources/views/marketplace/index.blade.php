@@ -61,13 +61,18 @@
             <div class="bgrid">
                 @foreach($stylists as $idx => $stylist)
                     @php
-                        $p = $palettes[$idx % count($palettes)];
-                        $initial = mb_substr(trim($stylist->displayName()), 0, 1) ?: '؟';
+                        $firstPhoto = $stylist->photos()->first();
+                        $portraitUrl = $firstPhoto
+                            ? route('photos.show', $firstPhoto)
+                            : match ($stylist->specialty) {
+                                'mens_barber' => asset('images/barber-portrait.jpg'),
+                                'womens_stylist' => asset('images/stylist-portrait.jpg'),
+                                default => asset('images/stylist-mobile.jpg'),
+                            };
                     @endphp
                     <div>
                         <a href="{{ route('stylists.show', $stylist->slug) }}" class="bcd tap">
-                            <div class="bcm" style="--g1:{{ $p[0] }};--g2:{{ $p[1] }};">
-                                <span class="bli">{{ $initial }}</span>
+                            <div class="bcm" style="background-image:url('{{ $portraitUrl }}');">
                                 <span class="tag">{{ __('app.nav_mobile_short') }}</span>
                             </div>
                             <div class="b">{{ $stylist->displayName() }}</div>
@@ -146,15 +151,17 @@
         <div class="hs" data-keep="hbar">
             @foreach($stylists as $idx => $stylist)
                 @php
-                    $p = $palettes[$idx % count($palettes)];
-                    $initial = mb_substr(trim($stylist->displayName()), 0, 1) ?: '؟';
                     $firstPhoto = $stylist->photos()->first();
+                    $portraitUrl = $firstPhoto
+                        ? route('photos.show', $firstPhoto)
+                        : match ($stylist->specialty) {
+                            'mens_barber' => asset('images/barber-portrait.jpg'),
+                            'womens_stylist' => asset('images/stylist-portrait.jpg'),
+                            default => asset('images/stylist-mobile.jpg'),
+                        };
                 @endphp
                 <a href="{{ route('stylists.show', $stylist->slug) }}" class="bcd tap">
-                    <div class="bcm" style="--g1:{{ $p[0] }};--g2:{{ $p[1] }};{{ $firstPhoto ? 'background-image:url(\'' . route('photos.show', $firstPhoto) . '\')' : '' }}">
-                        @if(! $firstPhoto)
-                            <span class="bli">{{ $initial }}</span>
-                        @endif
+                    <div class="bcm" style="background-image:url('{{ $portraitUrl }}');">
                         <span class="tag">{{ __('app.nav_mobile_short') }}</span>
                     </div>
                     <div class="b">{{ $stylist->displayName() }}</div>
@@ -193,10 +200,7 @@
 <!-- 6. Exact Mobile Stylist Split Section (.split + .mfv) from index.html -->
 <section class="sx">
     <div class="wrap split">
-        <div class="mfv">
-            <svg class="ic" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/>
-            </svg>
+        <div class="mfv" style="background-image:linear-gradient(to top,rgba(27,17,21,.45),rgba(27,17,21,.15)),url('{{ asset('images/stylist-mobile.jpg') }}');background-size:cover;background-position:center;">
         </div>
         <div>
             <h2 class="h1" style="margin-bottom:14px">{{ __('app.stylist_comes_title') }}</h2>

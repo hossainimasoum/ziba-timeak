@@ -10,9 +10,19 @@
     $reviews = $provider->visibleReviews;
     $services = $provider->activeServices;
     $photos = $provider->photos;
-    $bgImage = $isSalon
-        ? ($provider->category === 'mens_barbershop' ? asset('images/salon-barber.jpg') : asset('images/salon-beauty.jpg'))
-        : asset('images/stylist-mobile.jpg');
+    $bgImage = $photos->first()
+        ? route('photos.show', $photos->first())
+        : ($isSalon
+            ? match ($provider->category) {
+                'mens_barbershop' => asset('images/salon-barber.jpg'),
+                'womens_salon' => asset('images/salon-beauty.jpg'),
+                default => asset('images/salon-unisex.jpg'),
+            }
+            : match ($provider->specialty) {
+                'mens_barber' => asset('images/barber-portrait.jpg'),
+                'womens_stylist' => asset('images/stylist-portrait.jpg'),
+                default => asset('images/stylist-mobile.jpg'),
+            });
 @endphp
 
 <!-- Clean Split Provider Hero -->

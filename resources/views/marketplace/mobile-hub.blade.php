@@ -24,16 +24,18 @@
     <div class="bgrid">
         @forelse($stylists as $idx => $stylist)
             @php
-                $p = $palettes[$idx % count($palettes)];
-                $initial = mb_substr(trim($stylist->displayName()), 0, 1) ?: '؟';
                 $firstPhoto = $stylist->photos()->first();
+                $portraitUrl = $firstPhoto
+                    ? route('photos.show', $firstPhoto)
+                    : match ($stylist->specialty) {
+                        'mens_barber' => asset('images/barber-portrait.jpg'),
+                        'womens_stylist' => asset('images/stylist-portrait.jpg'),
+                        default => asset('images/stylist-mobile.jpg'),
+                    };
             @endphp
             <div>
                 <a href="{{ route('stylists.show', $stylist->slug) }}" class="bcd tap">
-                    <div class="bcm" style="--g1:{{ $p[0] }};--g2:{{ $p[1] }};{{ $firstPhoto ? 'background-image:url(\'' . route('photos.show', $firstPhoto) . '\')' : '' }}">
-                        @if(! $firstPhoto)
-                            <span class="bli">{{ $initial }}</span>
-                        @endif
+                    <div class="bcm" style="background-image:url('{{ $portraitUrl }}');">
                         <span class="tag">{{ __('app.nav_mobile_short') }}</span>
                     </div>
                     <div class="b">{{ $stylist->displayName() }}</div>

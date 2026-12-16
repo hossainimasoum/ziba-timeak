@@ -6,34 +6,25 @@
     $rating = $provider->averageRating();
     $minPrice = $provider->activeServices()->min('price');
     $firstPhoto = $provider->photos()->first();
-    $palettes = [
-        ['#4a2c3a', '#9a6a78'],
-        ['#3a3350', '#8077a8'],
-        ['#2f4a44', '#78a592'],
-        ['#523a2c', '#b08a68'],
-        ['#2d3f52', '#7896b8'],
-        ['#52303a', '#b87884'],
-    ];
-    $p = $palettes[((int) $index) % count($palettes)];
-    $bgStyle = $firstPhoto
-        ? "background-image:url('" . route('photos.show', $firstPhoto) . "')"
-        : "background:radial-gradient(circle at 20% 16%,rgba(255,232,205,.34),transparent 44%),radial-gradient(circle at 90% 95%,rgba(255,255,255,.1),transparent 40%),linear-gradient(150deg,{$p[0]},{$p[1]})";
+    $fallbackImg = $isSalon
+        ? match ($provider->category) {
+            'mens_barbershop' => asset('images/salon-barber.jpg'),
+            'womens_salon' => asset('images/salon-beauty.jpg'),
+            default => asset('images/salon-unisex.jpg'),
+        }
+        : match ($provider->specialty) {
+            'mens_barber' => asset('images/barber-portrait.jpg'),
+            'womens_stylist' => asset('images/stylist-portrait.jpg'),
+            default => asset('images/stylist-mobile.jpg'),
+        };
+    $photoUrl = $firstPhoto ? route('photos.show', $firstPhoto) : $fallbackImg;
+    $bgStyle = "background-image:url('{$photoUrl}')";
     $isMen = $isSalon ? ($provider->category === 'mens_barbershop') : ($provider->specialty === 'mens_barber');
 @endphp
 
 <a href="{{ $routeUrl }}" {{ $attributes->merge(['class' => 'pc tap rv ' . ($instant ? 'in' : '')]) }}>
     <div class="pcm" style="transition-delay:{{ (((int) $index) % 3) * 0.12 }}s">
-        <div class="ph pcb" style="{{ $bgStyle }}">
-            @if(! $firstPhoto)
-                <span class="deco">
-                    @if($isMen)
-                        <svg class="ic" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8 7.5L20 18M8 16.5L20 6"/></svg>
-                    @else
-                        <svg class="ic" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>
-                    @endif
-                </span>
-            @endif
-        </div>
+        <div class="ph pcb" style="{{ $bgStyle }}"></div>
         <div class="pcg"></div>
         @if(! $isSalon)
             <span class="tag">
