@@ -107,11 +107,13 @@ Route::middleware(['auth', 'role:mobile_stylist'])->prefix('stylist')->name('sty
     Route::patch('/bookings/{booking}/status', [MobileStylistController::class, 'updateBookingStatus'])->name('bookings.status');
 });
 
-// 4. Admin Panel
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+// 4. Platform Owner & Admin Panel
+Route::middleware(['auth', 'role:platform_owner,admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::post('/staff', [AdminController::class, 'createStaffAdmin'])->name('staff.store');
     Route::patch('/salons/{salon}/status', [AdminController::class, 'updateSalonStatus'])->name('salons.status');
     Route::patch('/stylists/{stylist}/status', [AdminController::class, 'updateStylistStatus'])->name('stylists.status');
+    Route::patch('/bookings/{booking}/status', [AdminController::class, 'updateBookingStatus'])->name('bookings.status');
     Route::patch('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
     Route::patch('/reports/{report}', [AdminController::class, 'updateReport'])->name('reports.update');
     Route::patch('/reviews/{review}/toggle', [AdminController::class, 'toggleReviewVisibility'])->name('reviews.toggle');

@@ -46,6 +46,7 @@
                 'salon_owner' => 'owner@zibatime.test',
                 'mobile_stylist' => 'stylist@zibatime.test',
                 'admin' => 'admin@zibatime.test',
+                'platform_owner' => config('app.platform_owner_email', 'founder@zibatime.test'),
             ] as $roleKey => $demoEmail)
                 <form method="POST" action="{{ route('login.demo', $roleKey) }}">
                     @csrf

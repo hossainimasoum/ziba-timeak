@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\BookingStatusMail;
 use App\Mail\FailedLoginAlertMail;
 use App\Mail\PasswordResetMail;
+use App\Mail\StaffAdminCreatedMail;
 use App\Mail\WelcomeVerifyMail;
 use App\Models\Booking;
 use App\Models\User;
@@ -132,6 +133,29 @@ class PlatformNotifier
             $user->email,
             new PasswordResetMail($user, $resetUrl, $locale)
         );
+    }
+
+    public static function sendStaffAdminInvite(User $adminUser, string $temporaryPassword): bool
+    {
+        $locale = in_array(app()->getLocale(), ['en', 'fa'], true) ? app()->getLocale() : 'en';
+        $loginUrl = self::publicBaseUrl() . '/login';
+
+        $sent = self::dispatchMail(
+            $adminUser->email,
+            new StaffAdminCreatedMail($adminUser, $temporaryPassword, $loginUrl, $locale)
+        );
+
+        self::notifyUser(
+            $adminUser,
+            'staff_admin_created',
+            'Staff Admin permissions granted',
+            'دسترسی ادمین برای شما فعال شد',
+            'You can now manage store approvals, bookings, and reports.',
+            'اکنون می‌توانید تأیید سالن‌ها، سفارش‌ها و گزارش‌ها را مدیریت کنید.',
+            route('admin.dashboard')
+        );
+
+        return $sent;
     }
 
     public static function sendBookingUpdate(Booking $booking, User $recipient, string $eventKey): void

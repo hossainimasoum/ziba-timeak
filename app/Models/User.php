@@ -33,12 +33,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public const ROLE_SALON_OWNER = 'salon_owner';
     public const ROLE_MOBILE_STYLIST = 'mobile_stylist';
     public const ROLE_ADMIN = 'admin';
+    public const ROLE_PLATFORM_OWNER = 'platform_owner';
 
     public const ROLES = [
         self::ROLE_CUSTOMER,
         self::ROLE_SALON_OWNER,
         self::ROLE_MOBILE_STYLIST,
         self::ROLE_ADMIN,
+        self::ROLE_PLATFORM_OWNER,
     ];
 
     protected function casts(): array
@@ -85,12 +87,22 @@ class User extends Authenticatable implements MustVerifyEmail
         return in_array($this->role, $roles, true);
     }
 
+    public function isPlatformOwner(): bool
+    {
+        return $this->role === self::ROLE_PLATFORM_OWNER;
+    }
+
+    public function isAdminOrOwner(): bool
+    {
+        return in_array($this->role, [self::ROLE_PLATFORM_OWNER, self::ROLE_ADMIN], true);
+    }
+
     public function dashboardRouteName(): string
     {
         return match ($this->role) {
             self::ROLE_SALON_OWNER => 'salon.dashboard',
             self::ROLE_MOBILE_STYLIST => 'stylist.dashboard',
-            self::ROLE_ADMIN => 'admin.dashboard',
+            self::ROLE_ADMIN, self::ROLE_PLATFORM_OWNER => 'admin.dashboard',
             default => 'customer.bookings.index',
         };
     }

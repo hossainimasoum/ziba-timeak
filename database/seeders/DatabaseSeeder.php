@@ -17,6 +17,18 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        User::create([
+            'name' => 'Platform Founder',
+            'email' => 'founder@zibatime.test',
+            'phone' => '+989120000000',
+            'city' => 'Tehran',
+            'role' => User::ROLE_PLATFORM_OWNER,
+            'preferred_locale' => 'en',
+            'is_active' => true,
+            'email_verified_at' => now(),
+            'password' => 'password',
+        ]);
+
         $admin = User::create([
             'name' => 'Admin Manager',
             'email' => 'admin@zibatime.test',

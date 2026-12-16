@@ -1,13 +1,31 @@
 @extends('layouts.app')
 
-@section('title', __('app.admin_dashboard_title'))
+@section('title', auth()->user()->isPlatformOwner() ? __('app.owner_dashboard_title') : __('app.admin_dashboard_title'))
 
 @section('content')
+@php
+    $isOwner = auth()->user()->isPlatformOwner();
+    $assignableRoles = $isOwner
+        ? [\App\Models\User::ROLE_CUSTOMER, \App\Models\User::ROLE_SALON_OWNER, \App\Models\User::ROLE_MOBILE_STYLIST, \App\Models\User::ROLE_ADMIN]
+        : [\App\Models\User::ROLE_CUSTOMER, \App\Models\User::ROLE_SALON_OWNER, \App\Models\User::ROLE_MOBILE_STYLIST];
+@endphp
+
 <div class="max-w-[1170px] mx-auto px-5 sm:px-8 py-12 space-y-10">
-    <div class="border-b v-border pb-5">
-        <h1 class="text-[28px] sm:text-[32px] font-light v-text">{{ __('app.admin_dashboard_title') }}</h1>
+    <div class="border-b v-border pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-[28px] sm:text-[32px] font-light v-text">
+                {{ $isOwner ? __('app.owner_dashboard_title') : __('app.admin_dashboard_title') }}
+            </h1>
+            <p class="mt-1 text-xs v-muted">
+                {{ $isOwner ? __('app.owner_dashboard_subtitle') : __('app.admin_dashboard_subtitle') }}
+            </p>
+        </div>
+        <span class="rounded-[3px] v-btn-primary px-3.5 py-1.5 text-xs font-normal self-start sm:self-auto">
+            {{ __('app.roles.' . auth()->user()->role) }}
+        </span>
     </div>
 
+    <!-- KPI Grid -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="rounded-[3px] border v-border v-surface-alt p-5"><div class="text-xs v-muted">{{ __('app.total_users_count') }}</div><div class="mt-2 text-3xl font-light v-text">{{ $stats['users'] }}</div></div>
         <div class="rounded-[3px] border v-border v-surface-alt p-5"><div class="text-xs v-muted">{{ __('app.pending_salons_count') }}</div><div class="mt-2 text-3xl font-light v-text">{{ $stats['pending_salons'] }}</div></div>
@@ -31,6 +49,46 @@
         </div>
     </div>
 
+    <!-- Exclusive to Platform Owner: Create New Staff Admin -->
+    @if($isOwner)
+        <div class="v-card p-6 sm:p-8 space-y-5">
+            <div>
+                <h2 class="text-2xl font-light v-text">{{ __('app.create_staff_admin_title') }}</h2>
+                <p class="mt-1 text-xs v-muted">{{ __('app.create_staff_admin_hint') }}</p>
+            </div>
+
+            <form method="POST" action="{{ route('admin.staff.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                @csrf
+                <div>
+                    <label class="block text-[11px] v-muted mb-1">{{ __('app.full_name') }}</label>
+                    <input type="text" name="name" required class="w-full vand-input px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] v-muted mb-1">{{ __('app.email') }}</label>
+                    <input type="email" name="email" required dir="ltr" class="w-full vand-input px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] v-muted mb-1">{{ __('app.phone') }}</label>
+                    <input type="text" name="phone" required dir="ltr" class="w-full vand-input px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] v-muted mb-1">{{ __('app.city') }}</label>
+                    <input type="text" name="city" value="Tehran" required class="w-full vand-input px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] v-muted mb-1">{{ __('app.temp_password_label') }}</label>
+                    <div class="flex gap-2">
+                        <input type="text" name="password" minlength="8" required dir="ltr" placeholder="min 8 chars" class="w-full vand-input px-3 py-2 text-xs">
+                        <button type="submit" class="shrink-0 v-btn-primary px-4 py-2 text-xs font-normal">
+                            {{ __('app.create_admin_btn') }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    @endif
+
+    <!-- Salon & Mobile Stylist Approvals -->
     <div class="v-card p-6 sm:p-8 space-y-6">
         <h2 class="text-2xl font-light v-text">{{ __('app.admin_approvals') }}</h2>
 
@@ -79,6 +137,64 @@
         </div>
     </div>
 
+    <!-- Global Bookings Oversight (All Stores) -->
+    <div class="v-card p-6 sm:p-8 space-y-4">
+        <div>
+            <h2 class="text-2xl font-light v-text">{{ __('app.global_bookings_title') }}</h2>
+            <p class="mt-1 text-xs v-muted">{{ __('app.global_bookings_hint') }}</p>
+        </div>
+
+        <div class="space-y-3">
+            @forelse($allBookings as $booking)
+                <div class="rounded-[3px] border v-border v-surface-alt p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded-[3px] border v-border v-surface px-2 py-0.5 text-xs font-mono v-text" dir="ltr">{{ $booking->booking_code }}</span>
+                            <x-status-badge :status="$booking->status" />
+                            <span class="text-xs v-muted">{{ $booking->bookable?->displayName() }}</span>
+                        </div>
+                        <div class="mt-1.5 text-sm v-text">
+                            {{ $booking->customer?->name }} — {{ $booking->service?->displayName() }}
+                        </div>
+                        <div class="mt-1 text-xs v-muted flex flex-wrap gap-3">
+                            <span dir="ltr">{{ $booking->appointment_at->format('Y-m-d H:i') }}</span>
+                            <span>{{ number_format((float) $booking->total_price) }} {{ __('app.currency') }}</span>
+                            @if($booking->deposit_reference)
+                                <span>Ref: <strong class="font-mono v-text" dir="ltr">{{ $booking->deposit_reference }}</strong></span>
+                            @endif
+                            @if($booking->deposit_receipt_path)
+                                <a href="{{ route('bookings.receipt', $booking) }}" target="_blank" class="underline v-text">{{ __('app.view_receipt') }}</a>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if(! in_array($booking->status, ['completed', 'cancelled'], true))
+                        <form method="POST" action="{{ route('admin.bookings.status', $booking) }}" class="flex flex-wrap items-center gap-2">
+                            @csrf
+                            @method('PATCH')
+                            @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation'], true))
+                                <button type="submit" name="action" value="confirm" class="v-btn-primary px-3 py-1.5 text-xs font-normal">
+                                    {{ __('app.confirm_deposit_btn') }}
+                                </button>
+                            @endif
+                            @if($booking->status === 'confirmed')
+                                <button type="submit" name="action" value="complete" class="v-btn-primary px-3 py-1.5 text-xs font-normal">
+                                    {{ __('app.mark_completed_btn') }}
+                                </button>
+                            @endif
+                            <button type="submit" name="action" value="cancel" class="v-btn-outline px-3 py-1.5 text-xs">
+                                {{ __('app.reject_cancel_btn') }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @empty
+                <p class="text-sm v-muted">—</p>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- Manage Reports -->
     <div class="v-card p-6 sm:p-8 space-y-4">
         <h2 class="text-2xl font-light v-text">{{ __('app.admin_reports') }}</h2>
         @forelse($reports as $report)
@@ -116,6 +232,7 @@
         @endforelse
     </div>
 
+    <!-- Reviews Moderation -->
     <div class="v-card p-6 sm:p-8 space-y-4">
         <h2 class="text-2xl font-light v-text">{{ __('app.admin_reviews_moderation') }}</h2>
         @forelse($reviews as $review)
@@ -144,6 +261,7 @@
         @endforelse
     </div>
 
+    <!-- Manage Users (Hierarchical Protection) -->
     <div class="v-card p-6 sm:p-8">
         <h2 class="text-2xl font-light v-text mb-4">{{ __('app.admin_users') }}</h2>
         <div class="overflow-x-auto">
@@ -158,27 +276,39 @@
                 </thead>
                 <tbody>
                     @foreach($users as $user)
+                        @php
+                            $rowProtected = $user->isPlatformOwner() || (! $isOwner && $user->isAdminOrOwner());
+                        @endphp
                         <tr class="border-b v-border last:border-b-0">
                             <td class="py-3.5 v-text">{{ $user->name }}</td>
                             <td class="py-3.5 v-muted" dir="ltr">{{ $user->email }}</td>
                             <td class="py-3.5 v-muted">{{ $user->city }}</td>
                             <td class="py-3.5">
-                                <form method="POST" action="{{ route('admin.users.update', $user) }}" class="flex flex-wrap items-center gap-3">
-                                    @csrf
-                                    @method('PATCH')
-                                    <select name="role" class="vand-input px-2.5 py-1 text-xs">
-                                        @foreach(\App\Models\User::ROLES as $role)
-                                            <option value="{{ $role }}" @selected($user->role === $role)>{{ __('app.roles.' . $role) }}</option>
-                                        @endforeach
-                                    </select>
-                                    <label class="inline-flex items-center gap-2 text-xs">
-                                        <input type="checkbox" name="is_active" value="1" @checked($user->is_active)>
+                                @if($rowProtected)
+                                    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                                        <span class="rounded-[3px] v-btn-primary px-2.5 py-1 text-[11px]">
+                                            🔒 {{ __('app.roles.' . $user->role) }}
+                                        </span>
                                         <x-status-badge :status="$user->is_active ? 'active' : 'suspended'" />
-                                    </label>
-                                    <button type="submit" class="v-btn-primary px-3.5 py-1 text-xs font-normal">
-                                        {{ __('app.update_role') }}
-                                    </button>
-                                </form>
+                                    </div>
+                                @else
+                                    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="flex flex-wrap items-center gap-3">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="role" class="vand-input px-2.5 py-1 text-xs">
+                                            @foreach($assignableRoles as $role)
+                                                <option value="{{ $role }}" @selected($user->role === $role)>{{ __('app.roles.' . $role) }}</option>
+                                            @endforeach
+                                        </select>
+                                        <label class="inline-flex items-center gap-2 text-xs">
+                                            <input type="checkbox" name="is_active" value="1" @checked($user->is_active)>
+                                            <x-status-badge :status="$user->is_active ? 'active' : 'suspended'" />
+                                        </label>
+                                        <button type="submit" class="v-btn-primary px-3.5 py-1 text-xs font-normal">
+                                            {{ __('app.update_role') }}
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

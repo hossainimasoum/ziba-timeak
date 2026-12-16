@@ -188,10 +188,10 @@
                                    class="transition {{ request()->routeIs('stylist.*') ? 'v-text font-medium' : 'v-muted' }}">
                                     {{ __('app.nav_stylist_panel') }}
                                 </a>
-                            @elseif(auth()->user()->role === 'admin')
+                            @elseif(auth()->user()->isAdminOrOwner())
                                 <a href="{{ route('admin.dashboard') }}"
                                    class="transition {{ request()->routeIs('admin.*') ? 'v-text font-medium' : 'v-muted' }}">
-                                    {{ __('app.nav_admin_panel') }}
+                                    {{ auth()->user()->isPlatformOwner() ? __('app.nav_owner_panel') : __('app.nav_admin_panel') }}
                                 </a>
                             @endif
                         @endauth
@@ -298,8 +298,10 @@
                         <a href="{{ route('salon.dashboard') }}" class="block py-2 v-text">{{ __('app.nav_salon_panel') }}</a>
                     @elseif(auth()->user()->role === 'mobile_stylist')
                         <a href="{{ route('stylist.dashboard') }}" class="block py-2 v-text">{{ __('app.nav_stylist_panel') }}</a>
-                    @elseif(auth()->user()->role === 'admin')
-                        <a href="{{ route('admin.dashboard') }}" class="block py-2 v-text">{{ __('app.nav_admin_panel') }}</a>
+                    @elseif(auth()->user()->isAdminOrOwner())
+                        <a href="{{ route('admin.dashboard') }}" class="block py-2 v-text">
+                            {{ auth()->user()->isPlatformOwner() ? __('app.nav_owner_panel') : __('app.nav_admin_panel') }}
+                        </a>
                     @endif
                     <a href="{{ route('profile.edit') }}" class="block py-2 v-text">{{ __('app.profile_title') }}</a>
                     <form method="POST" action="{{ route('logout') }}" class="pt-2">

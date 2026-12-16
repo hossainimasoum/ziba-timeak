@@ -49,7 +49,8 @@ return [
         'customer' => 'Customer',
         'salon_owner' => 'Salon Owner',
         'mobile_stylist' => 'Mobile Stylist / Barber',
-        'admin' => 'Administrator',
+        'admin' => 'Staff Administrator',
+        'platform_owner' => 'Platform Owner (Super Admin)',
     ],
 
     // Statuses
@@ -344,4 +345,16 @@ return [
     'pending_approval_banner' => 'Pending Admin Approval: Your listing is saved and awaits approval in the Admin Panel before appearing on the public homepage.',
     'approved_live_banner' => 'Your listing is approved and live on the public marketplace.',
     'view_public_listing_btn' => 'View Public Listing →',
+    'nav_owner_panel' => 'Owner & Admin Panel',
+    'owner_dashboard_title' => 'Platform Owner & Global Store Management',
+    'owner_dashboard_subtitle' => 'Protected Founder Console • Create Staff Admins, oversee all stores & bookings, and monitor platform revenue.',
+    'admin_dashboard_subtitle' => 'Staff Moderator Console • Approve salons & stylists, manage bookings, and resolve reports.',
+    'create_staff_admin_title' => 'Create New Staff Administrator',
+    'create_staff_admin_hint' => 'Only the Platform Owner can create Staff Admins. An onboarding email with login credentials will be sent automatically.',
+    'temp_password_label' => 'Initial Password',
+    'create_admin_btn' => 'Create Admin',
+    'staff_admin_created_success' => 'Staff Administrator (:email) created and emailed login credentials.',
+    'owner_account_protected' => 'The Platform Owner account is protected and cannot be modified or suspended.',
+    'global_bookings_title' => 'Global Bookings Oversight (All Stores)',
+    'global_bookings_hint' => 'Monitor and manage recent orders across every salon and mobile stylist on the platform.',
 ];

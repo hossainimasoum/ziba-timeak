@@ -213,7 +213,7 @@ class CustomerBookingController extends Controller
     {
         $user = $request->user();
         $isCustomer = (int) $booking->customer_id === (int) $user->id;
-        $isAdmin = $user->role === 'admin';
+        $isAdmin = $user->isAdminOrOwner();
         $isOwner = false;
 
         if ($booking->bookable_type === Salon::class) {

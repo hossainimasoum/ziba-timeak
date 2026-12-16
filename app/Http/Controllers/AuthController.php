@@ -100,12 +100,17 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
+        $configuredOwnerEmail = strtolower(trim((string) config('app.platform_owner_email')));
+        $assignedRole = ($configuredOwnerEmail !== '' && strtolower(trim($validated['email'])) === $configuredOwnerEmail)
+            ? User::ROLE_PLATFORM_OWNER
+            : $validated['role'];
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
             'city' => $validated['city'],
-            'role' => $validated['role'],
+            'role' => $assignedRole,
             'preferred_locale' => app()->getLocale(),
             'is_active' => true,
             'password' => $validated['password'],
@@ -277,7 +282,7 @@ class AuthController extends Controller
 
     private function notifyAdminsOfPendingProvider(string $providerName): void
     {
-        foreach (User::where('role', User::ROLE_ADMIN)->get() as $admin) {
+        foreach (User::whereIn('role', [User::ROLE_PLATFORM_OWNER, User::ROLE_ADMIN])->get() as $admin) {
             PlatformNotifier::notifyUser(
                 $admin,
                 'provider_pending',

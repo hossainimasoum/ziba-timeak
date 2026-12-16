@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\FailedLoginAlertMail;
 use App\Mail\PasswordResetMail;
+use App\Mail\StaffAdminCreatedMail;
 use App\Mail\WelcomeVerifyMail;
 use App\Models\Booking;
 use App\Models\MobileStylist;
@@ -505,5 +506,61 @@ class SalonPlatformTest extends TestCase
             'email' => 'customer@zibatime.test',
             'password' => 'brandNewPass99',
         ])->assertRedirect(route('customer.bookings.index'));
+    }
+
+    public function test_platform_owner_can_create_staff_admins_and_is_protected_from_regular_admins(): void
+    {
+        Mail::fake();
+        $this->seed(DatabaseSeeder::class);
+
+        $owner = User::where('role', User::ROLE_PLATFORM_OWNER)->firstOrFail();
+        $staffAdmin = User::where('role', User::ROLE_ADMIN)->firstOrFail();
+        $booking = Booking::where('status', Booking::STATUS_AWAITING_CONFIRMATION)->firstOrFail();
+
+        // 1. Platform Owner creates a new Staff Admin and onboarding email is dispatched
+        $this->actingAs($owner)->post('/admin/staff', [
+            'name' => 'Moderator Sara',
+            'email' => 'mod-sara@zibatime.test',
+            'phone' => '+989128880000',
+            'city' => 'Tehran',
+            'password' => 'modSecret88',
+        ])->assertRedirect();
+
+        $newAdmin = User::where('email', 'mod-sara@zibatime.test')->firstOrFail();
+        $this->assertSame(User::ROLE_ADMIN, $newAdmin->role);
+        Mail::assertSent(StaffAdminCreatedMail::class, fn ($m) => $m->hasTo('mod-sara@zibatime.test'));
+
+        // 2. Regular Staff Admin CANNOT create another Admin, nor modify Platform Owner or other Admins
+        $this->actingAs($staffAdmin)->post('/admin/staff', [
+            'name' => 'Rogue Admin',
+            'email' => 'rogue@zibatime.test',
+            'phone' => '+989129990000',
+            'city' => 'Tehran',
+            'password' => 'roguePass88',
+        ])->assertForbidden();
+
+        $this->actingAs($staffAdmin)->patch("/admin/users/{$owner->id}", [
+            'role' => User::ROLE_CUSTOMER,
+        ])->assertForbidden();
+
+        $this->actingAs($staffAdmin)->patch("/admin/users/{$newAdmin->id}", [
+            'role' => User::ROLE_CUSTOMER,
+        ])->assertForbidden();
+
+        // 3. Even Platform Owner cannot demote a Platform Owner account
+        $this->actingAs($owner)->patch("/admin/users/{$owner->id}", [
+            'role' => User::ROLE_ADMIN,
+        ])->assertForbidden();
+
+        // 4. Platform Owner CAN suspend/demote a Staff Admin and manage global bookings
+        $this->actingAs($owner)->patch("/admin/users/{$newAdmin->id}", [
+            'role' => User::ROLE_ADMIN,
+        ])->assertRedirect();
+        $this->assertFalse($newAdmin->fresh()->is_active);
+
+        $this->actingAs($owner)->patch("/admin/bookings/{$booking->id}/status", [
+            'action' => 'confirm',
+        ])->assertRedirect();
+        $this->assertSame(Booking::STATUS_CONFIRMED, $booking->fresh()->status);
     }
 }

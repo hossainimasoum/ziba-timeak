@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Models\Review;
 use App\Models\Salon;
 use App\Models\User;
+use App\Services\PlatformNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,9 @@ class AdminController extends Controller
             ->latest()
             ->get();
 
-        $users = User::latest()->get();
+        $users = User::orderByRaw("CASE role WHEN 'platform_owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END")
+            ->latest()
+            ->get();
 
         $reports = Report::with(['reporter', 'reportable', 'resolver'])
             ->orderByRaw("CASE status WHEN 'open' THEN 0 WHEN 'investigating' THEN 1 ELSE 2 END")
@@ -35,6 +38,11 @@ class AdminController extends Controller
             ->get();
 
         $reviews = Review::with(['customer', 'reviewable'])->latest()->get();
+
+        $allBookings = Booking::with(['customer', 'bookable', 'service'])
+            ->latest('id')
+            ->take(25)
+            ->get();
 
         $verifiedBookingsQuery = Booking::whereIn('status', [
             Booking::STATUS_CONFIRMED,
@@ -51,7 +59,36 @@ class AdminController extends Controller
             'gross_revenue' => (float) (clone $verifiedBookingsQuery)->sum('total_price'),
         ];
 
-        return view('admin.dashboard', compact('salons', 'stylists', 'users', 'reports', 'reviews', 'stats'));
+        return view('admin.dashboard', compact('salons', 'stylists', 'users', 'reports', 'reviews', 'allBookings', 'stats'));
+    }
+
+    public function createStaffAdmin(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isPlatformOwner(), 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'phone' => ['required', 'string', 'max:30'],
+            'city' => ['required', 'string', 'max:100'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $staffAdmin = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+            'city' => $validated['city'],
+            'role' => User::ROLE_ADMIN,
+            'preferred_locale' => app()->getLocale(),
+            'is_active' => true,
+            'email_verified_at' => now(),
+            'password' => $validated['password'],
+        ]);
+
+        PlatformNotifier::sendStaffAdminInvite($staffAdmin, $validated['password']);
+
+        return back()->with('success', __('app.staff_admin_created_success', ['email' => $staffAdmin->email]));
     }
 
     public function updateSalonStatus(Request $request, Salon $salon): RedirectResponse
@@ -66,13 +103,29 @@ class AdminController extends Controller
 
     public function updateUser(Request $request, User $user): RedirectResponse
     {
+        $actor = $request->user();
+
+        // Platform Owner accounts are immutable and protected from everyone
+        if ($user->isPlatformOwner()) {
+            abort(403, __('app.owner_account_protected'));
+        }
+
+        // Regular Staff Admins cannot modify other Admins or promote anyone to Admin
+        if (! $actor->isPlatformOwner() && $user->isAdminOrOwner()) {
+            abort(403, __('app.unauthorized_action'));
+        }
+
+        $assignableRoles = $actor->isPlatformOwner()
+            ? [User::ROLE_CUSTOMER, User::ROLE_SALON_OWNER, User::ROLE_MOBILE_STYLIST, User::ROLE_ADMIN]
+            : [User::ROLE_CUSTOMER, User::ROLE_SALON_OWNER, User::ROLE_MOBILE_STYLIST];
+
         $validated = $request->validate([
-            'role' => ['required', Rule::in(User::ROLES)],
+            'role' => ['required', Rule::in($assignableRoles)],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        if ((int) $user->id === (int) $request->user()->id) {
-            $validated['role'] = User::ROLE_ADMIN;
+        if ((int) $user->id === (int) $actor->id) {
+            $validated['role'] = $actor->role;
             $validated['is_active'] = true;
         } else {
             $validated['is_active'] = $request->boolean('is_active');
@@ -81,6 +134,37 @@ class AdminController extends Controller
         $user->update($validated);
 
         return back()->with('success', __('app.user_updated_success'));
+    }
+
+    public function updateBookingStatus(Request $request, Booking $booking): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', Rule::in(['confirm', 'complete', 'cancel'])],
+            'provider_note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $updates = ['provider_note' => $validated['provider_note'] ?? $booking->provider_note];
+
+        if ($validated['action'] === 'confirm') {
+            $updates['status'] = Booking::STATUS_CONFIRMED;
+            $eventKey = 'confirmed';
+        } elseif ($validated['action'] === 'complete') {
+            $updates['status'] = Booking::STATUS_COMPLETED;
+            $eventKey = 'completed';
+        } else {
+            $updates['status'] = Booking::STATUS_CANCELLED;
+            $updates['cancelled_by'] = 'admin';
+            $updates['cancelled_at'] = now();
+            $eventKey = 'cancelled';
+        }
+
+        $booking->update($updates);
+
+        if ($booking->customer) {
+            PlatformNotifier::sendBookingUpdate($booking->fresh(), $booking->customer, $eventKey);
+        }
+
+        return back()->with('success', __('app.booking_updated_success'));
     }
 
     public function updateReport(Request $request, Report $report): RedirectResponse
