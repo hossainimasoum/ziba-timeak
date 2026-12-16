@@ -240,18 +240,17 @@
 </section>
 @endif
 
-<!-- Exact Hero Ambient Particle & Glow Canvas Animation from index.html (heroFX) -->
+<!-- Exact Hero Ambient Particle & Moving Gradient Canvas Animation -->
 <script>
 (function () {
     var cv = document.getElementById('heroCv');
     if (!cv || !cv.getContext) return;
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     var ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0;
-    var pts = Array.from({ length: 48 }, function () {
+    var pts = Array.from({ length: 56 }, function () {
         return {
-            x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.9,
-            vx: (Math.random() - 0.5) * 0.00007, vy: -0.00004 - Math.random() * 0.00009,
-            a: 0.15 + Math.random() * 0.55, p: Math.random() * 6
+            x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.1,
+            vx: (Math.random() - 0.5) * 0.00012, vy: -0.00007 - Math.random() * 0.00014,
+            a: 0.22 + Math.random() * 0.6, p: Math.random() * 6
         };
     });
     function size() {
@@ -272,15 +271,15 @@
         if (!document.body.contains(cv)) return;
         ctx.clearRect(0, 0, W, H);
         var t = ts / 1000;
-        glow(W * (0.68 + 0.18 * Math.sin(t * 0.45)), H * (0.30 + 0.16 * Math.cos(t * 0.38)), Math.max(W, H) * 0.62, 'rgba(205,176,137,.22)');
-        glow(W * (0.24 + 0.16 * Math.cos(t * 0.40)), H * (0.72 + 0.14 * Math.sin(t * 0.48)), Math.max(W, H) * 0.58, 'rgba(150,80,120,.26)');
-        glow(W * (0.50 + 0.14 * Math.sin(t * 0.32 + 1.4)), H * (0.48 + 0.14 * Math.cos(t * 0.35)), Math.max(W, H) * 0.48, 'rgba(122,74,102,.18)');
+        glow(W * (0.55 + 0.32 * Math.sin(t * 0.65)), H * (0.35 + 0.25 * Math.cos(t * 0.55)), Math.max(W, H) * 0.58, 'rgba(205,176,137,.28)');
+        glow(W * (0.40 + 0.30 * Math.cos(t * 0.58)), H * (0.62 + 0.24 * Math.sin(t * 0.62)), Math.max(W, H) * 0.56, 'rgba(176,84,126,.32)');
+        glow(W * (0.50 + 0.26 * Math.sin(t * 0.48 + 1.8)), H * (0.45 + 0.22 * Math.cos(t * 0.52)), Math.max(W, H) * 0.46, 'rgba(145,108,78,.22)');
         pts.forEach(function (p) {
             p.x += p.vx * 16; p.y += p.vy * 16;
             if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
             if (p.x < -0.02) p.x = 1.02;
             if (p.x > 1.02) p.x = -0.02;
-            var a = p.a * (0.5 + 0.5 * Math.sin(t * 0.8 + p.p));
+            var a = p.a * (0.5 + 0.5 * Math.sin(t * 1.1 + p.p));
             ctx.beginPath();
             ctx.arc(p.x * W, p.y * H, p.r, 0, 6.283);
             ctx.fillStyle = 'rgba(232,208,172,' + a + ')';

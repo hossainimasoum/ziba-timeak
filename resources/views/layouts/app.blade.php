@@ -146,18 +146,30 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
 .hs.drag{scroll-snap-type:none;cursor:grabbing;scroll-behavior:auto}
 .hs.drag *{pointer-events:none}
 
-/* ===== هیرو (Exact from index.html + Smooth Animated Gradient) ===== */
-.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:radial-gradient(110% 80% at 82% 8%,#5a3346 0%,transparent 58%),radial-gradient(90% 70% at 8% 92%,#46342a 0%,transparent 60%),var(--bg)}
-.hero::before{content:'';position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(45% 42% at 22% 28%,rgba(142,68,104,.46) 0%,transparent 68%),radial-gradient(48% 45% at 78% 22%,rgba(205,176,137,.28) 0%,transparent 65%),radial-gradient(50% 45% at 55% 82%,rgba(122,74,90,.38) 0%,transparent 68%),radial-gradient(40% 40% at 15% 80%,rgba(169,140,99,.24) 0%,transparent 65%);filter:blur(36px);animation:heroGradDrift 14s ease-in-out infinite alternate;will-change:transform}
-@keyframes heroGradDrift{
-  0%{transform:translate3d(-4%,-3%,0) scale(1) rotate(0deg)}
-  50%{transform:translate3d(5%,4%,0) scale(1.12) rotate(6deg)}
-  100%{transform:translate3d(-3%,5%,0) scale(1.06) rotate(-5deg)}
+/* ===== هیرو (Exact from index.html + Visible Smooth Moving Gradient) ===== */
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:linear-gradient(125deg,#1b1115 0%,#4f273b 28%,#24161c 52%,#6e4d3a 76%,#1b1115 100%);background-size:320% 320%;animation:heroBgShift 10s ease-in-out infinite}
+@keyframes heroBgShift{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
 }
-#heroCv{position:absolute;inset:0;width:100%;height:100%}
-.hgrain{position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-.hvig{position:absolute;inset:0;background:linear-gradient(to top,rgba(27,17,21,.92),rgba(27,17,21,.1) 50%,rgba(27,17,21,.55));pointer-events:none}
-.hin{position:relative;padding-bottom:clamp(70px,14vh,150px);padding-top:120px;width:100%}
+.hero::before,.hero::after{content:'';position:absolute;border-radius:50%;pointer-events:none;filter:blur(70px);will-change:transform}
+.hero::before{width:62vw;height:62vw;max-width:760px;max-height:760px;top:-15%;right:-10%;background:radial-gradient(circle,rgba(196,102,146,.52) 0%,rgba(120,52,86,.22) 55%,transparent 75%);animation:orbFloatA 8s ease-in-out infinite alternate}
+.hero::after{width:58vw;height:58vw;max-width:720px;max-height:720px;bottom:-18%;left:-10%;background:radial-gradient(circle,rgba(205,176,137,.42) 0%,rgba(138,108,82,.2) 55%,transparent 75%);animation:orbFloatB 9s ease-in-out infinite alternate}
+@keyframes orbFloatA{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(-24vw,18vh,0) scale(1.18)}
+  100%{transform:translate3d(-12vw,32vh,0) scale(0.95)}
+}
+@keyframes orbFloatB{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(26vw,-22vh,0) scale(1.22)}
+  100%{transform:translate3d(14vw,-36vh,0) scale(0.96)}
+}
+#heroCv{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.hgrain{position:absolute;inset:0;z-index:2;opacity:.08;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.hvig{position:absolute;inset:0;z-index:2;background:linear-gradient(to top,rgba(27,17,21,.84),rgba(27,17,21,.05) 55%,rgba(27,17,21,.35));pointer-events:none}
+.hin{position:relative;z-index:3;padding-bottom:clamp(70px,14vh,150px);padding-top:120px;width:100%}
 .ht{font-weight:200;font-size:clamp(40px,7.4vw,112px);line-height:1.2;margin-bottom:26px}
 .ln{display:block;overflow:hidden;padding-bottom:.14em}
 .ln>span{display:block;transform:translateY(115%);transition:transform 1.3s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
