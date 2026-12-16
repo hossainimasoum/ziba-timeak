@@ -14,8 +14,10 @@ use App\Http\Controllers\SalonOwnerController;
 use App\Http\Controllers\WebRtcCallController;
 use Illuminate\Support\Facades\Route;
 
-// Public Marketplace, Mobile Stylists Hub, Slots, Gallery Photos & Locale
+// Public Marketplace, Services, Salons, Barbers, Slots, Gallery Photos & Locale
 Route::get('/', [MarketplaceController::class, 'index'])->name('home');
+Route::get('/services', [MarketplaceController::class, 'servicesPage'])->name('services.index');
+Route::get('/salons', [MarketplaceController::class, 'salonsPage'])->name('salons.index');
 Route::get('/mobile-stylists', [MarketplaceController::class, 'mobileHub'])->name('mobile.hub');
 Route::get('/salons/{slug}', [MarketplaceController::class, 'showSalon'])->name('salons.show');
 Route::get('/stylists/{slug}', [MarketplaceController::class, 'showStylist'])->name('stylists.show');

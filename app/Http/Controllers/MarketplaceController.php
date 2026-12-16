@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\MobileStylist;
 use App\Models\ProviderPhoto;
+use App\Models\Review;
 use App\Models\Salon;
 use App\Models\Service;
 use App\Services\SlotAvailabilityService;
@@ -100,7 +101,15 @@ class MarketplaceController extends Controller
             })
             ->with('serviceable')
             ->orderBy('price')
-            ->take(8)
+            ->take(6)
+            ->get();
+
+        $featuredReviews = Review::query()
+            ->where('is_visible', true)
+            ->where('rating', '>=', 4)
+            ->with(['customer', 'reviewable'])
+            ->latest()
+            ->take(6)
             ->get();
 
         return view('marketplace.index', compact(
@@ -108,6 +117,7 @@ class MarketplaceController extends Controller
             'stylists',
             'cities',
             'featuredServices',
+            'featuredReviews',
             'q',
             'city',
             'category',
@@ -116,6 +126,82 @@ class MarketplaceController extends Controller
             'maxPrice',
             'sort',
         ));
+    }
+
+    public function servicesPage(Request $request): View
+    {
+        $sf = trim((string) $request->query('sf', 'all'));
+
+        $services = Service::query()
+            ->where('is_active', true)
+            ->where(function ($query) {
+                $query->whereHasMorph('serviceable', [Salon::class, MobileStylist::class], function ($q) {
+                    $q->where('status', 'approved');
+                });
+            })
+            ->with('serviceable')
+            ->orderBy('price')
+            ->get()
+            ->filter(function (Service $svc) use ($sf) {
+                if ($sf === 'all') {
+                    return true;
+                }
+                $owner = $svc->serviceable;
+                if ($owner instanceof Salon) {
+                    if ($sf === 'men') {
+                        return in_array($owner->category, ['mens_barbershop', 'unisex'], true);
+                    }
+                    if ($sf === 'women') {
+                        return in_array($owner->category, ['womens_salon', 'unisex'], true);
+                    }
+                } elseif ($owner instanceof MobileStylist) {
+                    if ($sf === 'men') {
+                        return in_array($owner->specialty, ['mens_barber', 'unisex'], true);
+                    }
+                    if ($sf === 'women') {
+                        return in_array($owner->specialty, ['womens_stylist', 'unisex'], true);
+                    }
+                }
+
+                return true;
+            })
+            ->values();
+
+        return view('marketplace.services', compact('services', 'sf'));
+    }
+
+    public function salonsPage(Request $request): View
+    {
+        $q = trim((string) $request->query('q', ''));
+        $cat = trim((string) $request->query('cat', 'all'));
+
+        $salons = Salon::query()
+            ->where('status', 'approved')
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($sub) use ($q) {
+                    $sub->where('name_en', 'like', "%{$q}%")
+                        ->orWhere('name_fa', 'like', "%{$q}%")
+                        ->orWhere('city_en', 'like', "%{$q}%")
+                        ->orWhere('city_fa', 'like', "%{$q}%")
+                        ->orWhere('address_en', 'like', "%{$q}%")
+                        ->orWhere('address_fa', 'like', "%{$q}%")
+                        ->orWhereHas('activeServices', function ($sq) use ($q) {
+                            $sq->where('name_en', 'like', "%{$q}%")
+                                ->orWhere('name_fa', 'like', "%{$q}%");
+                        });
+                });
+            })
+            ->when($cat === 'men', fn ($query) => $query->whereIn('category', ['mens_barbershop', 'unisex']))
+            ->when($cat === 'women', fn ($query) => $query->whereIn('category', ['womens_salon', 'unisex']))
+            ->with(['activeServices', 'visibleReviews', 'photos'])
+            ->latest()
+            ->get();
+
+        if ($cat === 'top') {
+            $salons = $salons->filter(fn ($s) => $s->averageRating() >= 4.0)->values();
+        }
+
+        return view('marketplace.salons', compact('salons', 'q', 'cat'));
     }
 
     public function mobileHub(Request $request): View

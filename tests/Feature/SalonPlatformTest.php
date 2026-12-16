@@ -569,21 +569,23 @@ class SalonPlatformTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->get('/locale/fa');
 
-        // Landing page includes hero canvas animation, top menu, sidebar, and required sections (and omits removed 3-step & reviews)
+        // Landing page includes exact index.html hero canvas, sections, and top menu
         $home = $this->get('/');
         $home->assertOk()
-            ->assertSee('zibaHeroDiscCanvas', false)
+            ->assertSee('heroCv', false)
             ->assertSee('آرایشگاه‌های برتر')
             ->assertSee('آرایشگاه داری؟')
             ->assertSee('آرایشگر به محل تو می‌آید')
-            ->assertDontSee('رزرو در سه قدم')
-            ->assertDontSee('پویا کاظمی');
+            ->assertSee('رزرو در سه قدم');
 
-        // Mobile stylists hub renders without sample Pouya Kazemi artist
+        // Dedicated Services & Salons pages from index.html topbar
+        $this->get('/services')->assertOk()->assertSee('خدمات');
+        $this->get('/salons')->assertOk()->assertSee('آرایشگاه‌ها');
+
+        // Mobile stylists hub renders
         $this->get('/mobile-stylists')
             ->assertOk()
-            ->assertSee('آرمان آرایشگر سیار مردانه')
-            ->assertDontSee('پویا کاظمی');
+            ->assertSee('آرمان آرایشگر سیار مردانه');
 
         // Login page renders split visual form
         $this->get('/login')

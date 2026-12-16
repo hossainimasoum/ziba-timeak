@@ -1,88 +1,55 @@
-@props(['provider', 'type'])
+@props(['provider', 'type', 'index' => 0, 'instant' => false])
 
 @php
     $isSalon = $type === 'salon';
     $routeUrl = $isSalon ? route('salons.show', $provider->slug) : route('stylists.show', $provider->slug);
-    $badgeText = $isSalon
-        ? __('app.categories.' . $provider->category)
-        : __('app.categories.' . $provider->specialty);
     $rating = $provider->averageRating();
-    $reviewsCount = $provider->visibleReviews()->count();
-    $servicesCount = $provider->activeServices()->count();
     $minPrice = $provider->activeServices()->min('price');
     $firstPhoto = $provider->photos()->first();
-    $coverUrl = $firstPhoto
-        ? route('photos.show', $firstPhoto)
-        : ($isSalon
-            ? ($provider->category === 'mens_barbershop' ? asset('images/salon-barber.jpg') : asset('images/salon-beauty.jpg'))
-            : asset('images/stylist-mobile.jpg'));
+    $palettes = [
+        ['#4a2c3a', '#9a6a78'],
+        ['#3a3350', '#8077a8'],
+        ['#2f4a44', '#78a592'],
+        ['#523a2c', '#b08a68'],
+        ['#2d3f52', '#7896b8'],
+        ['#52303a', '#b87884'],
+    ];
+    $p = $palettes[((int) $index) % count($palettes)];
+    $bgStyle = $firstPhoto
+        ? "background-image:url('" . route('photos.show', $firstPhoto) . "')"
+        : "background:radial-gradient(circle at 20% 16%,rgba(255,232,205,.34),transparent 44%),radial-gradient(circle at 90% 95%,rgba(255,255,255,.1),transparent 40%),linear-gradient(150deg,{$p[0]},{$p[1]})";
+    $isMen = $isSalon ? ($provider->category === 'mens_barbershop') : ($provider->specialty === 'mens_barber');
 @endphp
 
-<article class="group flex flex-col justify-between v-card v-card-hover overflow-hidden transition">
-    <div>
-        <!-- Editorial Cover Visual -->
-        <a href="{{ $routeUrl }}" class="block relative h-44 overflow-hidden border-b v-border">
-            <img src="{{ $coverUrl }}" alt="{{ $provider->displayName() }}"
-                 class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-            <span class="absolute top-3 start-3 inline-flex items-center rounded-full border v-border-strong px-3 py-1 text-[11px] font-medium v-text"
-                  style="background: var(--v-glass); backdrop-filter: blur(10px);">
-                {{ $badgeText }}
+<a href="{{ $routeUrl }}" {{ $attributes->merge(['class' => 'pc tap rv ' . ($instant ? 'in' : '')]) }}>
+    <div class="pcm" style="transition-delay:{{ (((int) $index) % 3) * 0.12 }}s">
+        <div class="ph pcb" style="{{ $bgStyle }}">
+            @if(! $firstPhoto)
+                <span class="deco">
+                    @if($isMen)
+                        <svg class="ic" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8 7.5L20 18M8 16.5L20 6"/></svg>
+                    @else
+                        <svg class="ic" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>
+                    @endif
+                </span>
+            @endif
+        </div>
+        <div class="pcg"></div>
+        @if(! $isSalon)
+            <span class="tag">
+                <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>
+                {{ __('app.nav_mobile_short') }}
             </span>
-        </a>
-
-        <div class="p-5 pb-3">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-                <h3 class="text-lg font-medium v-text group-hover:v-acc-text transition truncate">
-                    <a href="{{ $routeUrl }}">{{ $provider->displayName() }}</a>
-                </h3>
-                <x-star-rating :rating="$rating" :count="$reviewsCount" />
+        @endif
+        <div class="pct">
+            <div class="pn">{{ $provider->displayName() }}</div>
+            <div class="pl">{{ $provider->displayCity() }}@if($isSalon && $provider->displayAddress())، {{ \Illuminate\Support\Str::limit($provider->displayAddress(), 32) }}@endif</div>
+            <div class="meta">
+                <x-star-rating :rating="$rating" />
             </div>
-
-            <p class="text-xs v-muted flex items-center gap-2">
-                <span>{{ $provider->displayCity() }}</span>
-                <span>•</span>
-                @if($isSalon)
-                    <span class="truncate">{{ $provider->displayAddress() }}</span>
-                @else
-                    <span class="truncate">{{ __('app.coverage_radius', ['km' => $provider->max_radius_km]) }}</span>
-                @endif
-            </p>
-
-            @if($summary = $provider->displayDescription())
-                <p class="mt-3 text-xs sm:text-sm font-light v-text-secondary line-clamp-2 leading-relaxed">
-                    {{ $summary }}
-                </p>
-            @endif
-
-            @if(! $isSalon)
-                <div class="mt-3.5 flex flex-wrap gap-2 text-[11px]">
-                    <span class="rounded-full border v-border v-surface-band px-3 py-1 v-text-secondary">
-                        {{ __('app.travel_fee_label') }}: {{ number_format((float) $provider->travel_fee) }} {{ __('app.currency') }}
-                    </span>
-                    <span class="rounded-full px-3 py-1 {{ $provider->is_available ? 'v-pill-soft' : 'v-muted border v-border' }}">
-                        {{ $provider->is_available ? __('app.available_now') : __('app.unavailable_now') }}
-                    </span>
-                </div>
-            @else
-                <div class="mt-3.5 text-xs v-muted">
-                    {{ __('app.opening_hours') }}: <span class="v-text">{{ $provider->opening_hours }}</span>
-                </div>
-            @endif
-        </div>
-    </div>
-
-    <div class="px-5 pb-5 pt-3 border-t v-border flex items-center justify-between gap-3">
-        <div class="text-xs">
             @if($minPrice)
-                <span class="v-muted">{{ __('app.starting_from') }}</span>
-                <strong class="block v-acc-text font-semibold">{{ number_format((float) $minPrice) }} {{ __('app.currency') }}</strong>
-            @else
-                <span class="v-muted">{{ __('app.services_count', ['count' => $servicesCount]) }}</span>
+                <div class="pf">{{ app()->getLocale() === 'fa' ? 'از ' : __('app.starting_from') . ' ' }}{{ number_format((float) $minPrice) }} {{ __('app.currency') }}</div>
             @endif
         </div>
-        <a href="{{ $routeUrl }}"
-           class="inline-flex items-center justify-center v-btn-primary px-5 py-2.5 text-xs">
-            {{ __('app.view_details_book') }}
-        </a>
     </div>
-</article>
+</a>

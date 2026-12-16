@@ -1,672 +1,613 @@
 @php
     $isRtl = app()->getLocale() === 'fa';
     $user = auth()->user();
-    $bookingsRoute = $user
-        ? route($user->dashboardRouteName())
-        : route('login');
-    $isHomeActive = request()->routeIs('home') && request()->query('type') !== 'salon' && request()->query('type') !== 'mobile_stylist';
-    $isBookingsActive = request()->routeIs('customer.*', 'salon.*', 'stylist.*', 'admin.*');
-    $isMobileActive = request()->routeIs('mobile.hub') || request()->query('type') === 'mobile_stylist';
-    $isProfileActive = request()->routeIs('profile.*');
+    $isAuthPage = request()->routeIs('login', 'register', 'password.*');
+    $isPanelPage = request()->routeIs('customer.*', 'salon.*', 'stylist.*', 'admin.*', 'profile.*', 'bookings.chat.*');
+    $isHomePage = request()->routeIs('home');
+    $panelRoute = $user ? route($user->dashboardRouteName()) : route('login');
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" class="theme-dark">
+<html lang="{{ app()->getLocale() }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#1b1115">
-    <title>@yield('title', __('app.brand_name')) — {{ __('app.brand_tagline') }}</title>
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('zibatime_theme');
-                if (saved === 'light') {
-                    document.documentElement.classList.remove('theme-dark');
-                } else {
-                    document.documentElement.classList.add('theme-dark');
-                }
-            } catch (e) {}
-        })();
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Vazirmatn:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', '"Vazirmatn"', 'system-ui', 'sans-serif'],
-                        serif: ['"Playfair Display"', '"Vazirmatn"', 'serif'],
-                        persian: ['"Vazirmatn"', 'tahoma', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Warm Espresso & Champagne-Gold Palette from index.html (Dark default + Light inverse) */
-        :root {
-            --v-bg: #F6EFE8;
-            --v-header: rgba(246, 239, 232, 0.88);
-            --v-surface: #FFFFFF;
-            --v-surface-alt: #EFE5DB;
-            --v-surface-band: #E9DDD0;
-            --v-text: #23161B;
-            --v-text-secondary: #4D3941;
-            --v-muted: #78646C;
-            --v-subtle: #9A868E;
-            --v-border: rgba(120, 90, 65, 0.18);
-            --v-border-strong: rgba(120, 90, 65, 0.34);
-            --v-acc: #8B6941;
-            --v-acc-hover: #725431;
-            --v-acc-soft: rgba(139, 105, 65, 0.14);
-            --v-on-acc: #FFFDF9;
-            --v-btn-bg: #8B6941;
-            --v-btn-text: #FFFDF9;
-            --v-btn-hover: #725431;
-            --v-pill-soft: rgba(139, 105, 65, 0.15);
-            --v-ok: #2F8A68;
-            --v-warn: #B88022;
-            --v-bad: #C2434A;
-            --v-shadow: rgba(35, 22, 27, 0.08);
-            --v-glass: rgba(255, 251, 246, 0.84);
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="theme-color" content="#1b1115">
+<title>@yield('title', __('app.brand_name')) | {{ __('app.brand_tagline') }}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#1b1115; --s1:#251a1f; --s2:#30232a; --ink:#f3ebe4; --mute:#b6a79f; --faint:#7f716a;
+  --line:rgba(226,206,178,.14); --line2:rgba(226,206,178,.3);
+  --acc:#cdb089; --acc-d:#a98c63; --on-acc:#1b1115;
+  --ok:#86c9a8; --warn:#e2b663; --bad:#e8837f; --glass:rgba(27,17,21,.82);
+  --r:8px; --r2:12px; --ease:cubic-bezier(.2,.8,.2,1); --px:clamp(18px,4.2vw,56px);
 
-        html.theme-dark {
-            --v-bg: #1B1115;
-            --v-header: rgba(27, 17, 21, 0.84);
-            --v-surface: #251A1F;
-            --v-surface-alt: #20151A;
-            --v-surface-band: #30232A;
-            --v-text: #F3EBE4;
-            --v-text-secondary: #D9CCC3;
-            --v-muted: #B6A79F;
-            --v-subtle: #7F716A;
-            --v-border: rgba(226, 206, 178, 0.14);
-            --v-border-strong: rgba(226, 206, 178, 0.30);
-            --v-acc: #CDB089;
-            --v-acc-hover: #DCC39F;
-            --v-acc-soft: rgba(205, 176, 137, 0.14);
-            --v-on-acc: #1B1115;
-            --v-btn-bg: #CDB089;
-            --v-btn-text: #1B1115;
-            --v-btn-hover: #DCC39F;
-            --v-pill-soft: rgba(205, 176, 137, 0.16);
-            --v-ok: #86C9A8;
-            --v-warn: #E2B663;
-            --v-bad: #E8837F;
-            --v-shadow: rgba(0, 0, 0, 0.42);
-            --v-glass: rgba(37, 26, 31, 0.82);
-        }
+  /* Compatibility aliases so every existing view inherits the exact palette */
+  --v-bg:var(--bg); --v-header:var(--glass); --v-surface:var(--s1); --v-surface-alt:var(--bg);
+  --v-surface-band:var(--s2); --v-text:var(--ink); --v-text-secondary:var(--ink);
+  --v-muted:var(--mute); --v-subtle:var(--faint); --v-border:var(--line);
+  --v-border-strong:var(--line2); --v-acc:var(--acc); --v-acc-soft:rgba(205,176,137,.12);
+  --v-on-acc:var(--on-acc); --v-btn-bg:var(--acc); --v-btn-text:var(--on-acc);
+  --v-btn-hover:#dcc39f; --v-pill-soft:rgba(205,176,137,.13); --v-ok:var(--ok);
+  --v-warn:var(--warn); --v-bad:var(--bad); --v-shadow:rgba(0,0,0,.4); --v-glass:var(--glass);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn","Vazir","IRANSans",-apple-system,Tahoma,system-ui,sans-serif;font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+body.noscroll{overflow:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.mute,.v-muted{color:var(--mute)} .faint,.v-subtle{color:var(--faint)} .sm{font-size:12.5px} .b{font-weight:700} .big{font-size:21px;font-weight:600}
+.grow{flex:1} .pad{padding:18px} .center{text-align:center}
+.ic{flex:none;vertical-align:middle}
+.tap{transition:transform .2s var(--ease),background .25s,color .25s,border-color .25s,opacity .25s}
+.tap:active{transform:scale(.97)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 var(--px)}
+.pg{animation:pg .7s var(--ease)}
+@keyframes pg{from{opacity:0}to{opacity:1}}
 
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html { scroll-behavior: smooth; }
+/* Utility bridges */
+.v-bg{background:var(--bg)} .v-surface{background:var(--s1)} .v-surface-alt{background:var(--s1)}
+.v-surface-band{background:var(--s2)} .v-text,.v-text-secondary{color:var(--ink)}
+.v-acc-text{color:var(--acc)} .v-border{border-color:var(--line)} .v-border-strong{border-color:var(--line2)}
+.v-pill-soft{background:rgba(205,176,137,.13);color:var(--acc)}
+.v-card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r2)}
+.v-card-hover:hover{border-color:var(--acc)}
+.v-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 22px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:13.5px;transition:transform .2s var(--ease),background .3s}
+.v-btn-primary:hover{background:#dcc39f}
+.v-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 20px;border-radius:999px;background:transparent;color:var(--ink);border:1px solid var(--line2);font-size:13.5px;transition:border-color .25s,color .25s}
+.v-btn-outline:hover{border-color:var(--acc);color:var(--acc)}
+.vand-input{width:100%;padding:12px 15px;border-radius:var(--r2);border:1px solid var(--line);background:var(--s1);color:var(--ink);outline:none;transition:border-color .25s}
+.vand-input:focus{border-color:var(--acc)}
+.vand-input::placeholder{color:var(--faint)}
+.vand-input option{background:var(--s1);color:var(--ink)}
 
-        body {
-            background-color: var(--v-bg);
-            color: var(--v-text);
-            font-family: {{ $isRtl ? '"Vazirmatn", tahoma, sans-serif' : '"Plus Jakarta Sans", "Vazirmatn", system-ui, sans-serif' }};
-            transition: background-color 0.25s ease, color 0.25s ease;
-            overflow-x: hidden;
-        }
+/* ===== پیش‌بارگذاری (Exact from index.html) ===== */
+#pre{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;transition:transform 1.05s cubic-bezier(.76,0,.24,1)}
+#pre.out{transform:translateY(-100%)}
+.pre-in{text-align:center;transition:opacity .5s}
+#pre.out .pre-in{opacity:0}
+.pre-mark{font-size:clamp(34px,6vw,54px);font-weight:200;letter-spacing:0;animation:prem 1.2s var(--ease) both}
+.pre-line{width:150px;height:1px;background:var(--line);margin:22px auto 0;overflow:hidden}
+.pre-line i{display:block;height:100%;width:100%;background:var(--acc);transform:scaleX(0);transform-origin:{{ $isRtl ? 'right' : 'left' }};animation:prel 1.1s cubic-bezier(.6,0,.2,1) .1s forwards}
+@keyframes prem{from{opacity:0;transform:translateY(16px)}}
+@keyframes prel{to{transform:scaleX(1)}}
 
-        .vand-editorial-serif {
-            font-family: {{ $isRtl ? '"Vazirmatn", tahoma, serif' : '"Playfair Display", "Vazirmatn", serif' }};
-        }
+/* ===== نوار بالا (Exact from index.html) ===== */
+#top{position:fixed;top:0;left:0;right:0;z-index:60;transition:background .4s,border-color .4s,backdrop-filter .4s}
+#top.solid{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 1px 0 var(--line)}
+.tb{height:76px;display:flex;align-items:center;gap:34px;padding:0 var(--px);max-width:1400px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:300;color:var(--ink)}
+.logo i{width:8px;height:8px;background:var(--acc);transform:rotate(45deg);display:block}
+.lk{display:flex;gap:30px;margin-inline-start:20px}
+.lk a,.lk button{position:relative;padding:6px 0;color:var(--mute);font-size:14.5px;transition:color .3s}
+.lk a::after,.lk button::after{content:'';position:absolute;right:0;left:0;bottom:0;height:1px;background:var(--acc);transform:scaleX(0);transform-origin:{{ $isRtl ? 'right' : 'left' }};transition:transform .5s var(--ease)}
+.lk a:hover,.lk a.on,.lk button:hover,.lk button.on{color:var(--ink)}
+.lk a.on::after,.lk a:hover::after,.lk button.on::after,.lk button:hover::after{transform:scaleX(1)}
+.tac{display:flex;align-items:center;gap:18px;margin-inline-start:auto}
+.tl{font-size:14.5px;color:var(--ink);padding:6px 2px}
+.burger{display:none;margin-inline-start:auto;width:44px;height:44px;position:relative}
+.burger i{position:absolute;right:10px;left:10px;height:1px;background:var(--ink);transition:transform .5s var(--ease),top .5s var(--ease)}
+.burger i:nth-child(1){top:18px} .burger i:nth-child(2){top:26px}
+.burger.x i:nth-child(1){top:22px;transform:rotate(45deg)} .burger.x i:nth-child(2){top:22px;transform:rotate(-45deg)}
+@media (max-width:899px){.tb{height:64px}.lk,.tac{display:none}.burger{display:block}}
+#menu{position:fixed;inset:0;z-index:55;background:var(--bg);padding:96px var(--px) 40px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .5s}
+#menu.open{opacity:1;pointer-events:auto}
+#menu .ml{font-size:34px;font-weight:200;padding:8px 0;border-bottom:1px solid var(--line);transform:translateY(24px);opacity:0;transition:transform .7s var(--ease),opacity .7s;color:var(--ink)}
+#menu.open .ml{transform:none;opacity:1}
+#menu .mb{margin-top:auto;display:flex;flex-direction:column;gap:12px}
+@media (min-width:900px){#menu{display:none}}
 
-        .v-bg { background-color: var(--v-bg); }
-        .v-header {
-            background-color: var(--v-header);
-            -webkit-backdrop-filter: blur(20px) saturate(1.4);
-            backdrop-filter: blur(20px) saturate(1.4);
-        }
-        .v-surface { background-color: var(--v-surface); }
-        .v-surface-alt { background-color: var(--v-surface-alt); }
-        .v-surface-band { background-color: var(--v-surface-band); }
-        .v-text { color: var(--v-text); }
-        .v-text-secondary { color: var(--v-text-secondary); }
-        .v-muted { color: var(--v-muted); }
-        .v-subtle { color: var(--v-subtle); }
-        .v-acc-text { color: var(--v-acc); }
-        .v-border { border-color: var(--v-border); }
-        .v-border-strong { border-color: var(--v-border-strong); }
-        .v-pill-soft { background-color: var(--v-pill-soft); color: var(--v-acc); }
+/* ===== دکمه‌ها و فرم (Exact from index.html) ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 28px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:14.5px;text-align:center;transition:transform .2s var(--ease),background .3s,opacity .2s,color .3s}
+.btn:hover{background:#dcc39f}
+.btn:active{transform:scale(.97)}
+.btn.block{display:flex;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+.btn.alt{background:rgba(205,176,137,.12);color:var(--acc)}
+.btn.bad{background:var(--bad);color:#1b1115}
+.btn.s{min-height:38px;padding:0 18px;font-size:13.5px}
+.btn:disabled{opacity:.35;pointer-events:none}
+.lnk{color:var(--acc);border-bottom:1px solid rgba(205,176,137,.4);padding-bottom:1px;font-size:14px;transition:border-color .3s}
+.lnk:hover{border-color:var(--acc)}
+.inp,.sel{width:100%;padding:13px 16px;border-radius:var(--r2);border:1px solid var(--line);background:var(--s1);outline:none;transition:border-color .25s}
+.inp:focus,.sel:focus{border-color:var(--acc)}
+.inp::placeholder{color:var(--faint)}
+.sel{width:auto;padding:8px 10px;border-radius:10px}
+textarea.inp{min-height:84px;resize:none}
+select option{background:var(--s1);color:var(--ink)}
+label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chp{flex:none;padding:8px 20px;border-radius:999px;border:1px solid var(--line2);font-size:13.5px;color:var(--mute);display:inline-flex;align-items:center}
+.chp.on,.chp:hover{border-color:var(--acc);color:var(--ink)}
+.chp.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}
+.seg{display:flex;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:3px;margin:16px 0}
+.seg button,.seg a{flex:1;padding:8px 4px;border-radius:11px;font-size:13.5px;text-align:center;color:var(--mute);transition:all .3s}
+.seg .on{background:var(--s2);color:var(--ink);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 12px;border-radius:20px;font-size:12px;background:rgba(205,176,137,.13);color:var(--acc);font-weight:600}
+.tag.ok{background:rgba(134,201,168,.14);color:var(--ok)} .tag.warn{background:rgba(226,182,99,.14);color:var(--warn)} .tag.bad{background:rgba(232,131,127,.14);color:var(--bad)}
+.stars{display:inline-flex;gap:1px;color:var(--acc)}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ph{position:relative;background-size:cover;background-position:center;overflow:hidden}
+.ph .deco{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,236,210,.22)}
+.srch{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line2);padding:0 4px;margin-bottom:20px;color:var(--mute)}
+.srch input{flex:1;border:0;background:none;outline:none;padding:14px 0;font-size:16px;color:var(--ink)}
 
-        .v-btn-primary {
-            background-color: var(--v-btn-bg);
-            color: var(--v-btn-text);
-            border-radius: 999px;
-            font-weight: 600;
-            transition: background-color 0.2s ease, transform 0.18s ease, color 0.2s ease;
-        }
-        .v-btn-primary:hover {
-            background-color: var(--v-btn-hover);
-        }
-        .v-btn-primary:active {
-            transform: scale(0.97);
-        }
+/* ===== ردیف‌های قابل کشیدن ===== */
+.hs{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 calc(var(--px)*-1);padding:4px var(--px) 18px;scroll-padding:0 var(--px);cursor:grab;overscroll-behavior-x:contain}
+.hs::-webkit-scrollbar{display:none}
+.hs>*{flex:none;scroll-snap-align:start}
+.hs.drag{scroll-snap-type:none;cursor:grabbing;scroll-behavior:auto}
+.hs.drag *{pointer-events:none}
 
-        .v-btn-outline {
-            background-color: transparent;
-            color: var(--v-text);
-            border: 1px solid var(--v-border-strong);
-            border-radius: 999px;
-            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
-        }
-        .v-btn-outline:hover {
-            border-color: var(--v-acc);
-            color: var(--v-acc);
-            background-color: var(--v-acc-soft);
-        }
+/* ===== هیرو (Exact from index.html) ===== */
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:radial-gradient(110% 80% at 82% 8%,#5a3346 0%,transparent 58%),radial-gradient(90% 70% at 8% 92%,#46342a 0%,transparent 60%),var(--bg)}
+#heroCv{position:absolute;inset:0;width:100%;height:100%}
+.hgrain{position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.hvig{position:absolute;inset:0;background:linear-gradient(to top,rgba(27,17,21,.92),rgba(27,17,21,.1) 50%,rgba(27,17,21,.55));pointer-events:none}
+.hin{position:relative;padding-bottom:clamp(70px,14vh,150px);padding-top:120px;width:100%}
+.ht{font-weight:200;font-size:clamp(40px,7.4vw,112px);line-height:1.2;margin-bottom:26px}
+.ln{display:block;overflow:hidden;padding-bottom:.14em}
+.ln>span{display:block;transform:translateY(115%);transition:transform 1.3s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+body.loaded .ln>span{transform:none}
+.rvl{opacity:0;transform:translateY(14px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease);transition-delay:var(--d,0s)}
+body.loaded .rvl{opacity:1;transform:none}
+.hp{max-width:36ch;color:var(--mute);font-size:clamp(15px,1.5vw,18px);margin-bottom:34px}
+.hc{display:flex;gap:14px;flex-wrap:wrap}
+.scue{position:absolute;bottom:0;left:var(--px);width:1px;height:70px;background:var(--line);overflow:hidden}
+.scue i{display:block;width:100%;height:40%;background:var(--acc);animation:scue 2.4s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes scue{from{transform:translateY(-100%)}to{transform:translateY(260%)}}
 
-        .v-card {
-            background-color: var(--v-surface);
-            border: 1px solid var(--v-border);
-            border-radius: 16px;
-            box-shadow: 0 10px 30px var(--v-shadow);
-        }
-        .v-card-hover:hover {
-            border-color: var(--v-acc);
-        }
+/* ===== بخش‌های صفحه‌ی اصلی (Exact from index.html) ===== */
+.sx{padding:clamp(70px,10vw,140px) 0}
+.sx+.sx{border-top:1px solid var(--line)}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:clamp(26px,4vw,52px);flex-wrap:wrap}
+.sh h2,.h1{font-weight:200;font-size:clamp(32px,4.6vw,60px);line-height:1.3}
+.lead{color:var(--mute);max-width:44ch;margin-top:10px}
+.srows{border-top:1px solid var(--line)}
+.srow{display:grid;grid-template-columns:minmax(150px,1.1fr) 2fr auto;gap:22px;align-items:center;width:100%;padding:clamp(18px,2.4vw,30px) 4px;border-bottom:1px solid var(--line);transition:padding .5s var(--ease),background .4s}
+.srow .sn{font-size:clamp(20px,2.6vw,32px);font-weight:300;transition:color .3s}
+.srow .sd{color:var(--mute);font-size:14px}
+.srow .sp{color:var(--acc);font-size:14.5px;white-space:nowrap}
+.srow:hover{padding-inline-start:20px;background:linear-gradient(to left,rgba(205,176,137,.07),transparent)}
+.srow:hover .sn{color:var(--acc)}
+@media (max-width:699px){.srow{grid-template-columns:1fr auto}.srow .sd{grid-column:1/-1;grid-row:2}}
+.more{margin-top:26px}
 
-        .vand-input {
-            background-color: var(--v-surface);
-            border: 1px solid var(--v-border-strong);
-            color: var(--v-text);
-            border-radius: 12px;
-            transition: border-color 0.2s ease;
-        }
-        .vand-input:focus {
-            border-color: var(--v-acc);
-            outline: none;
-        }
-        .vand-input::placeholder {
-            color: var(--v-subtle);
-        }
-        .vand-input option {
-            background-color: var(--v-surface);
-            color: var(--v-text);
-        }
+.pc{display:block;text-align:start}
+.pcw{width:min(74vw,330px)}
+.pcm{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:var(--r)}
+.pcb{position:absolute;inset:0;transition:transform 1.6s var(--ease)}
+.pc:hover .pcb{transform:scale(1.05)}
+.pcg{position:absolute;inset:0;background:linear-gradient(to top,rgba(24,12,17,.88),rgba(24,12,17,0) 58%)}
+.pct{position:absolute;right:20px;left:20px;bottom:20px}
+.pn{font-size:22px;font-weight:300;line-height:1.5;color:var(--ink)}
+.pl{color:var(--mute);font-size:13px;margin-bottom:6px}
+.pf{font-size:12.5px;color:var(--acc);margin-top:6px}
+.pcm .tag{position:absolute;top:14px;right:14px;background:rgba(27,17,21,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rv .pcm{clip-path:inset(100% 0 0 0);transition:clip-path 1.25s cubic-bezier(.7,0,.2,1)}
+.rv.in .pcm{clip-path:inset(0)}
+.pgrid{display:grid;gap:clamp(18px,2.4vw,34px);grid-template-columns:1fr}
+@media (min-width:640px){.pgrid{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1000px){.pgrid{grid-template-columns:repeat(3,1fr)}}
 
-        /* Top Menu Underline Effect from index.html */
-        .ny-toplink {
-            position: relative;
-            padding: 6px 0;
-            color: var(--v-muted);
-            font-size: 14.5px;
-            transition: color 0.25s ease;
-        }
-        .ny-toplink::after {
-            content: '';
-            position: absolute;
-            inset-inline: 0;
-            bottom: 0;
-            height: 1px;
-            background: var(--v-acc);
-            transform: scaleX(0);
-            transform-origin: {{ $isRtl ? 'right' : 'left' }};
-            transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-        .ny-toplink:hover,
-        .ny-toplink.is-active {
-            color: var(--v-text);
-        }
-        .ny-toplink:hover::after,
-        .ny-toplink.is-active::after {
-            transform: scaleX(1);
-        }
+.bcd{width:210px;display:block;text-align:start}
+.bcm{position:relative;aspect-ratio:3/4;border-radius:var(--r);overflow:hidden;margin-bottom:14px;background:radial-gradient(circle at 20% 15%,rgba(255,232,205,.3),transparent 45%),linear-gradient(150deg,var(--g1,#4a2c3a),var(--g2,#9a6a78));background-size:cover;background-position:center;transition:transform 1.2s var(--ease)}
+.bcd:hover .bcm{transform:translateY(-4px)}
+.bli{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:200;color:rgba(255,236,210,.3)}
+.bcm .tag{position:absolute;top:12px;right:12px;background:rgba(27,17,21,.6)}
+.bgrid{display:grid;gap:clamp(18px,2.4vw,30px);grid-template-columns:repeat(2,1fr)}
+@media (min-width:700px){.bgrid{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:1000px){.bgrid{grid-template-columns:repeat(4,1fr)}}
+.bgrid .bcd{width:auto}
 
-        /* Nowbat-Ara Floating Dock Sidebar (Right on Desktop RTL / Left on LTR, Bottom Pill on Mobile) */
-        .na-sidebar {
-            position: fixed;
-            z-index: 48;
-            display: flex;
-            background: var(--v-glass);
-            -webkit-backdrop-filter: saturate(1.8) blur(22px);
-            backdrop-filter: saturate(1.8) blur(22px);
-            box-shadow: 0 12px 34px var(--v-shadow);
-            border: 1px solid var(--v-border-strong);
-        }
-        .na-sidebar a {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 3px;
-            font-size: 11px;
-            color: var(--v-muted);
-            padding: 8px 10px;
-            border-radius: 18px;
-            min-width: 62px;
-            transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-        .na-sidebar a:hover {
-            color: var(--v-text);
-        }
-        .na-sidebar a.is-on {
-            color: var(--v-acc);
-            background: var(--v-acc-soft);
-            font-weight: 700;
-        }
-        .na-logo-badge {
-            display: none;
-            width: 46px;
-            height: 46px;
-            border-radius: 16px;
-            background: var(--v-acc);
-            color: var(--v-on-acc);
-            place-items: center;
-            margin-bottom: 12px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-        }
+.steps{display:grid;gap:34px;grid-template-columns:1fr}
+@media (min-width:800px){.steps{grid-template-columns:repeat(3,1fr);gap:48px}}
+.step{border-top:1px solid var(--line2);padding-top:22px}
+.step .nm{font-size:60px;font-weight:200;color:var(--acc);line-height:1.2;margin-bottom:8px}
+.step h3{font-size:20px;font-weight:600;margin-bottom:6px}
+.split{display:grid;gap:clamp(26px,5vw,80px);align-items:center}
+@media (min-width:860px){.split{grid-template-columns:1fr 1fr}}
+.mfv{position:relative;aspect-ratio:5/4;border-radius:var(--r);background:radial-gradient(circle at 25% 20%,rgba(255,232,205,.28),transparent 45%),linear-gradient(145deg,#4b2d3d,#8a6c52);display:grid;place-items:center;color:rgba(255,236,210,.35)}
+.quote{width:min(82vw,430px);border-top:1px solid var(--line2);padding-top:22px}
+.quote p{font-size:clamp(18px,2vw,22px);font-weight:300;line-height:1.9;margin-bottom:16px}
+.band{text-align:center;padding:clamp(80px,12vw,160px) 0}
+.band h2{font-weight:200;font-size:clamp(30px,4.4vw,56px);line-height:1.4;margin-bottom:14px}
+.band p{color:var(--mute);margin-bottom:30px}
+footer.ft{border-top:1px solid var(--line);padding:clamp(48px,7vw,90px) 0 36px}
+.fg{display:grid;gap:34px;grid-template-columns:1fr}
+@media (min-width:800px){.fg{grid-template-columns:1.6fr 1fr 1fr}}
+.fg h4{margin:0 0 12px;font-weight:600;font-size:14px;color:var(--ink)}
+.fg a,.fg button,.fg div.fl{display:block;color:var(--mute);padding:3px 0;font-size:14px;transition:color .25s}
+.fg a:hover,.fg button:hover{color:var(--acc)}
+.fb{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 
-        @media (max-width: 1023px) {
-            .na-sidebar {
-                left: 12px;
-                right: 12px;
-                bottom: max(12px, env(safe-area-inset-bottom));
-                height: 68px;
-                border-radius: 28px;
-                justify-content: space-around;
-                align-items: center;
-            }
-            .na-shell-pad {
-                padding-bottom: 96px;
-            }
-        }
-        @media (min-width: 1024px) {
-            .na-sidebar {
-                {{ $isRtl ? 'right: 18px;' : 'left: 18px;' }}
-                top: 96px;
-                bottom: 24px;
-                width: 86px;
-                border-radius: 30px;
-                flex-direction: column;
-                align-items: center;
-                gap: 10px;
-                padding: 18px 6px;
-            }
-            .na-logo-badge {
-                display: grid;
-            }
-            .na-shell-pad {
-                {{ $isRtl ? 'padding-right: 112px;' : 'padding-left: 112px;' }}
-            }
-        }
+/* ===== صفحه‌های داخلی ===== */
+.pgh{padding:clamp(110px,15vw,170px) 0 clamp(22px,3vw,36px)}
+.pgs{padding-bottom:90px;min-height:70vh}
+.empty{text-align:center;color:var(--mute);padding:44px 10px}
+.empty .ic{opacity:.45;margin-bottom:8px}
 
-        /* Segmented Control (Nowbat-Ara Bookings Tabs) */
-        .na-seg {
-            display: flex;
-            background: var(--v-surface);
-            border: 1px solid var(--v-border);
-            border-radius: 15px;
-            padding: 4px;
-        }
-        .na-seg button {
-            flex: 1;
-            padding: 9px 8px;
-            border-radius: 12px;
-            font-size: 13.5px;
-            color: var(--v-muted);
-            text-align: center;
-            transition: all 0.25s ease;
-        }
-        .na-seg button.is-on {
-            background: var(--v-surface-band);
-            color: var(--v-text);
-            font-weight: 700;
-            box-shadow: 0 2px 10px var(--v-shadow);
-        }
+/* ===== ورود و ثبت‌نام ===== */
+.auth{min-height:100svh;display:grid}
+@media (min-width:900px){.auth{grid-template-columns:1fr 1fr}}
+.auth-vis{display:none;position:relative;background:radial-gradient(circle at 25% 18%,rgba(255,232,205,.26),transparent 42%),linear-gradient(150deg,#4b2d3d,#7b5a45 90%);overflow:hidden}
+@media (min-width:900px){.auth-vis{display:flex;align-items:flex-end;padding:56px}}
+.auth-vis .q{font-size:clamp(28px,3vw,44px);font-weight:200;line-height:1.5;position:relative;z-index:1}
+.auth-vis .deco{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);color:rgba(255,236,210,.14)}
+.auth-box{display:flex;flex-direction:column;justify-content:center;padding:110px var(--px) 60px;max-width:520px;width:100%;margin:0 auto}
+.auth-box h1{font-weight:200;font-size:46px;line-height:1.3;margin-bottom:8px}
+.dm{border:1px dashed var(--line2);border-radius:var(--r2);padding:14px;margin-top:26px}
 
-        .theme-only-dark { display: none; }
-        .theme-only-light { display: inline-flex; }
-        html.theme-dark .theme-only-dark { display: inline-flex; }
-        html.theme-dark .theme-only-light { display: none; }
-    </style>
+/* ===== پنل‌ها (#pnav exact from index.html) ===== */
+#pnav{display:none;z-index:45;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+body[data-page=panel] #pnav{display:flex}
+#pnav a,#pnav button{display:flex;align-items:center;color:var(--mute);transition:all .3s var(--ease)}
+#pnav a.on,#pnav button.on{color:var(--acc)}
+@media (max-width:899px){
+  #pnav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:66px;border-radius:24px;border:1px solid var(--line2);justify-content:space-around;align-items:center}
+  #pnav a,#pnav button{flex-direction:column;gap:2px;font-size:10.5px;padding:7px 10px;border-radius:16px;min-width:58px}
+  #pnav a.on,#pnav button.on{background:rgba(205,176,137,.13)}
+}
+@media (min-width:900px){
+  #pnav{position:fixed;top:76px;left:0;right:0;justify-content:center;gap:6px;padding:8px;border-bottom:1px solid var(--line)}
+  #pnav a,#pnav button{flex-direction:row;gap:9px;padding:8px 20px;font-size:14px;border-radius:999px}
+  #pnav a.on,#pnav button.on{background:rgba(205,176,137,.12)}
+}
+.pwrap{max-width:980px;margin:0 auto;padding:100px var(--px) 130px}
+@media (min-width:900px){.pwrap{padding-top:160px}}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 16px}
+.hdr h1{font-size:clamp(28px,4vw,40px);font-weight:200;line-height:1.4}
+.hdr .sub{color:var(--mute);font-size:14px}
+.hdr .acts{display:flex;gap:10px}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;position:relative;transition:all .25s;flex:none}
+.ib:hover{border-color:var(--acc);color:var(--acc)}
+.ib:active{transform:scale(.92)}
+.dot{position:absolute;top:-3px;left:-3px;min-width:19px;height:19px;border-radius:10px;background:var(--acc);color:var(--on-acc);font-size:10.5px;font-style:normal;display:grid;place-items:center;padding:0 4px;font-weight:700}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r2)}
+.row{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r2);margin-bottom:10px;transition:border-color .25s}
+.row.sel-on{border-color:var(--acc)}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:300;color:#fff;flex:none;font-size:18px}
+.stat{padding:18px;text-align:start}
+.stat b{display:block;font-size:32px;font-weight:200;line-height:1.4}
+.statg{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:22px}
+@media (min-width:700px){.statg{grid-template-columns:repeat(4,1fr)}}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 12px}
+.sec h2{font-size:19px;font-weight:600}
+.demo{border:1px dashed var(--line2);border-radius:var(--r2);padding:14px;margin-top:22px}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.kv{display:flex;justify-content:space-between;padding:5px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ln>span,.rvl{transform:none;opacity:1}.rv .pcm{clip-path:none}}
+</style>
 </head>
-<body class="min-h-screen flex flex-col v-bg v-text antialiased">
-    <!-- Top Header Menu (index.html style: Brand + خانه | خدمات | آرایشگاه‌ها | آرایشگرها + ورود / ثبت‌نام) -->
-    <header class="sticky top-0 z-50 v-header border-b v-border">
-        <div class="max-w-[1360px] mx-auto px-4 sm:px-8">
-            <div class="flex h-[76px] items-center justify-between gap-4">
-                <div class="flex items-center gap-8">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2.5 group shrink-0">
-                        <span class="w-2.5 h-2.5 rotate-45 block" style="background: var(--v-acc);"></span>
-                        <span class="text-xl font-light tracking-tight v-text group-hover:opacity-80 transition">
-                            {{ __('app.brand_name') }}
-                        </span>
-                    </a>
+<body data-page="{{ $isPanelPage ? 'panel' : ($isHomePage ? 'home' : 'inner') }}">
 
-                    <!-- Top Navigation Bar (خانه | خدمات | آرایشگاه‌ها | آرایشگرها) -->
-                    <nav class="hidden md:flex items-center gap-7">
-                        <a href="{{ route('home') }}"
-                           class="ny-toplink {{ $isHomeActive ? 'is-active' : '' }}">
-                            {{ __('app.nav_home') }}
-                        </a>
-                        <a href="{{ route('home') }}#services-section"
-                           class="ny-toplink">
-                            {{ __('app.nav_services') }}
-                        </a>
-                        <a href="{{ route('home', ['type' => 'salon']) }}"
-                           class="ny-toplink {{ request()->query('type') === 'salon' ? 'is-active' : '' }}">
-                            {{ __('app.nav_salons') }}
-                        </a>
-                        <a href="{{ route('mobile.hub') }}"
-                           class="ny-toplink {{ $isMobileActive ? 'is-active' : '' }}">
-                            {{ __('app.nav_stylists') }}
-                        </a>
-                    </nav>
-                </div>
+@if($isHomePage)
+<div id="pre"><div class="pre-in"><div class="pre-mark">{{ __('app.brand_name') }}</div><div class="pre-line"><i></i></div></div></div>
+@endif
 
-                <div class="flex items-center gap-2.5 sm:gap-3.5">
-                    <!-- Dark / Light Mode Switch -->
-                    <button type="button" onclick="toggleZibaTheme()"
-                            title="{{ __('app.theme_toggle_label') }}"
-                            aria-label="{{ __('app.theme_toggle_label') }}"
-                            class="inline-flex items-center gap-1.5 border v-border-strong v-surface rounded-full px-3 py-1.5 text-[11px] v-text hover:opacity-85 transition">
-                        <span class="theme-only-light items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>
-                            </svg>
-                            <span class="hidden sm:inline">{{ __('app.theme_dark') }}</span>
-                        </span>
-                        <span class="theme-only-dark items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/>
-                            </svg>
-                            <span class="hidden sm:inline">{{ __('app.theme_light') }}</span>
-                        </span>
-                    </button>
-
-                    <!-- Language Switcher -->
-                    <div class="inline-flex items-center border v-border-strong rounded-full text-[11px] overflow-hidden" aria-label="Language switcher">
-                        <a href="{{ route('locale.switch', 'en') }}"
-                           class="px-2.5 py-1 transition {{ app()->getLocale() === 'en' ? 'v-btn-primary rounded-none' : 'v-muted' }}">
-                            EN
-                        </a>
-                        <a href="{{ route('locale.switch', 'fa') }}"
-                           class="px-2.5 py-1 transition {{ app()->getLocale() === 'fa' ? 'v-btn-primary rounded-none' : 'v-muted' }}">
-                            فارسی
-                        </a>
-                    </div>
-
-                    @auth
-                        @php
-                            $unreadNotifCount = auth()->user()->appNotifications()->whereNull('read_at')->count();
-                        @endphp
-                        <!-- Header Notification Bell -->
-                        <div class="relative">
-                            <button type="button" id="notif-bell-btn"
-                                    onclick="document.getElementById('notif-dropdown').classList.toggle('hidden')"
-                                    class="relative inline-flex items-center justify-center rounded-full border v-border-strong v-surface w-9 h-9 v-text hover:opacity-80 transition"
-                                    aria-label="{{ __('app.notifications_title') }}">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
-                                </svg>
-                                <span id="notif-badge" class="{{ $unreadNotifCount > 0 ? '' : 'hidden' }} absolute -top-1 -end-1 rounded-full v-btn-primary px-1.5 text-[10px]">
-                                    {{ $unreadNotifCount }}
-                                </span>
-                            </button>
-
-                            <div id="notif-dropdown" class="hidden absolute end-0 mt-2 w-80 max-w-[90vw] v-card p-4 z-50 space-y-3">
-                                <div class="flex items-center justify-between border-b v-border pb-2">
-                                    <span class="text-xs font-semibold v-text">{{ __('app.notifications_title') }}</span>
-                                    <button type="button" id="notif-mark-read-btn" class="text-[11px] v-acc-text hover:underline">
-                                        {{ __('app.mark_all_read') }}
-                                    </button>
-                                </div>
-                                <div id="notif-list" class="space-y-2 max-h-64 overflow-y-auto text-xs">
-                                    <div class="v-muted py-2">{{ __('app.loading_label') }}</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="hidden md:flex items-center gap-3 text-[13.5px]">
-                            <a href="{{ $bookingsRoute }}" class="v-muted hover:v-text transition">
-                                @if(auth()->user()->role === 'salon_owner')
-                                    {{ __('app.nav_salon_panel') }}
-                                @elseif(auth()->user()->role === 'mobile_stylist')
-                                    {{ __('app.nav_stylist_panel') }}
-                                @elseif(auth()->user()->isAdminOrOwner())
-                                    {{ auth()->user()->isPlatformOwner() ? __('app.nav_owner_panel') : __('app.nav_admin_panel') }}
-                                @else
-                                    {{ __('app.nav_my_bookings') }}
-                                @endif
-                            </a>
-                            <a href="{{ route('profile.edit') }}" class="v-acc-text font-medium hover:underline">
-                                {{ auth()->user()->name }}
-                            </a>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="v-btn-outline px-4 py-1.5 text-xs">
-                                    {{ __('app.nav_logout') }}
-                                </button>
-                            </form>
-                        </div>
-                    @else
-                        <div class="hidden md:flex items-center gap-3 text-[14px]">
-                            <a href="{{ route('login') }}" class="v-text hover:opacity-80 transition px-2 py-1">
-                                {{ __('app.nav_login') }}
-                            </a>
-                            <a href="{{ route('register') }}" class="v-btn-primary px-5 py-2 text-xs">
-                                {{ __('app.nav_register') }}
-                            </a>
-                        </div>
-                    @endauth
-
-                    <button type="button" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')"
-                            class="md:hidden inline-flex items-center justify-center rounded-full border v-border-strong w-9 h-9 v-text"
-                            aria-label="Toggle Menu">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Mobile Top Drawer -->
-            <div id="mobile-menu" class="hidden md:hidden pb-5 pt-3 border-t v-border space-y-2 text-sm">
-                <a href="{{ route('home') }}" class="block py-2 v-text">{{ __('app.nav_home') }}</a>
-                <a href="{{ route('home') }}#services-section" class="block py-2 v-text">{{ __('app.nav_services') }}</a>
-                <a href="{{ route('home', ['type' => 'salon']) }}" class="block py-2 v-text">{{ __('app.nav_salons') }}</a>
-                <a href="{{ route('mobile.hub') }}" class="block py-2 v-text">{{ __('app.nav_stylists') }}</a>
-                @auth
-                    <a href="{{ $bookingsRoute }}" class="block py-2 v-acc-text font-medium">{{ __('app.nav_my_bookings') }}</a>
-                    <a href="{{ route('profile.edit') }}" class="block py-2 v-text">{{ __('app.profile_title') }}</a>
-                    <form method="POST" action="{{ route('logout') }}" class="pt-1">
-                        @csrf
-                        <button type="submit" class="w-full text-start py-2 v-muted">{{ __('app.nav_logout') }}</button>
-                    </form>
-                @else
-                    <div class="pt-2 flex gap-2">
-                        <a href="{{ route('login') }}" class="flex-1 py-2.5 text-center v-btn-outline">{{ __('app.nav_login') }}</a>
-                        <a href="{{ route('register') }}" class="flex-1 py-2.5 text-center v-btn-primary">{{ __('app.nav_register') }}</a>
-                    </div>
-                @endauth
-            </div>
-        </div>
-    </header>
-
-    <!-- Nowbat-Ara Floating Sidebar Menu (Scissors Badge + خانه | نوبت‌ها | سیار | پروفایل) -->
-    <nav class="na-sidebar" aria-label="Quick Navigation">
-        <a href="{{ route('home') }}" class="na-logo-badge" title="{{ __('app.brand_name') }}" style="min-width:46px;padding:0;">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8 7.5L20 18M8 16.5L20 6"/>
-            </svg>
-        </a>
-
-        <a href="{{ route('home') }}" class="{{ $isHomeActive ? 'is-on' : '' }}">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>
-            </svg>
-            <span>{{ __('app.nav_home') }}</span>
-        </a>
-
-        <a href="{{ $bookingsRoute }}" class="{{ $isBookingsActive ? 'is-on' : '' }}">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 10h18"/>
-            </svg>
-            <span>{{ __('app.nav_bookings_short') }}</span>
-        </a>
-
-        <a href="{{ route('mobile.hub') }}" class="{{ $isMobileActive ? 'is-on' : '' }}">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/>
-            </svg>
-            <span>{{ __('app.nav_mobile_short') }}</span>
-        </a>
-
-        <a href="{{ auth()->check() ? route('profile.edit') : route('login') }}" class="{{ $isProfileActive ? 'is-on' : '' }}">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
-            </svg>
-            <span>{{ __('app.nav_profile_short') }}</span>
-        </a>
+@if(! $isAuthPage)
+<!-- Exact Topbar from index.html -->
+<header id="top" class="{{ $isHomePage ? '' : 'solid' }}">
+  <div class="tb">
+    <a href="{{ route('home') }}" class="logo" aria-label="{{ __('app.brand_name') }}"><i></i>{{ __('app.brand_name') }}</a>
+    <nav class="lk">
+      <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'on' : '' }}">{{ __('app.nav_home') }}</a>
+      <a href="{{ route('services.index') }}" class="{{ request()->routeIs('services.index') ? 'on' : '' }}">{{ __('app.nav_services') }}</a>
+      <a href="{{ route('salons.index') }}" class="{{ request()->routeIs('salons.index', 'salons.show') ? 'on' : '' }}">{{ __('app.nav_salons') }}</a>
+      <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub', 'stylists.show') ? 'on' : '' }}">{{ __('app.nav_stylists') }}</a>
     </nav>
+    <div class="tac">
+      <!-- Subtle locale link -->
+      <a href="{{ route('locale.switch', $isRtl ? 'en' : 'fa') }}" class="tl" style="color:var(--mute);font-size:12.5px;">{{ $isRtl ? 'EN' : 'فارسی' }}</a>
 
-    <div class="na-shell-pad flex-1 flex flex-col">
-        <main class="flex-1">
-            @if(session('success') || session('error') || $errors->any())
-                <div class="max-w-[1220px] mx-auto px-5 sm:px-8 pt-6 space-y-3">
-                    @if(session('success'))
-                        <div class="rounded-2xl border v-border-strong v-surface px-5 py-3.5 text-sm v-text flex items-center gap-2.5">
-                            <span class="w-2 h-2 rounded-full" style="background: var(--v-ok);"></span>
-                            <span>{{ session('success') }}</span>
-                        </div>
-                    @endif
-                    @if(session('error'))
-                        <div class="rounded-2xl border v-border-strong v-surface px-5 py-3.5 text-sm v-text flex items-center gap-2.5">
-                            <span class="w-2 h-2 rounded-full" style="background: var(--v-bad);"></span>
-                            <span>{{ session('error') }}</span>
-                        </div>
-                    @endif
-                    @if($errors->any())
-                        <div class="rounded-2xl border v-border-strong v-surface px-5 py-3.5 text-sm v-text">
-                            <ul class="list-disc ps-5 space-y-1 v-text-secondary">
-                                @foreach($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-                </div>
-            @endif
-
-            @yield('content')
-        </main>
-
-        <!-- Footer -->
-        <footer class="v-surface-alt border-t v-border mt-12">
-            <div class="max-w-[1220px] mx-auto px-5 sm:px-8 py-14 flex flex-col md:flex-row justify-between gap-10">
-                <div class="space-y-4 max-w-md">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-2.5 h-2.5 rotate-45 block" style="background: var(--v-acc);"></span>
-                        <span class="text-xl font-light v-text">{{ __('app.brand_name') }}</span>
-                    </div>
-                    <p class="text-sm v-muted leading-relaxed">{{ __('app.footer_manifesto_2') }}</p>
-                </div>
-
-                <div class="grid grid-cols-2 gap-10 text-sm">
-                    <div class="space-y-2">
-                        <div class="font-semibold v-text text-xs uppercase tracking-wider">{{ __('app.nav_explore') }}</div>
-                        <a href="{{ route('home') }}#services-section" class="block v-muted hover:v-text">{{ __('app.nav_services') }}</a>
-                        <a href="{{ route('home', ['type' => 'salon']) }}" class="block v-muted hover:v-text">{{ __('app.nav_salons') }}</a>
-                        <a href="{{ route('mobile.hub') }}" class="block v-muted hover:v-text">{{ __('app.nav_stylists') }}</a>
-                    </div>
-                    <div class="space-y-2">
-                        <div class="font-semibold v-text text-xs uppercase tracking-wider">{{ __('app.account_type') }}</div>
-                        @auth
-                            <a href="{{ $bookingsRoute }}" class="block v-muted hover:v-text">{{ __('app.roles.' . auth()->user()->role) }}</a>
-                            <a href="{{ route('profile.edit') }}" class="block v-muted hover:v-text">{{ __('app.nav_profile_short') }}</a>
-                        @else
-                            <a href="{{ route('login') }}" class="block v-muted hover:v-text">{{ __('app.nav_login') }}</a>
-                            <a href="{{ route('register') }}" class="block v-muted hover:v-text">{{ __('app.nav_register') }}</a>
-                        @endauth
-                    </div>
-                </div>
+      @auth
+        @php $unreadNotifCount = auth()->user()->appNotifications()->whereNull('read_at')->count(); @endphp
+        <div class="relative">
+          <button type="button" id="notif-bell-btn" onclick="document.getElementById('notif-dropdown').classList.toggle('hidden')" class="ib" aria-label="{{ __('app.notifications_title') }}">
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/></svg>
+            <i id="notif-badge" class="dot {{ $unreadNotifCount > 0 ? '' : 'hidden' }}">{{ $unreadNotifCount }}</i>
+          </button>
+          <div id="notif-dropdown" class="hidden absolute end-0 mt-2 w-80 max-w-[90vw] card pad z-50 space-y-3" style="box-shadow:0 18px 40px rgba(0,0,0,.55)">
+            <div class="flex items-center justify-between pb-2" style="border-bottom:1px solid var(--line)">
+              <span class="sm b">{{ __('app.notifications_title') }}</span>
+              <button type="button" id="notif-mark-read-btn" class="sm lnk">{{ __('app.mark_all_read') }}</button>
             </div>
-            <div class="max-w-[1220px] mx-auto px-5 sm:px-8 py-5 border-t v-border flex flex-wrap items-center justify-between gap-4 text-xs v-subtle">
-                <span>© {{ date('Y') }} {{ __('app.brand_name') }}</span>
-                <span>{{ __('app.footer_note') }}</span>
+            <div id="notif-list" class="space-y-2 max-h-64 overflow-y-auto sm">
+              <div class="mute">{{ __('app.loading_label') }}</div>
             </div>
-        </footer>
+          </div>
+        </div>
+
+        <a href="{{ $panelRoute }}" class="tl">{{ $isRtl ? 'پنل من' : 'My Panel' }}</a>
+        <form method="POST" action="{{ route('logout') }}" style="display:inline">
+          @csrf
+          <button type="submit" class="btn ghost s">{{ __('app.nav_logout') }}</button>
+        </form>
+      @else
+        <a href="{{ route('login') }}" class="tl">{{ __('app.nav_login') }}</a>
+        <a href="{{ route('register') }}" class="btn s">{{ __('app.nav_register') }}</a>
+      @endauth
     </div>
+    <button type="button" class="burger" id="burgerBtn" onclick="toggleMobileMenu()" aria-label="منو"><i></i><i></i></button>
+  </div>
+</header>
 
-    <script>
-        function toggleZibaTheme() {
-            var root = document.documentElement;
-            var isDark = root.classList.toggle('theme-dark');
-            try {
-                localStorage.setItem('zibatime_theme', isDark ? 'dark' : 'light');
-            } catch (e) {}
-            window.dispatchEvent(new CustomEvent('zibatime:theme-changed'));
+<!-- Exact Mobile Fullscreen Menu (#menu) from index.html -->
+<div id="menu">
+  <a href="{{ route('home') }}" class="ml" style="transition-delay:.08s">{{ __('app.nav_home') }}</a>
+  <a href="{{ route('services.index') }}" class="ml" style="transition-delay:.15s">{{ __('app.nav_services') }}</a>
+  <a href="{{ route('salons.index') }}" class="ml" style="transition-delay:.22s">{{ __('app.nav_salons') }}</a>
+  <a href="{{ route('mobile.hub') }}" class="ml" style="transition-delay:.29s">{{ __('app.nav_stylists') }}</a>
+  <a href="{{ route('locale.switch', $isRtl ? 'en' : 'fa') }}" class="ml" style="transition-delay:.36s;font-size:20px;color:var(--acc)">{{ $isRtl ? 'English' : 'فارسی' }}</a>
+  <div class="mb">
+    @auth
+      <a href="{{ $panelRoute }}" class="btn block">{{ $isRtl ? 'پنل من' : 'My Panel' }}</a>
+      <a href="{{ route('profile.edit') }}" class="btn ghost block">{{ __('app.nav_profile_short') }}</a>
+      <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit" class="btn ghost block">{{ __('app.nav_logout') }}</button>
+      </form>
+    @else
+      <a href="{{ route('register') }}" class="btn block">{{ __('app.nav_register') }}</a>
+      <a href="{{ route('login') }}" class="btn ghost block">{{ __('app.nav_login') }}</a>
+    @endauth
+  </div>
+</div>
+@endif
+
+@if($isPanelPage && $user)
+<!-- Exact Panel Navigation Bar (#pnav) from index.html (Top sub-bar on Desktop, Floating Bottom Bar on Mobile) -->
+<nav id="pnav">
+  @if($user->role === 'customer')
+    <a href="{{ route('customer.bookings.index') }}" class="{{ request()->routeIs('customer.bookings.*') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+      <span>{{ __('app.nav_my_bookings') }}</span>
+    </a>
+    <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>
+      <span>{{ __('app.discipline_mobile') }}</span>
+    </a>
+    <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <span>{{ __('app.nav_profile_short') }}</span>
+    </a>
+  @elseif($user->role === 'salon_owner')
+    <a href="{{ route('salon.dashboard') }}" class="{{ request()->routeIs('salon.dashboard') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/></svg>
+      <span>{{ __('app.nav_salon_panel') }}</span>
+    </a>
+    <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <span>{{ __('app.nav_profile_short') }}</span>
+    </a>
+  @elseif($user->role === 'mobile_stylist')
+    <a href="{{ route('stylist.dashboard') }}" class="{{ request()->routeIs('stylist.dashboard') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>
+      <span>{{ __('app.nav_stylist_panel') }}</span>
+    </a>
+    <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <span>{{ __('app.nav_profile_short') }}</span>
+    </a>
+  @elseif($user->isAdminOrOwner())
+    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg>
+      <span>{{ $user->isPlatformOwner() ? __('app.nav_owner_panel') : __('app.nav_admin_panel') }}</span>
+    </a>
+    <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <span>{{ __('app.nav_profile_short') }}</span>
+    </a>
+  @endif
+</nav>
+@endif
+
+<main id="main" style="{{ $isPanelPage ? 'padding-top: 132px;' : ($isHomePage || $isAuthPage ? '' : 'padding-top: 76px;') }}">
+  @if(session('success') || session('error') || $errors->any())
+    <div class="wrap" style="padding-top: {{ $isAuthPage ? '24px' : '18px' }};">
+      @if(session('success'))
+        <div class="row" style="border-color: var(--ok);">
+          <span class="tag ok">✓</span>
+          <span class="sm">{{ session('success') }}</span>
+        </div>
+      @endif
+      @if(session('error'))
+        <div class="row" style="border-color: var(--bad);">
+          <span class="tag bad">!</span>
+          <span class="sm">{{ session('error') }}</span>
+        </div>
+      @endif
+      @if($errors->any())
+        <div class="row" style="border-color: var(--bad); align-items:flex-start; flex-direction:column; gap:6px;">
+          @foreach($errors->all() as $error)
+            <div class="sm" style="color:var(--bad);">• {{ $error }}</div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+  @endif
+
+  <div class="pg">
+    @yield('content')
+  </div>
+</main>
+
+@if(! $isAuthPage && ! $isPanelPage)
+<!-- Exact Footer from index.html -->
+<footer class="ft">
+  <div class="wrap">
+    <div class="fg">
+      <div>
+        <div class="logo" style="margin-bottom:12px"><i></i>{{ __('app.brand_name') }}</div>
+        <p class="mute" style="max-width:34ch">{{ __('app.footer_manifesto_2') }}</p>
+      </div>
+      <div>
+        <h4>{{ $isRtl ? 'بخش‌ها' : 'Sections' }}</h4>
+        <a href="{{ route('services.index') }}">{{ __('app.nav_services') }}</a>
+        <a href="{{ route('salons.index') }}">{{ __('app.nav_salons') }}</a>
+        <a href="{{ route('mobile.hub') }}">{{ __('app.nav_stylists') }}</a>
+      </div>
+      <div>
+        <h4>{{ $isRtl ? 'همکاری و تماس' : 'Partner & Contact' }}</h4>
+        <a href="{{ route('register', ['role' => 'salon_owner']) }}">{{ __('app.register_salon_btn') }}</a>
+        <div class="fl" dir="ltr">zibatimeak@gmail.com</div>
+        <div class="fl">{{ $isRtl ? 'تهران، ایران' : 'Tehran, Iran' }}</div>
+      </div>
+    </div>
+    <div class="fb">
+      <span>© {{ date('Y') }} {{ __('app.brand_name') }}</span>
+      <span>{{ __('app.footer_note') }}</span>
+    </div>
+  </div>
+</footer>
+@endif
+
+<script>
+(function () {
+  // Mobile menu toggle matching index.html
+  window.toggleMobileMenu = function () {
+    var m = document.getElementById('menu');
+    var b = document.getElementById('burgerBtn');
+    if (!m) return;
+    var open = m.classList.toggle('open');
+    document.body.classList.toggle('noscroll', open);
+    if (b) b.classList.toggle('x', open);
+  };
+
+  // Solid header on scroll matching index.html
+  var topEl = document.getElementById('top');
+  var isHome = document.body.dataset.page === 'home';
+  if (topEl && isHome) {
+    window.addEventListener('scroll', function () {
+      topEl.classList.toggle('solid', window.scrollY > 60);
+    }, { passive: true });
+  }
+
+  // Horizontal mouse-drag for .hs carousels (exact from index.html)
+  (function () {
+    var el = null, sx = 0, sl = 0, moved = false;
+    document.addEventListener('mousedown', function (e) {
+      var h = e.target.closest('.hs');
+      if (!h) return;
+      el = h; sx = e.pageX; sl = h.scrollLeft; moved = false;
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!el) return;
+      var dx = e.pageX - sx;
+      if (Math.abs(dx) > 5) { moved = true; el.classList.add('drag'); }
+      if (moved) el.scrollLeft = sl - dx;
+    });
+    window.addEventListener('mouseup', function () {
+      if (!el) return;
+      var h = el; el = null;
+      if (moved) setTimeout(function () { h.classList.remove('drag'); }, 0);
+    });
+    document.addEventListener('click', function (e) {
+      if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
+    }, true);
+  })();
+
+  // Scroll-reveal clip-path animation (.rv -> .in) exact from index.html
+  var rvs = document.querySelectorAll('.rv:not(.in)');
+  if (rvs.length) {
+    if (typeof IntersectionObserver !== 'undefined') {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      rvs.forEach(function (el) { io.observe(el); });
+    } else {
+      rvs.forEach(function (el) { el.classList.add('in'); });
+    }
+  }
+
+  // Preloader curtain & hero reveal exact from index.html
+  var pre = document.getElementById('pre');
+  var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  if (!pre || reduced) {
+    document.body.classList.add('loaded');
+    if (pre) pre.remove();
+  } else {
+    var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    var minWait = new Promise(function (r) { setTimeout(r, 900); });
+    var maxWait = new Promise(function (r) { setTimeout(r, 2200); });
+    Promise.race([Promise.all([fonts, minWait]), maxWait]).then(function () {
+      setTimeout(function () { document.body.classList.add('loaded'); }, 220);
+      pre.classList.add('out');
+      setTimeout(function () { pre.remove(); }, 1150);
+    });
+  }
+})();
+
+@auth
+(function () {
+  var bellBtn = document.getElementById('notif-bell-btn');
+  var badgeEl = document.getElementById('notif-badge');
+  var listEl = document.getElementById('notif-list');
+  var markBtn = document.getElementById('notif-mark-read-btn');
+  if (!bellBtn || !listEl) return;
+
+  var pollUrl = @json(route('notifications.poll'));
+  var readUrl = @json(route('notifications.read_all'));
+  var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+  async function refreshNotifications() {
+    try {
+      var res = await fetch(pollUrl, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) return;
+      var data = await res.json();
+      if (data.unread_count > 0) {
+        badgeEl.textContent = data.unread_count;
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+      if (!data.items || data.items.length === 0) {
+        listEl.innerHTML = '<div class="mute">{{ __("app.no_notifications") }}</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      data.items.forEach(function (item) {
+        var row = document.createElement('a');
+        row.href = item.link || '#';
+        row.className = 'block pad';
+        row.style.cssText = 'padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:' + (item.unread ? 'var(--s2)' : 'var(--bg)');
+        var t = document.createElement('div');
+        t.className = 'b';
+        t.textContent = item.title;
+        row.appendChild(t);
+        if (item.body) {
+          var b = document.createElement('div');
+          b.className = 'mute';
+          b.textContent = item.body;
+          row.appendChild(b);
         }
+        listEl.appendChild(row);
+      });
+    } catch (e) {}
+  }
 
-        @auth
-        (function () {
-            const bellBtn = document.getElementById('notif-bell-btn');
-            const badgeEl = document.getElementById('notif-badge');
-            const listEl = document.getElementById('notif-list');
-            const markBtn = document.getElementById('notif-mark-read-btn');
-            if (!bellBtn || !listEl) return;
-
-            const pollUrl = @json(route('notifications.poll'));
-            const readUrl = @json(route('notifications.read_all'));
-            const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-
-            async function refreshNotifications() {
-                try {
-                    const res = await fetch(pollUrl, { headers: { 'Accept': 'application/json' } });
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    if (data.unread_count > 0) {
-                        badgeEl.textContent = data.unread_count;
-                        badgeEl.classList.remove('hidden');
-                    } else {
-                        badgeEl.classList.add('hidden');
-                    }
-                    if (!data.items || data.items.length === 0) {
-                        listEl.innerHTML = '<div class="v-muted py-2">{{ __("app.no_notifications") }}</div>';
-                        return;
-                    }
-                    listEl.innerHTML = '';
-                    data.items.forEach(function (item) {
-                        const row = document.createElement('a');
-                        row.href = item.link || '#';
-                        row.className = 'block rounded-xl border v-border p-2.5 hover:opacity-85 ' + (item.unread ? 'v-surface-band' : 'v-surface');
-                        const t = document.createElement('div');
-                        t.className = 'font-medium v-text';
-                        t.textContent = item.title;
-                        row.appendChild(t);
-                        if (item.body) {
-                            const b = document.createElement('div');
-                            b.className = 'v-muted mt-0.5 line-clamp-2';
-                            b.textContent = item.body;
-                            row.appendChild(b);
-                        }
-                        const ts = document.createElement('div');
-                        ts.className = 'text-[10px] v-subtle mt-1';
-                        ts.textContent = item.created_at;
-                        row.appendChild(ts);
-                        listEl.appendChild(row);
-                    });
-                } catch (e) {}
-            }
-
-            if (markBtn) {
-                markBtn.addEventListener('click', async function () {
-                    await fetch(readUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } });
-                    refreshNotifications();
-                });
-            }
-
-            refreshNotifications();
-            setInterval(refreshNotifications, 8000);
-        })();
-        @endauth
-    </script>
+  if (markBtn) {
+    markBtn.addEventListener('click', async function () {
+      await fetch(readUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } });
+      refreshNotifications();
+    });
+  }
+  refreshNotifications();
+  setInterval(refreshNotifications, 8000);
+})();
+@endauth
+</script>
 </body>
 </html>
