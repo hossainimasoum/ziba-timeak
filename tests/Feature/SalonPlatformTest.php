@@ -468,13 +468,16 @@ class SalonPlatformTest extends TestCase
                 && str_starts_with($mail->resetUrl, 'https://selecting-amazing-spoken-carl.trycloudflare.com/reset-password/');
         });
 
-        // 3. Extract token and complete password reset + login with new password
+        // 3. Extract token and complete password reset EVEN while already logged in
         $path = parse_url((string) $capturedResetUrl, PHP_URL_PATH);
         $token = basename((string) $path);
 
-        $this->get("/reset-password/{$token}?email=customer@zibatime.test")->assertOk();
+        $this->actingAs($customer)
+            ->get("/reset-password/{$token}?email=customer@zibatime.test")
+            ->assertOk()
+            ->assertSee('Set New Password');
 
-        $this->post('/reset-password', [
+        $this->actingAs($customer)->post('/reset-password', [
             'token' => $token,
             'email' => 'customer@zibatime.test',
             'password' => 'brandNewPass99',

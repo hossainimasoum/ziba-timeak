@@ -160,9 +160,9 @@
     <header class="v-header border-b v-border shadow-[0_1px_16px_rgba(0,0,0,0.04)]">
         <div class="max-w-[1170px] mx-auto px-5 sm:px-8">
             <div class="flex h-[94px] items-center justify-between gap-4">
-                <a href="{{ route('home') }}" class="flex items-center gap-3 group">
-                    <span class="text-sm sm:text-base font-light tracking-[0.42em] v-text uppercase group-hover:opacity-70 transition" dir="ltr">
-                        Z I B A T I M E
+                <a href="{{ route('home') }}" class="flex items-center gap-3 group shrink-0">
+                    <span class="whitespace-nowrap text-xs sm:text-base font-light tracking-[0.22em] sm:tracking-[0.52em] v-text uppercase group-hover:opacity-70 transition" dir="ltr">
+                        ZIBATIME
                     </span>
                 </a>
 

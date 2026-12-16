@@ -120,6 +120,7 @@ class CustomerBookingController extends Controller
         if ($providerUser = $booking->providerUser()) {
             PlatformNotifier::sendBookingUpdate($booking, $providerUser, 'created');
         }
+        PlatformNotifier::sendBookingUpdate($booking, $request->user(), 'created');
 
         $messageKey = $hasDeposit ? 'app.booking_created_awaiting' : 'app.booking_created_pending';
 
