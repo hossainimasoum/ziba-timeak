@@ -16,7 +16,23 @@
                 </div>
             @endif
         </div>
+        @if($stylist && $stylist->status === 'approved')
+            <a href="{{ route('stylists.show', $stylist->slug) }}" class="v-btn-outline px-4 py-2 text-xs">
+                {{ __('app.view_public_listing_btn') }}
+            </a>
+        @endif
     </div>
+
+    @if($stylist && $stylist->status === 'pending')
+        <div class="rounded-[3px] border v-border-strong v-surface-band p-4 text-xs v-text">
+            ⏳ {{ __('app.pending_approval_banner') }}
+        </div>
+    @elseif($stylist && $stylist->status === 'approved')
+        <div class="rounded-[3px] border v-border v-surface-alt p-4 text-xs v-text-secondary flex items-center justify-between gap-3">
+            <span>✓ {{ __('app.approved_live_banner') }}</span>
+            <a href="{{ route('stylists.show', $stylist->slug) }}" class="v-text underline">{{ __('app.view_public_listing_btn') }}</a>
+        </div>
+    @endif
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="rounded-[3px] border v-border v-surface-alt p-5"><div class="text-xs v-muted">{{ __('app.total_bookings') }}</div><div class="mt-2 text-3xl font-light v-text">{{ $stats['total'] }}</div></div>
@@ -74,8 +90,8 @@
                 <input type="number" name="max_radius_km" min="1" max="200" value="{{ old('max_radius_km', $stylist?->max_radius_km ?? 15) }}" required class="w-full vand-input px-3.5 py-2.5 text-sm">
             </div>
             <div>
-                <label class="block text-xs v-muted mb-1.5">{{ __('app.travel_fee') }}</label>
-                <input type="number" name="travel_fee" step="0.01" min="0" value="{{ old('travel_fee', $stylist?->travel_fee ?? 0) }}" required class="w-full vand-input px-3.5 py-2.5 text-sm">
+                <label class="block text-xs v-muted mb-1.5">{{ __('app.travel_fee_in_toman') }}</label>
+                <input type="number" name="travel_fee" step="1" min="0" value="{{ old('travel_fee', $stylist?->travel_fee ?? 0) }}" required class="w-full vand-input px-3.5 py-2.5 text-sm">
             </div>
             <div>
                 <label class="block text-xs v-muted mb-1.5">{{ __('app.bio_en') }}</label>

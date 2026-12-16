@@ -6,10 +6,10 @@
 @php
     $isFiltered = $q !== '' || $city !== '' || $category !== '' || $type !== 'all' || $minRating > 0 || $maxPrice !== null || $sort !== 'latest';
     $showcaseItems = collect();
-    foreach ($salons->take(2) as $item) {
+    foreach ($salons->take(3) as $item) {
         $showcaseItems->push(['provider' => $item, 'type' => 'salon']);
     }
-    foreach ($stylists->take(2) as $item) {
+    foreach ($stylists->take(3) as $item) {
         $showcaseItems->push(['provider' => $item, 'type' => 'mobile_stylist']);
     }
 @endphp
@@ -63,7 +63,7 @@
                 </select>
 
                 <input type="number" name="max_price" value="{{ $maxPrice }}" min="0" step="1000"
-                       placeholder="{{ __('app.max_price_placeholder') }}"
+                       placeholder="{{ __('app.max_price_placeholder') }} ({{ __('app.currency') }})"
                        class="vand-input px-3.5 py-2.5 text-sm">
 
                 <select name="sort" class="vand-input px-3.5 py-2.5 text-sm">
@@ -172,7 +172,7 @@
                         <div class="mt-6 pt-4 border-t v-border flex flex-wrap items-center gap-6 text-xs v-muted">
                             <x-star-rating :rating="$provider->averageRating()" :count="$provider->visibleReviews()->count()" />
                             @if($minPrice)
-                                <span>{{ __('app.starting_from') }}: <strong class="v-text font-medium">{{ number_format((float) $minPrice) }}</strong></span>
+                                <span>{{ __('app.starting_from') }}: <strong class="v-text font-medium">{{ number_format((float) $minPrice) }} {{ __('app.currency') }}</strong></span>
                             @endif
                         </div>
 

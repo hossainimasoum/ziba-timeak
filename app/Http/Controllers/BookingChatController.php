@@ -67,7 +67,7 @@ class BookingChatController extends Controller
         $validated = $request->validate([
             'message_type' => ['nullable', Rule::in([BookingMessage::TYPE_TEXT, BookingMessage::TYPE_CALL_REQUEST])],
             'message' => ['nullable', 'string', 'max:1500'],
-            'attachment' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:15360'],
         ]);
 
         $type = $validated['message_type'] ?? BookingMessage::TYPE_TEXT;

@@ -16,7 +16,23 @@
                 </div>
             @endif
         </div>
+        @if($salon && $salon->status === 'approved')
+            <a href="{{ route('salons.show', $salon->slug) }}" class="v-btn-outline px-4 py-2 text-xs">
+                {{ __('app.view_public_listing_btn') }}
+            </a>
+        @endif
     </div>
+
+    @if($salon && $salon->status === 'pending')
+        <div class="rounded-[3px] border v-border-strong v-surface-band p-4 text-xs v-text">
+            ⏳ {{ __('app.pending_approval_banner') }}
+        </div>
+    @elseif($salon && $salon->status === 'approved')
+        <div class="rounded-[3px] border v-border v-surface-alt p-4 text-xs v-text-secondary flex items-center justify-between gap-3">
+            <span>✓ {{ __('app.approved_live_banner') }}</span>
+            <a href="{{ route('salons.show', $salon->slug) }}" class="v-text underline">{{ __('app.view_public_listing_btn') }}</a>
+        </div>
+    @endif
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="rounded-[3px] border v-border v-surface-alt p-5"><div class="text-xs v-muted">{{ __('app.total_bookings') }}</div><div class="mt-2 text-3xl font-light v-text">{{ $stats['total'] }}</div></div>

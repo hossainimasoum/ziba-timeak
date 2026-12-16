@@ -3,14 +3,14 @@
 <div class="v-card p-6 sm:p-8 space-y-6">
     <div>
         <h3 class="text-lg font-light v-text">{{ __('app.portfolio_gallery_title') }}</h3>
-        <p class="text-xs v-muted mt-1">{{ __('app.portfolio_gallery_hint') }}</p>
+        <p class="text-xs v-muted mt-1">{{ __('app.photo_max_size_hint') }}</p>
     </div>
 
     <form method="POST" action="{{ $storeRoute }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
         @csrf
         <div>
             <label class="block text-[11px] v-muted mb-1">{{ __('app.photo_file_label') }}</label>
-            <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required class="w-full text-xs v-muted">
+            <input type="file" name="photo" accept="image/*" required class="w-full vand-input px-2.5 py-1.5 text-xs">
         </div>
         <div>
             <label class="block text-[11px] v-muted mb-1">{{ __('app.caption_en_label') }}</label>

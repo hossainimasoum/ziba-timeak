@@ -43,7 +43,7 @@
         @if(! $isSalon)
             <div class="mt-4 flex flex-wrap gap-2 text-xs">
                 <span class="rounded-[3px] border v-border v-surface-band px-2.5 py-1 v-text-secondary">
-                    {{ __('app.travel_fee_label') }}: {{ number_format((float) $provider->travel_fee) }}
+                    {{ __('app.travel_fee_label') }}: {{ number_format((float) $provider->travel_fee) }} {{ __('app.currency') }}
                 </span>
                 <span class="rounded-[3px] border v-border px-2.5 py-1 {{ $provider->is_available ? 'v-pill-soft' : 'v-muted' }}">
                     {{ $provider->is_available ? __('app.available_now') : __('app.unavailable_now') }}

@@ -335,4 +335,13 @@ return [
     'password_reset_success' => 'Your password has been reset successfully. You can now sign in with your new password.',
     'password_reset_failed' => 'This password reset link is invalid or has expired. Please request a new reset link.',
     'back_to_login' => 'Back to Sign In',
+    'currency' => 'Toman',
+    'currency_rate_notice' => 'Currency Notice: Enter all service prices, deposits, and travel fees in Toman (1 Toman = 10 Rials).',
+    'price_in_toman' => 'Price (Toman)',
+    'deposit_in_toman' => 'Required Deposit (Toman)',
+    'travel_fee_in_toman' => 'Travel Fee (Toman — 1 Toman = 10 Rials)',
+    'photo_max_size_hint' => 'Upload up to 6 showcase photos (JPG, PNG, WEBP, GIF — up to 15 MB each).',
+    'pending_approval_banner' => 'Pending Admin Approval: Your listing is saved and awaits approval in the Admin Panel before appearing on the public homepage.',
+    'approved_live_banner' => 'Your listing is approved and live on the public marketplace.',
+    'view_public_listing_btn' => 'View Public Listing →',
 ];

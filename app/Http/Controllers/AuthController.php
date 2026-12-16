@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MobileStylist;
+use App\Models\Salon;
 use App\Models\User;
 use App\Services\PlatformNotifier;
 use Illuminate\Auth\Events\PasswordReset;
@@ -108,6 +110,42 @@ class AuthController extends Controller
             'is_active' => true,
             'password' => $validated['password'],
         ]);
+
+        if ($user->role === User::ROLE_SALON_OWNER) {
+            Salon::create([
+                'owner_id' => $user->id,
+                'slug' => (Str::slug($user->name) ?: 'salon') . '-' . Str::lower(Str::random(4)),
+                'name_en' => $user->name,
+                'name_fa' => $user->name,
+                'category' => 'unisex',
+                'city_en' => $user->city,
+                'city_fa' => $user->city,
+                'address_en' => $user->city,
+                'address_fa' => $user->city,
+                'phone' => $user->phone,
+                'opening_hours' => '09:00 - 21:00',
+                'status' => 'pending',
+            ]);
+            $this->notifyAdminsOfPendingProvider($user->name);
+        } elseif ($user->role === User::ROLE_MOBILE_STYLIST) {
+            MobileStylist::create([
+                'user_id' => $user->id,
+                'slug' => (Str::slug($user->name) ?: 'stylist') . '-' . Str::lower(Str::random(4)),
+                'display_name_en' => $user->name,
+                'display_name_fa' => $user->name,
+                'specialty' => 'unisex',
+                'city_en' => $user->city,
+                'city_fa' => $user->city,
+                'coverage_areas_en' => $user->city,
+                'coverage_areas_fa' => $user->city,
+                'max_radius_km' => 15,
+                'travel_fee' => 0,
+                'phone' => $user->phone,
+                'is_available' => true,
+                'status' => 'pending',
+            ]);
+            $this->notifyAdminsOfPendingProvider($user->name);
+        }
 
         $mailSent = PlatformNotifier::sendWelcomeAndVerification($user);
 
@@ -235,5 +273,20 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', __('app.logged_out'));
+    }
+
+    private function notifyAdminsOfPendingProvider(string $providerName): void
+    {
+        foreach (User::where('role', User::ROLE_ADMIN)->get() as $admin) {
+            PlatformNotifier::notifyUser(
+                $admin,
+                'provider_pending',
+                'New listing awaiting approval: ' . $providerName,
+                'مجموعه/آرایشگر جدید در انتظار تأیید: ' . $providerName,
+                null,
+                null,
+                route('admin.dashboard')
+            );
+        }
     }
 }

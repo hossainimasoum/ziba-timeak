@@ -274,6 +274,23 @@ class SalonPlatformTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame('Updated Client', $user->fresh()->name);
+
+        // Registering as salon_owner automatically creates a starter pending Salon record
+        $this->post('/logout');
+        $this->post('/register', [
+            'name' => 'Golden Scissors Shop',
+            'email' => 'goldenscissors@zibatime.test',
+            'phone' => '+989123339999',
+            'city' => 'Tehran',
+            'role' => User::ROLE_SALON_OWNER,
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+        ])->assertRedirect(route('salon.dashboard'));
+
+        $this->assertDatabaseHas('salons', [
+            'name_en' => 'Golden Scissors Shop',
+            'status' => 'pending',
+        ]);
     }
 
     public function test_smart_time_slot_picker_blocks_double_bookings(): void

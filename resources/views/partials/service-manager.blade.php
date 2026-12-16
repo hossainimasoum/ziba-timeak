@@ -1,15 +1,21 @@
 @props(['services', 'storeRoute', 'updateRouteName', 'deleteRouteName'])
 
 <div class="space-y-6">
-    <div class="v-card p-6">
-        <h3 class="text-base font-light v-text mb-4">{{ __('app.add_service') }}</h3>
+    <div class="v-card p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-base font-light v-text">{{ __('app.add_service') }}</h3>
+            <span class="rounded-[3px] border v-border v-surface-band px-3 py-1 text-xs v-text-secondary">
+                {{ __('app.currency_rate_notice') }}
+            </span>
+        </div>
+
         <form method="POST" action="{{ $storeRoute }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             @csrf
             <input type="text" name="name_en" required placeholder="{{ __('app.name_en') }}" class="vand-input px-3 py-2 text-sm">
             <input type="text" name="name_fa" required placeholder="{{ __('app.name_fa') }}" dir="rtl" class="vand-input px-3 py-2 text-sm">
             <input type="number" name="duration_minutes" value="45" min="10" required placeholder="{{ __('app.duration_label') }}" class="vand-input px-3 py-2 text-sm">
-            <input type="number" name="price" step="0.01" min="0" required placeholder="{{ __('app.price_label') }}" class="vand-input px-3 py-2 text-sm">
-            <input type="number" name="deposit_amount" step="0.01" min="0" required placeholder="{{ __('app.deposit_label') }}" class="vand-input px-3 py-2 text-sm">
+            <input type="number" name="price" step="1" min="0" required placeholder="{{ __('app.price_in_toman') }}" class="vand-input px-3 py-2 text-sm">
+            <input type="number" name="deposit_amount" step="1" min="0" required placeholder="{{ __('app.deposit_in_toman') }}" class="vand-input px-3 py-2 text-sm">
             <input type="text" name="description_en" placeholder="{{ __('app.description_en') }}" class="vand-input px-3 py-2 text-sm">
             <input type="text" name="description_fa" placeholder="{{ __('app.description_fa') }}" dir="rtl" class="vand-input px-3 py-2 text-sm">
             <div class="flex items-center justify-between gap-3">
@@ -33,8 +39,14 @@
                     <input type="text" name="name_en" value="{{ $service->name_en }}" required class="vand-input px-3 py-2 text-xs">
                     <input type="text" name="name_fa" value="{{ $service->name_fa }}" required dir="rtl" class="vand-input px-3 py-2 text-xs">
                     <input type="number" name="duration_minutes" value="{{ $service->duration_minutes }}" min="10" required class="vand-input px-3 py-2 text-xs">
-                    <input type="number" name="price" step="0.01" value="{{ $service->price }}" min="0" required class="vand-input px-3 py-2 text-xs">
-                    <input type="number" name="deposit_amount" step="0.01" value="{{ $service->deposit_amount }}" min="0" required class="vand-input px-3 py-2 text-xs">
+                    <div class="relative">
+                        <input type="number" name="price" step="1" value="{{ (float) $service->price }}" min="0" required class="w-full vand-input px-3 py-2 text-xs" title="{{ __('app.price_in_toman') }}">
+                        <span class="block text-[10px] v-muted mt-0.5">{{ number_format((float) $service->price) }} {{ __('app.currency') }}</span>
+                    </div>
+                    <div class="relative">
+                        <input type="number" name="deposit_amount" step="1" value="{{ (float) $service->deposit_amount }}" min="0" required class="w-full vand-input px-3 py-2 text-xs" title="{{ __('app.deposit_in_toman') }}">
+                        <span class="block text-[10px] v-muted mt-0.5">{{ number_format((float) $service->deposit_amount) }} {{ __('app.currency') }}</span>
+                    </div>
                     <div class="flex items-center justify-end gap-2">
                         <label class="inline-flex items-center gap-1 text-xs v-muted">
                             <input type="checkbox" name="is_active" value="1" @checked($service->is_active)>

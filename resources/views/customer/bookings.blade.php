@@ -26,8 +26,8 @@
                     </h2>
                     <div class="mt-1.5 text-xs v-muted flex flex-wrap gap-4">
                         <span><span dir="ltr">{{ $booking->appointment_at->format('Y-m-d H:i') }}</span></span>
-                        <span>{{ __('app.price_label') }}: <strong class="v-text font-medium">{{ number_format((float) $booking->total_price) }}</strong></span>
-                        <span>{{ __('app.deposit_label') }}: <strong class="v-text font-medium">{{ number_format((float) $booking->deposit_amount) }}</strong></span>
+                        <span>{{ __('app.price_label') }}: <strong class="v-text font-medium">{{ number_format((float) $booking->total_price) }} {{ __('app.currency') }}</strong></span>
+                        <span>{{ __('app.deposit_label') }}: <strong class="v-text font-medium">{{ number_format((float) $booking->deposit_amount) }} {{ __('app.currency') }}</strong></span>
                     </div>
                     @if($booking->customer_address)
                         <div class="mt-1.5 text-xs v-text-secondary">{{ __('app.client_address') }}: {{ $booking->customer_address }}</div>

@@ -16,8 +16,8 @@
                     </div>
                     <div class="mt-1 text-xs v-muted flex flex-wrap gap-3">
                         <span><span dir="ltr">{{ $booking->appointment_at->format('Y-m-d H:i') }}</span></span>
-                        <span>{{ number_format((float) $booking->total_price) }}</span>
-                        <span>{{ __('app.deposit_label') }}: {{ number_format((float) $booking->deposit_amount) }}</span>
+                        <span>{{ number_format((float) $booking->total_price) }} {{ __('app.currency') }}</span>
+                        <span>{{ __('app.deposit_label') }}: {{ number_format((float) $booking->deposit_amount) }} {{ __('app.currency') }}</span>
                     </div>
                     @if($booking->customer_address)
                         <div class="mt-2 text-xs v-text-secondary v-surface-band border v-border rounded-[3px] px-2.5 py-1 inline-block">

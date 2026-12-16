@@ -23,11 +23,11 @@
         </div>
         <div class="v-card p-5">
             <div class="text-xs v-muted">{{ __('app.verified_deposits_total') }}</div>
-            <div class="mt-2 text-2xl font-light v-text">{{ number_format($stats['verified_deposits']) }}</div>
+            <div class="mt-2 text-2xl font-light v-text">{{ number_format($stats['verified_deposits']) }} <span class="text-xs v-muted">{{ __('app.currency') }}</span></div>
         </div>
         <div class="v-card p-5">
             <div class="text-xs v-muted">{{ __('app.gross_booking_volume') }}</div>
-            <div class="mt-2 text-2xl font-light v-text">{{ number_format($stats['gross_revenue']) }}</div>
+            <div class="mt-2 text-2xl font-light v-text">{{ number_format($stats['gross_revenue']) }} <span class="text-xs v-muted">{{ __('app.currency') }}</span></div>
         </div>
     </div>
 

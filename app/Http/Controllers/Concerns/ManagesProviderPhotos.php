@@ -23,7 +23,7 @@ trait ManagesProviderPhotos
         }
 
         $validated = $request->validate([
-            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:15360'],
             'caption_en' => ['nullable', 'string', 'max:150'],
             'caption_fa' => ['nullable', 'string', 'max:150'],
         ]);

@@ -45,7 +45,7 @@
                     @if($isSalon)
                         <div class="v-muted">{{ __('app.opening_hours') }}: <span class="v-text font-medium">{{ $provider->opening_hours }}</span></div>
                     @else
-                        <div class="v-muted">{{ __('app.travel_fee_label') }}: <span class="v-text font-medium">{{ number_format((float) $provider->travel_fee) }}</span></div>
+                        <div class="v-muted">{{ __('app.travel_fee_label') }}: <span class="v-text font-medium">{{ number_format((float) $provider->travel_fee) }} {{ __('app.currency') }}</span></div>
                         <div class="{{ $provider->is_available ? 'v-text font-medium' : 'v-subtle' }}">
                             {{ $provider->is_available ? __('app.available_now') : __('app.unavailable_now') }}
                         </div>
@@ -87,11 +87,11 @@
                         <div class="flex items-center gap-4 text-xs sm:text-end">
                             <div>
                                 <div class="v-muted">{{ __('app.price_label') }}</div>
-                                <div class="text-sm font-medium v-text">{{ number_format((float) $service->price) }}</div>
+                                <div class="text-sm font-medium v-text">{{ number_format((float) $service->price) }} {{ __('app.currency') }}</div>
                             </div>
                             <div class="rounded-[3px] border v-border v-surface-band px-3.5 py-2">
                                 <div class="v-muted">{{ __('app.deposit_label') }}</div>
-                                <div class="font-medium v-text">{{ number_format((float) $service->deposit_amount) }}</div>
+                                <div class="font-medium v-text">{{ number_format((float) $service->deposit_amount) }} {{ __('app.currency') }}</div>
                             </div>
                         </div>
                     </div>
@@ -186,7 +186,7 @@
                         <select id="booking-service-select" name="service_id" required class="w-full vand-input px-3.5 py-2.5 text-sm">
                             @foreach($services as $service)
                                 <option value="{{ $service->id }}" @selected(old('service_id') == $service->id)>
-                                    {{ $service->displayName() }} — {{ number_format((float) $service->price) }} ({{ __('app.deposit_label') }}: {{ number_format((float) $service->deposit_amount) }})
+                                    {{ $service->displayName() }} — {{ number_format((float) $service->price) }} {{ __('app.currency') }} ({{ __('app.deposit_label') }}: {{ number_format((float) $service->deposit_amount) }} {{ __('app.currency') }})
                                 </option>
                             @endforeach
                         </select>
