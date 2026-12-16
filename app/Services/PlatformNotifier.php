@@ -36,7 +36,17 @@ class PlatformNotifier
         $expires = now()->addHours(48)->getTimestamp();
         $hash = sha1($user->getEmailForVerification());
         $token = self::generateVerificationToken($user, $expires);
-        $base = rtrim((string) config('app.url', 'http://127.0.0.1:8000'), '/');
+
+        $configuredBase = rtrim((string) config('app.url', 'http://127.0.0.1:8000'), '/');
+        $isConfiguredLocal = (bool) preg_match('/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i', $configuredBase);
+
+        if (! $isConfiguredLocal) {
+            $base = $configuredBase;
+        } elseif (! app()->runningInConsole() && request() && request()->getHost()) {
+            $base = rtrim(request()->getSchemeAndHttpHost(), '/');
+        } else {
+            $base = $configuredBase;
+        }
 
         return "{$base}/email/verify/{$user->id}/{$hash}?expires={$expires}&token={$token}";
     }
