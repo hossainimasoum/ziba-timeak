@@ -18,11 +18,88 @@
     ];
 @endphp
 
-<!-- 1. Exact Hero from index.html (with heroCv canvas particle & radial glow animation) -->
+<!-- 1. Exact Hero from index.html (with Moving Gradient, heroCv Canvas & Bespoke Salon/Appointment Editorial Graphic) -->
 <section class="hero">
     <canvas id="heroCv"></canvas>
     <div class="hgrain"></div>
     <div class="hvig"></div>
+
+    <!-- Bespoke Salon & Appointment Animated Vector Graphic (Gold Mirror Dial, Precision Shears, Comb & Sparkles) -->
+    <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 440 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="ztGold" x1="40" y1="40" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#F5E4CA"/>
+                    <stop offset="50%" stop-color="#CDB089"/>
+                    <stop offset="100%" stop-color="#9A764F"/>
+                </linearGradient>
+                <radialGradient id="ztMirror" cx="50%" cy="40%" r="55%">
+                    <stop offset="0%" stop-color="rgba(205,176,137,0.22)"/>
+                    <stop offset="65%" stop-color="rgba(90,51,70,0.16)"/>
+                    <stop offset="100%" stop-color="rgba(27,17,21,0)"/>
+                </radialGradient>
+            </defs>
+
+            <!-- Soft Salon Mirror Backlight -->
+            <circle cx="220" cy="220" r="176" fill="url(#ztMirror)"/>
+
+            <!-- Outer Appointment Clock / Time-Slot Orbit Ring -->
+            <g class="art-spin-slow">
+                <circle cx="220" cy="220" r="186" stroke="url(#ztGold)" stroke-width="1" stroke-dasharray="4 10" opacity="0.6"/>
+                <circle cx="220" cy="220" r="164" stroke="url(#ztGold)" stroke-width="1.2" opacity="0.45"/>
+                <!-- 12 Hour / Slot Ticks -->
+                <line x1="220" y1="36" x2="220" y2="54" stroke="#F5E4CA" stroke-width="2" stroke-linecap="round"/>
+                <line x1="220" y1="386" x2="220" y2="404" stroke="#F5E4CA" stroke-width="2" stroke-linecap="round"/>
+                <line x1="36" y1="220" x2="54" y2="220" stroke="#F5E4CA" stroke-width="2" stroke-linecap="round"/>
+                <line x1="386" y1="220" x2="404" y2="220" stroke="#F5E4CA" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="350" cy="90" r="4.5" fill="#F5E4CA"/>
+                <circle cx="90" cy="350" r="3.5" fill="#CDB089"/>
+            </g>
+
+            <!-- Counter-Rotating Inner Salon Arch Frame -->
+            <g class="art-spin-rev">
+                <circle cx="220" cy="220" r="134" stroke="url(#ztGold)" stroke-width="1" stroke-dasharray="18 12" opacity="0.5"/>
+            </g>
+
+            <!-- Floating Salon Arch Mirror + Precision Barber Shears + Comb + Beauty Sparkles -->
+            <g class="art-float">
+                <!-- Luxury Arched Salon Mirror Frame -->
+                <path d="M142 308V186C142 142.9 176.9 108 220 108C263.1 108 298 142.9 298 186V308C298 314.6 292.6 320 286 320H154C147.4 320 142 314.6 142 308Z"
+                      stroke="url(#ztGold)" stroke-width="2.2" fill="rgba(37,26,31,0.52)"/>
+                <path d="M154 304V186C154 149.5 183.5 120 220 120C256.5 120 286 149.5 286 186V304"
+                      stroke="url(#ztGold)" stroke-width="1" opacity="0.45"/>
+
+                <!-- Precision Salon Shears (Scissors) -->
+                <g stroke="url(#ztGold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="182" cy="254" r="16"/>
+                    <circle cx="182" cy="186" r="16"/>
+                    <line x1="195" y1="244" x2="266" y2="176"/>
+                    <line x1="195" y1="196" x2="266" y2="264"/>
+                    <circle cx="226" cy="220" r="3.5" fill="#F5E4CA"/>
+                </g>
+
+                <!-- Minimalist Styling Comb Accent -->
+                <g stroke="url(#ztGold)" stroke-width="1.8" stroke-linecap="round" opacity="0.85">
+                    <line x1="176" y1="292" x2="264" y2="292"/>
+                    <line x1="184" y1="292" x2="184" y2="281"/>
+                    <line x1="196" y1="292" x2="196" y2="281"/>
+                    <line x1="208" y1="292" x2="208" y2="281"/>
+                    <line x1="220" y1="292" x2="220" y2="281"/>
+                    <line x1="232" y1="292" x2="232" y2="281"/>
+                    <line x1="244" y1="292" x2="244" y2="281"/>
+                    <line x1="256" y1="292" x2="256" y2="281"/>
+                </g>
+            </g>
+
+            <!-- Beauty Sparkle Stars -->
+            <g class="art-pulse" fill="#F5E4CA">
+                <path d="M332 138L336 149L347 153L336 157L332 168L328 157L317 153L328 149L332 138Z"/>
+                <path d="M108 122L110.5 129L117.5 131.5L110.5 134L108 141L105.5 134L98.5 131.5L105.5 129L108 122Z" opacity="0.85"/>
+                <path d="M312 316L314 322L320 324L314 326L312 332L310 326L304 324L310 322L312 316Z" opacity="0.75"/>
+            </g>
+        </svg>
+    </div>
+
     <div class="wrap hin">
         <h1 class="ht">
             <span class="ln"><span style="--d:.15s">{{ __('app.hero_headline_1') }}</span></span>
