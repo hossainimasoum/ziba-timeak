@@ -129,9 +129,6 @@ class Booking extends Model
 
     public function canBeReviewed(): bool
     {
-        return in_array($this->status, [
-            self::STATUS_CONFIRMED,
-            self::STATUS_COMPLETED,
-        ], true) && ! $this->review()->exists();
+        return $this->status === self::STATUS_COMPLETED && ! $this->review()->exists();
     }
 }

@@ -122,6 +122,15 @@
         </div>
 
         <div>
+            <h2 class="text-2xl font-light v-text mb-4">{{ __('app.time_blocks_title') }}</h2>
+            @include('partials.time-blocks-manager', [
+                'timeBlocks' => $timeBlocks,
+                'storeRoute' => route('stylist.time_blocks.store'),
+                'deleteRouteName' => 'stylist.time_blocks.delete',
+            ])
+        </div>
+
+        <div>
             <h2 class="text-2xl font-light v-text mb-4">{{ __('app.stylist_requests_tab') }}</h2>
             @include('partials.booking-manager', [
                 'bookings' => $bookings,

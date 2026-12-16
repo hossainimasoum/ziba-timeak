@@ -51,6 +51,8 @@ class AuthController extends Controller
 
     public function demoLogin(Request $request, string $role): RedirectResponse
     {
+        abort_unless((bool) config('app.demo_login_enabled', false), 403);
+
         if (! in_array($role, User::ROLES, true)) {
             abort(404);
         }

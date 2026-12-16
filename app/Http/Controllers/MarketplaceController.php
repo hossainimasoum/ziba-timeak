@@ -21,6 +21,9 @@ class MarketplaceController extends Controller
         $city = trim((string) $request->query('city', ''));
         $category = trim((string) $request->query('category', ''));
         $type = trim((string) $request->query('type', 'all'));
+        $minRating = (float) $request->query('min_rating', 0);
+        $maxPrice = $request->filled('max_price') ? (float) $request->query('max_price') : null;
+        $sort = trim((string) $request->query('sort', 'latest'));
 
         $salons = collect();
         $stylists = collect();
@@ -44,9 +47,12 @@ class MarketplaceController extends Controller
                     });
                 })
                 ->when($category !== '', fn ($query) => $query->where('category', $category))
+                ->with(['activeServices', 'visibleReviews'])
                 ->withCount(['activeServices', 'visibleReviews'])
                 ->latest()
                 ->get();
+
+            $salons = $this->applyRatingPriceAndSort($salons, $minRating, $maxPrice, $sort);
         }
 
         if ($type === 'all' || $type === 'mobile_stylist') {
@@ -68,9 +74,12 @@ class MarketplaceController extends Controller
                     });
                 })
                 ->when($category !== '', fn ($query) => $query->where('specialty', $category))
+                ->with(['activeServices', 'visibleReviews'])
                 ->withCount(['activeServices', 'visibleReviews'])
                 ->latest()
                 ->get();
+
+            $stylists = $this->applyRatingPriceAndSort($stylists, $minRating, $maxPrice, $sort);
         }
 
         $cityColumn = app()->getLocale() === 'fa' ? 'city_fa' : 'city_en';
@@ -81,7 +90,18 @@ class MarketplaceController extends Controller
             ->sort()
             ->values();
 
-        return view('marketplace.index', compact('salons', 'stylists', 'cities', 'q', 'city', 'category', 'type'));
+        return view('marketplace.index', compact(
+            'salons',
+            'stylists',
+            'cities',
+            'q',
+            'city',
+            'category',
+            'type',
+            'minRating',
+            'maxPrice',
+            'sort',
+        ));
     }
 
     public function showSalon(string $slug): View
@@ -141,5 +161,28 @@ class MarketplaceController extends Controller
         abort_unless(Storage::disk('local')->exists($photo->path), 404);
 
         return Storage::disk('local')->response($photo->path);
+    }
+
+    private function applyRatingPriceAndSort($providers, float $minRating, ?float $maxPrice, string $sort)
+    {
+        $filtered = $providers->filter(function ($p) use ($minRating, $maxPrice) {
+            if ($minRating > 0 && $p->averageRating() < $minRating) {
+                return false;
+            }
+            if ($maxPrice !== null) {
+                $minServicePrice = $p->activeServices->min('price');
+                if ($minServicePrice === null || (float) $minServicePrice > $maxPrice) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        return match ($sort) {
+            'rating_desc' => $filtered->sortByDesc(fn ($p) => $p->averageRating())->values(),
+            'price_asc' => $filtered->sortBy(fn ($p) => $p->activeServices->min('price') ?? PHP_FLOAT_MAX)->values(),
+            default => $filtered->values(),
+        };
     }
 }

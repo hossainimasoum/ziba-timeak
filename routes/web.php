@@ -24,18 +24,18 @@ Route::get('/providers/{type}/{id}/slots', [MarketplaceController::class, 'avail
 Route::get('/photos/{photo}', [MarketplaceController::class, 'servePhoto'])->name('photos.show');
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
 
-// Authentication & Password Reset
+// Authentication & Password Reset (with brute-force throttling)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
-    Route::post('/login/demo/{role}', [AuthController::class, 'demoLogin'])->name('login.demo');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
+    Route::post('/login/demo/{role}', [AuthController::class, 'demoLogin'])->middleware('throttle:15,1')->name('login.demo');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.store');
 
     Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
     Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1')->name('password.update');
 });
 
 Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
@@ -44,7 +44,7 @@ Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-// Shared Authenticated Endpoints (Profile, Notifications, Receipts, Reports, Booking Chat & Voice Calls)
+// Shared Authenticated Endpoints
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -56,14 +56,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
 
     Route::get('/bookings/{booking}/receipt', [CustomerBookingController::class, 'downloadReceipt'])->name('bookings.receipt');
-    Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+    Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
 
     Route::get('/bookings/{booking}/chat', [BookingChatController::class, 'show'])->name('bookings.chat.show');
     Route::get('/bookings/{booking}/messages', [BookingChatController::class, 'messages'])->name('bookings.chat.messages');
-    Route::post('/bookings/{booking}/messages', [BookingChatController::class, 'store'])->name('bookings.chat.store');
+    Route::post('/bookings/{booking}/messages', [BookingChatController::class, 'store'])->middleware('throttle:60,1')->name('bookings.chat.store');
     Route::get('/bookings/{booking}/messages/{message}/attachment', [BookingChatController::class, 'attachment'])->name('bookings.chat.attachment');
 
-    Route::post('/bookings/{booking}/call/signal', [WebRtcCallController::class, 'sendSignal'])->name('bookings.call.signal');
+    Route::post('/bookings/{booking}/call/signal', [WebRtcCallController::class, 'sendSignal'])->middleware('throttle:120,1')->name('bookings.call.signal');
     Route::get('/bookings/{booking}/call/signals', [WebRtcCallController::class, 'pollSignals'])->name('bookings.call.signals');
 });
 
@@ -85,6 +85,8 @@ Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')
     Route::delete('/services/{service}', [SalonOwnerController::class, 'deleteService'])->name('services.delete');
     Route::post('/photos', [SalonOwnerController::class, 'storePhoto'])->name('photos.store');
     Route::delete('/photos/{photo}', [SalonOwnerController::class, 'deletePhoto'])->name('photos.delete');
+    Route::post('/time-blocks', [SalonOwnerController::class, 'storeTimeBlock'])->name('time_blocks.store');
+    Route::delete('/time-blocks/{block}', [SalonOwnerController::class, 'deleteTimeBlock'])->name('time_blocks.delete');
     Route::patch('/bookings/{booking}/status', [SalonOwnerController::class, 'updateBookingStatus'])->name('bookings.status');
 });
 
@@ -97,6 +99,8 @@ Route::middleware(['auth', 'role:mobile_stylist'])->prefix('stylist')->name('sty
     Route::delete('/services/{service}', [MobileStylistController::class, 'deleteService'])->name('services.delete');
     Route::post('/photos', [MobileStylistController::class, 'storePhoto'])->name('photos.store');
     Route::delete('/photos/{photo}', [MobileStylistController::class, 'deletePhoto'])->name('photos.delete');
+    Route::post('/time-blocks', [MobileStylistController::class, 'storeTimeBlock'])->name('time_blocks.store');
+    Route::delete('/time-blocks/{block}', [MobileStylistController::class, 'deleteTimeBlock'])->name('time_blocks.delete');
     Route::patch('/bookings/{booking}/status', [MobileStylistController::class, 'updateBookingStatus'])->name('bookings.status');
 });
 
@@ -107,4 +111,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/stylists/{stylist}/status', [AdminController::class, 'updateStylistStatus'])->name('stylists.status');
     Route::patch('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
     Route::patch('/reports/{report}', [AdminController::class, 'updateReport'])->name('reports.update');
+    Route::patch('/reviews/{review}/toggle', [AdminController::class, 'toggleReviewVisibility'])->name('reviews.toggle');
 });

@@ -20,6 +20,10 @@ class SlotAvailabilityService
      */
     public static function getSlotsForDate(Salon|MobileStylist $provider, string $date, int $durationMinutes = 45): array
     {
+        if ($provider instanceof MobileStylist && ! $provider->is_available) {
+            return [];
+        }
+
         $day = Carbon::parse($date)->startOfDay();
         [$startTime, $endTime] = self::parseHours($provider instanceof Salon ? $provider->opening_hours : null);
 
@@ -35,13 +39,20 @@ class SlotAvailabilityService
             ->whereDate('appointment_at', $day->toDateString())
             ->get();
 
+        $timeBlocks = $provider->timeBlocks()
+            ->where('starts_at', '<', $day->copy()->endOfDay())
+            ->where('ends_at', '>', $day)
+            ->get();
+
         $slots = [];
         $cursor = $windowStart->copy();
         $now = now();
 
         while ($cursor->copy()->addMinutes($durationMinutes)->lte($windowEnd)) {
             $slotEnd = $cursor->copy()->addMinutes($durationMinutes);
-            $isAvailable = $cursor->gt($now) && ! self::overlapsExisting($cursor, $slotEnd, $existingBookings);
+            $isAvailable = $cursor->gt($now)
+                && ! self::overlapsExisting($cursor, $slotEnd, $existingBookings)
+                && ! self::overlapsTimeBlocks($cursor, $slotEnd, $timeBlocks);
 
             $slots[] = [
                 'time' => $cursor->format('H:i'),
@@ -65,7 +76,16 @@ class SlotAvailabilityService
             ->whereDate('appointment_at', $startAt->toDateString())
             ->get();
 
-        return self::overlapsExisting($startAt, $endAt, $existingBookings);
+        if (self::overlapsExisting($startAt, $endAt, $existingBookings)) {
+            return true;
+        }
+
+        $timeBlocks = $provider->timeBlocks()
+            ->where('starts_at', '<', $endAt)
+            ->where('ends_at', '>', $startAt)
+            ->get();
+
+        return self::overlapsTimeBlocks($startAt, $endAt, $timeBlocks);
     }
 
     private static function overlapsExisting(Carbon $start, Carbon $end, $bookings): bool
@@ -76,6 +96,17 @@ class SlotAvailabilityService
             $bEnd = $bStart->copy()->addMinutes($bDuration);
 
             if ($start->lt($bEnd) && $end->gt($bStart)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function overlapsTimeBlocks(Carbon $start, Carbon $end, $timeBlocks): bool
+    {
+        foreach ($timeBlocks as $block) {
+            if ($start->lt($block->ends_at) && $end->gt($block->starts_at)) {
                 return true;
             }
         }

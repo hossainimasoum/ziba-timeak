@@ -358,4 +358,73 @@ class SalonPlatformTest extends TestCase
         $this->actingAs($owner)->postJson('/notifications/read-all')->assertOk();
         $this->assertSame(0, $this->actingAs($owner)->getJson('/notifications/poll')->json('unread_count'));
     }
+
+    public function test_qa_hardening_filters_blackout_blocks_review_moderation_and_demo_guard(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $admin = User::where('role', User::ROLE_ADMIN)->firstOrFail();
+        $salon = $owner->salon;
+        $service = $salon->activeServices()->firstOrFail();
+        $stylist = MobileStylist::where('status', 'approved')->firstOrFail();
+
+        // 1. Marketplace rating & max_price filters
+        $this->get('/?min_rating=4&max_price=1000000&sort=rating_desc')
+            ->assertOk()
+            ->assertSee('Royal Blade Barbershop')
+            ->assertDontSee('Negin Beauty Lounge');
+
+        // 2. Demo login disabled when app.demo_login_enabled is false
+        config(['app.demo_login_enabled' => false]);
+        $this->post('/login/demo/admin')->assertForbidden();
+
+        // 3. Unavailable mobile stylist rejects new bookings
+        $stylist->update(['is_available' => false]);
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'mobile_stylist',
+            'provider_id' => $stylist->id,
+            'service_id' => $stylist->activeServices()->firstOrFail()->id,
+            'appointment_at' => now()->addDays(4)->setTime(12, 0)->format('Y-m-d\TH:i'),
+            'customer_address' => 'Tehran, Vanak Sq',
+        ])->assertSessionHasErrors('appointment_at');
+
+        // 4. Provider blackout time block prevents booking
+        $blockDate = now()->addDays(6)->format('Y-m-d');
+        $this->actingAs($owner)->post('/salon/time-blocks', [
+            'starts_at' => "{$blockDate}T13:00",
+            'ends_at' => "{$blockDate}T15:00",
+            'reason' => 'Staff training',
+        ])->assertRedirect();
+
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => "{$blockDate}T13:30",
+        ])->assertSessionHasErrors('appointment_at');
+
+        // 5. Confirmed (not yet completed) booking cannot be reviewed
+        $confirmedOnly = Booking::create([
+            'booking_code' => 'BK-CONF-ONLY',
+            'customer_id' => $customer->id,
+            'bookable_type' => Salon::class,
+            'bookable_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => now()->addDays(7),
+            'total_price' => $service->price,
+            'deposit_amount' => $service->deposit_amount,
+            'status' => Booking::STATUS_CONFIRMED,
+        ]);
+        $this->assertFalse($confirmedOnly->canBeReviewed());
+
+        // 6. Admin toggles review visibility and views financial KPIs
+        $review = \App\Models\Review::firstOrFail();
+        $this->actingAs($admin)->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('Verified Deposits Total');
+
+        $this->actingAs($admin)->patch("/admin/reviews/{$review->id}/toggle")->assertRedirect();
+        $this->assertFalse($review->fresh()->is_visible);
+    }
 }

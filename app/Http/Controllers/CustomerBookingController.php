@@ -12,6 +12,7 @@ use App\Services\SlotAvailabilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -50,6 +51,12 @@ class CustomerBookingController extends Controller
             ->where('status', 'approved')
             ->firstOrFail();
 
+        if ($provider instanceof MobileStylist && ! $provider->is_available) {
+            return back()->withInput()->withErrors([
+                'appointment_at' => __('app.unavailable_now'),
+            ]);
+        }
+
         if ($providerClass === MobileStylist::class && blank($validated['customer_address'] ?? null)) {
             return back()->withInput()->withErrors([
                 'customer_address' => __('app.your_address_mobile'),
@@ -63,40 +70,52 @@ class CustomerBookingController extends Controller
             ->firstOrFail();
 
         $appointmentAt = Carbon::parse($validated['appointment_at']);
-        if (SlotAvailabilityService::hasConflict($provider, $appointmentAt, (int) $service->duration_minutes)) {
-            return back()->withInput()->withErrors([
-                'appointment_at' => __('app.slot_already_booked'),
-            ]);
-        }
-
-        $travelFee = $providerClass === MobileStylist::class ? (float) $provider->travel_fee : 0.0;
-        $totalPrice = (float) $service->price + $travelFee;
 
         $receiptPath = null;
         if ($request->hasFile('deposit_receipt')) {
             $receiptPath = $request->file('deposit_receipt')->store('receipts', 'local');
         }
 
+        $travelFee = $providerClass === MobileStylist::class ? (float) $provider->travel_fee : 0.0;
+        $totalPrice = (float) $service->price + $travelFee;
         $hasDeposit = filled($validated['deposit_reference'] ?? null) || $receiptPath !== null;
         $code = 'BK-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5));
 
-        $booking = Booking::create([
-            'booking_code' => $code,
-            'customer_id' => $request->user()->id,
-            'bookable_type' => $providerClass,
-            'bookable_id' => $provider->id,
-            'service_id' => $service->id,
-            'appointment_at' => $appointmentAt,
-            'customer_address' => $validated['customer_address'] ?? null,
-            'customer_notes' => $validated['customer_notes'] ?? null,
-            'total_price' => $totalPrice,
-            'deposit_amount' => $service->deposit_amount,
-            'deposit_reference' => $validated['deposit_reference'] ?? null,
-            'deposit_receipt_note' => $validated['deposit_receipt_note'] ?? null,
-            'deposit_receipt_path' => $receiptPath,
-            'deposit_submitted_at' => $hasDeposit ? now() : null,
-            'status' => $hasDeposit ? Booking::STATUS_AWAITING_CONFIRMATION : Booking::STATUS_PENDING_DEPOSIT,
-        ]);
+        $booking = DB::transaction(function () use ($providerClass, $provider, $service, $appointmentAt, $validated, $request, $totalPrice, $receiptPath, $hasDeposit, $code) {
+            $lockedProvider = $providerClass::where('id', $provider->id)->lockForUpdate()->firstOrFail();
+
+            if (SlotAvailabilityService::hasConflict($lockedProvider, $appointmentAt, (int) $service->duration_minutes)) {
+                return null;
+            }
+
+            return Booking::create([
+                'booking_code' => $code,
+                'customer_id' => $request->user()->id,
+                'bookable_type' => $providerClass,
+                'bookable_id' => $lockedProvider->id,
+                'service_id' => $service->id,
+                'appointment_at' => $appointmentAt,
+                'customer_address' => $validated['customer_address'] ?? null,
+                'customer_notes' => $validated['customer_notes'] ?? null,
+                'total_price' => $totalPrice,
+                'deposit_amount' => $service->deposit_amount,
+                'deposit_reference' => $validated['deposit_reference'] ?? null,
+                'deposit_receipt_note' => $validated['deposit_receipt_note'] ?? null,
+                'deposit_receipt_path' => $receiptPath,
+                'deposit_submitted_at' => $hasDeposit ? now() : null,
+                'status' => $hasDeposit ? Booking::STATUS_AWAITING_CONFIRMATION : Booking::STATUS_PENDING_DEPOSIT,
+            ]);
+        });
+
+        if (! $booking) {
+            if ($receiptPath) {
+                Storage::disk('local')->delete($receiptPath);
+            }
+
+            return back()->withInput()->withErrors([
+                'appointment_at' => __('app.slot_already_booked'),
+            ]);
+        }
 
         if ($providerUser = $booking->providerUser()) {
             PlatformNotifier::sendBookingUpdate($booking, $providerUser, 'created');

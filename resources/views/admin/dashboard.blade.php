@@ -15,6 +15,22 @@
         <div class="rounded-[3px] border v-border v-surface-alt p-5"><div class="text-xs v-muted">{{ __('app.open_reports_count') }}</div><div class="mt-2 text-3xl font-light v-text">{{ $stats['open_reports'] }}</div></div>
     </div>
 
+    <!-- System & Financial Reports Summary -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="v-card p-5">
+            <div class="text-xs v-muted">{{ __('app.total_bookings') }}</div>
+            <div class="mt-2 text-2xl font-light v-text">{{ $stats['total_bookings'] }}</div>
+        </div>
+        <div class="v-card p-5">
+            <div class="text-xs v-muted">{{ __('app.verified_deposits_total') }}</div>
+            <div class="mt-2 text-2xl font-light v-text">{{ number_format($stats['verified_deposits']) }}</div>
+        </div>
+        <div class="v-card p-5">
+            <div class="text-xs v-muted">{{ __('app.gross_booking_volume') }}</div>
+            <div class="mt-2 text-2xl font-light v-text">{{ number_format($stats['gross_revenue']) }}</div>
+        </div>
+    </div>
+
     <div class="v-card p-6 sm:p-8 space-y-6">
         <h2 class="text-2xl font-light v-text">{{ __('app.admin_approvals') }}</h2>
 
@@ -94,6 +110,34 @@
                         </button>
                     </form>
                 </div>
+            </div>
+        @empty
+            <p class="text-sm v-muted">—</p>
+        @endforelse
+    </div>
+
+    <div class="v-card p-6 sm:p-8 space-y-4">
+        <h2 class="text-2xl font-light v-text">{{ __('app.admin_reviews_moderation') }}</h2>
+        @forelse($reviews as $review)
+            <div class="rounded-[3px] border v-border v-surface-alt p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2.5 text-xs">
+                        <span class="font-medium v-text">{{ $review->customer->name }}</span>
+                        <span>•</span>
+                        <span class="v-muted">{{ method_exists($review->reviewable, 'displayName') ? $review->reviewable->displayName() : 'Provider' }}</span>
+                        <x-star-rating :rating="$review->rating" />
+                    </div>
+                    @if($review->comment)
+                        <p class="mt-1.5 text-xs v-text-secondary {{ $review->is_visible ? '' : 'line-through opacity-60' }}">{{ $review->comment }}</p>
+                    @endif
+                </div>
+                <form method="POST" action="{{ route('admin.reviews.toggle', $review) }}">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" class="{{ $review->is_visible ? 'v-btn-outline' : 'v-btn-primary' }} px-3.5 py-1.5 text-xs">
+                        {{ $review->is_visible ? __('app.hide_review_btn') : __('app.show_review_btn') }}
+                    </button>
+                </form>
             </div>
         @empty
             <p class="text-sm v-muted">—</p>

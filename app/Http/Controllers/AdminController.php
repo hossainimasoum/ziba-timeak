@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Booking;
 use App\Models\MobileStylist;
 use App\Models\Report;
+use App\Models\Review;
 use App\Models\Salon;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -32,14 +34,24 @@ class AdminController extends Controller
             ->latest()
             ->get();
 
+        $reviews = Review::with(['customer', 'reviewable'])->latest()->get();
+
+        $verifiedBookingsQuery = Booking::whereIn('status', [
+            Booking::STATUS_CONFIRMED,
+            Booking::STATUS_COMPLETED,
+        ]);
+
         $stats = [
             'users' => $users->count(),
             'pending_salons' => $salons->where('status', 'pending')->count(),
             'pending_stylists' => $stylists->where('status', 'pending')->count(),
             'open_reports' => $reports->whereIn('status', [Report::STATUS_OPEN, Report::STATUS_INVESTIGATING])->count(),
+            'total_bookings' => Booking::count(),
+            'verified_deposits' => (float) (clone $verifiedBookingsQuery)->sum('deposit_amount'),
+            'gross_revenue' => (float) (clone $verifiedBookingsQuery)->sum('total_price'),
         ];
 
-        return view('admin.dashboard', compact('salons', 'stylists', 'users', 'reports', 'stats'));
+        return view('admin.dashboard', compact('salons', 'stylists', 'users', 'reports', 'reviews', 'stats'));
     }
 
     public function updateSalonStatus(Request $request, Salon $salon): RedirectResponse
@@ -88,6 +100,13 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', __('app.report_updated_success'));
+    }
+
+    public function toggleReviewVisibility(Review $review): RedirectResponse
+    {
+        $review->update(['is_visible' => ! $review->is_visible]);
+
+        return back()->with('success', __('app.review_visibility_updated'));
     }
 
     private function updateProviderApproval(Salon|MobileStylist $provider, Request $request): RedirectResponse

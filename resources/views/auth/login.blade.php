@@ -35,6 +35,7 @@
         </p>
     </div>
 
+    @if(config('app.demo_login_enabled'))
     <div class="rounded-[3px] border v-border v-surface-alt p-7 sm:p-9">
         <h2 class="text-xl font-light v-text">{{ __('app.quick_demo_login') }}</h2>
         <p class="mt-2 text-xs v-muted">Password: <code class="v-surface v-text px-2 py-0.5 rounded-[3px] border v-border">password</code></p>
@@ -62,5 +63,6 @@
             @endforeach
         </div>
     </div>
+    @endif
 </div>
 @endsection

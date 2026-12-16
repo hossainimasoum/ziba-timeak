@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $isFiltered = $q !== '' || $city !== '' || $category !== '' || $type !== 'all';
+    $isFiltered = $q !== '' || $city !== '' || $category !== '' || $type !== 'all' || $minRating > 0 || $maxPrice !== null || $sort !== 'latest';
     $showcaseItems = collect();
     foreach ($salons->take(2) as $item) {
         $showcaseItems->push(['provider' => $item, 'type' => 'salon']);
@@ -56,7 +56,23 @@
                     @endforeach
                 </select>
 
-                <button type="submit" class="v-btn-primary px-6 py-2.5 text-sm font-normal">
+                <select name="min_rating" class="vand-input px-3.5 py-2.5 text-sm">
+                    <option value="0" @selected((float) $minRating === 0.0)>{{ __('app.any_rating') }}</option>
+                    <option value="4" @selected((float) $minRating === 4.0)>4.0+ ★</option>
+                    <option value="3" @selected((float) $minRating === 3.0)>3.0+ ★</option>
+                </select>
+
+                <input type="number" name="max_price" value="{{ $maxPrice }}" min="0" step="1000"
+                       placeholder="{{ __('app.max_price_placeholder') }}"
+                       class="vand-input px-3.5 py-2.5 text-sm">
+
+                <select name="sort" class="vand-input px-3.5 py-2.5 text-sm">
+                    <option value="latest" @selected($sort === 'latest')>{{ __('app.sort_latest') }}</option>
+                    <option value="rating_desc" @selected($sort === 'rating_desc')>{{ __('app.sort_rating_desc') }}</option>
+                    <option value="price_asc" @selected($sort === 'price_asc')>{{ __('app.sort_price_asc') }}</option>
+                </select>
+
+                <button type="submit" class="sm:col-span-2 v-btn-primary px-6 py-2.5 text-sm font-normal">
                     {{ __('app.search_button') }}
                 </button>
             </form>
