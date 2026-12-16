@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Mail\BookingStatusMail;
+use App\Mail\FailedLoginAlertMail;
+use App\Mail\PasswordResetMail;
 use App\Mail\WelcomeVerifyMail;
 use App\Models\Booking;
 use App\Models\User;
@@ -14,6 +16,22 @@ use Throwable;
 
 class PlatformNotifier
 {
+    public static function publicBaseUrl(): string
+    {
+        $configuredBase = rtrim((string) config('app.url', 'http://127.0.0.1:8000'), '/');
+        $isConfiguredLocal = (bool) preg_match('/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i', $configuredBase);
+
+        if (! $isConfiguredLocal) {
+            return $configuredBase;
+        }
+
+        if (! app()->runningInConsole() && request() && request()->getHost()) {
+            return rtrim(request()->getSchemeAndHttpHost(), '/');
+        }
+
+        return $configuredBase;
+    }
+
     public static function generateVerificationCode(User $user): string
     {
         $hmac = hash_hmac('sha256', "otp|{$user->id}|{$user->getEmailForVerification()}", (string) config('app.key'));
@@ -36,19 +54,17 @@ class PlatformNotifier
         $expires = now()->addHours(48)->getTimestamp();
         $hash = sha1($user->getEmailForVerification());
         $token = self::generateVerificationToken($user, $expires);
-
-        $configuredBase = rtrim((string) config('app.url', 'http://127.0.0.1:8000'), '/');
-        $isConfiguredLocal = (bool) preg_match('/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i', $configuredBase);
-
-        if (! $isConfiguredLocal) {
-            $base = $configuredBase;
-        } elseif (! app()->runningInConsole() && request() && request()->getHost()) {
-            $base = rtrim(request()->getSchemeAndHttpHost(), '/');
-        } else {
-            $base = $configuredBase;
-        }
+        $base = self::publicBaseUrl();
 
         return "{$base}/email/verify/{$user->id}/{$hash}?expires={$expires}&token={$token}";
+    }
+
+    public static function buildPasswordResetUrl(User $user, string $token): string
+    {
+        $base = self::publicBaseUrl();
+        $email = urlencode($user->getEmailForPasswordReset());
+
+        return "{$base}/reset-password/{$token}?email={$email}";
     }
 
     public static function sendWelcomeAndVerification(User $user): bool
@@ -77,6 +93,45 @@ class PlatformNotifier
         );
 
         return $sent;
+    }
+
+    public static function sendFailedLoginAlert(User $user, string $ipAddress, string $userAgent): bool
+    {
+        $locale = in_array($user->preferred_locale, ['en', 'fa'], true) ? $user->preferred_locale : app()->getLocale();
+        $locale = in_array($locale, ['en', 'fa'], true) ? $locale : 'en';
+
+        $attemptedAt = now()->format('Y-m-d H:i:s') . ' UTC';
+        $forgotUrl = self::publicBaseUrl() . '/forgot-password';
+
+        $sent = self::dispatchMail(
+            $user->email,
+            new FailedLoginAlertMail($user, $ipAddress ?: 'Unknown', $userAgent ?: 'Unknown Browser', $attemptedAt, $forgotUrl, $locale)
+        );
+
+        self::notifyUser(
+            $user,
+            'security_failed_login',
+            'Failed sign-in attempt detected',
+            'تلاش ناموفق برای ورود به حساب شما ثبت شد',
+            "IP: {$ipAddress} at {$attemptedAt}",
+            "آی‌پی: {$ipAddress} در زمان {$attemptedAt}",
+            route('profile.edit')
+        );
+
+        return $sent;
+    }
+
+    public static function sendPasswordReset(User $user, string $token): bool
+    {
+        $locale = in_array(app()->getLocale(), ['en', 'fa'], true)
+            ? app()->getLocale()
+            : ($user->preferred_locale ?: 'en');
+        $resetUrl = self::buildPasswordResetUrl($user, $token);
+
+        return self::dispatchMail(
+            $user->email,
+            new PasswordResetMail($user, $resetUrl, $locale)
+        );
     }
 
     public static function sendBookingUpdate(Booking $booking, User $recipient, string $eventKey): void

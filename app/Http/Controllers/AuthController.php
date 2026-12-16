@@ -28,6 +28,15 @@ class AuthController extends Controller
         ]);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            $existingUser = User::where('email', $credentials['email'])->first();
+            if ($existingUser) {
+                PlatformNotifier::sendFailedLoginAlert(
+                    $existingUser,
+                    (string) $request->ip(),
+                    Str::limit((string) $request->userAgent(), 140)
+                );
+            }
+
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => __('app.invalid_credentials')]);
@@ -164,8 +173,8 @@ class AuthController extends Controller
         $status = Password::sendResetLink($request->only('email'));
 
         return $status === Password::RESET_LINK_SENT
-            ? back()->with('success', __($status))
-            : back()->withErrors(['email' => __($status)]);
+            ? back()->with('success', __('app.password_reset_link_sent'))
+            : back()->withInput($request->only('email'))->withErrors(['email' => __('app.password_reset_link_failed')]);
     }
 
     public function showResetPassword(Request $request, string $token): View
@@ -193,12 +202,22 @@ class AuthController extends Controller
                 ])->save();
 
                 event(new PasswordReset($user));
+
+                PlatformNotifier::notifyUser(
+                    $user,
+                    'password_changed',
+                    'Your password was changed',
+                    'رمز عبور حساب شما تغییر کرد',
+                    null,
+                    null,
+                    route('profile.edit')
+                );
             }
         );
 
         return $status === Password::PASSWORD_RESET
-            ? redirect()->route('login')->with('success', __($status))
-            : back()->withInput($request->only('email'))->withErrors(['email' => __($status)]);
+            ? redirect()->route('login')->with('success', __('app.password_reset_success'))
+            : back()->withInput($request->only('email'))->withErrors(['email' => __('app.password_reset_failed')]);
     }
 
     public function logout(Request $request): RedirectResponse

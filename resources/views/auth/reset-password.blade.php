@@ -16,7 +16,7 @@
             </div>
             <div>
                 <label class="block text-xs v-muted mb-1.5">{{ __('app.password') }}</label>
-                <input type="password" name="password" required class="w-full vand-input px-3.5 py-2.5 text-sm">
+                <input type="password" name="password" required autofocus class="w-full vand-input px-3.5 py-2.5 text-sm">
             </div>
             <div>
                 <label class="block text-xs v-muted mb-1.5">{{ __('app.confirm_password') }}</label>
@@ -26,6 +26,10 @@
                 {{ __('app.reset_password_btn') }}
             </button>
         </form>
+
+        <p class="mt-6 text-center text-xs v-muted">
+            <a href="{{ route('login') }}" class="v-text hover:underline">{{ __('app.back_to_login') }}</a>
+        </p>
     </div>
 </div>
 @endsection

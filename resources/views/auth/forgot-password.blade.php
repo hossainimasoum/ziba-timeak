@@ -18,6 +18,10 @@
                 {{ __('app.send_reset_link') }}
             </button>
         </form>
+
+        <p class="mt-6 text-center text-xs v-muted">
+            <a href="{{ route('login') }}" class="v-text hover:underline">{{ __('app.back_to_login') }}</a>
+        </p>
     </div>
 </div>
 @endsection

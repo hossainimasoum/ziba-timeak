@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Mail\FailedLoginAlertMail;
+use App\Mail\PasswordResetMail;
 use App\Mail\WelcomeVerifyMail;
 use App\Models\Booking;
 use App\Models\MobileStylist;
@@ -432,5 +434,56 @@ class SalonPlatformTest extends TestCase
 
         $this->actingAs($admin)->patch("/admin/reviews/{$review->id}/toggle")->assertRedirect();
         $this->assertFalse($review->fresh()->is_visible);
+    }
+
+    public function test_failed_login_sends_security_alert_and_password_reset_uses_public_url(): void
+    {
+        Mail::fake();
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('email', 'customer@zibatime.test')->firstOrFail();
+
+        // 1. Failed login triggers security alert email + in-app notification
+        $this->post('/login', [
+            'email' => 'customer@zibatime.test',
+            'password' => 'wrong-password-123',
+        ])->assertSessionHasErrors('email');
+
+        Mail::assertSent(FailedLoginAlertMail::class, fn ($mail) => $mail->hasTo('customer@zibatime.test'));
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $customer->id,
+            'type' => 'security_failed_login',
+        ]);
+
+        // 2. Forgot password submitted from localhost still generates public APP_URL reset link
+        config(['app.url' => 'https://selecting-amazing-spoken-carl.trycloudflare.com']);
+
+        $this->post('http://127.0.0.1:8000/forgot-password', [
+            'email' => 'customer@zibatime.test',
+        ])->assertSessionHas('success');
+
+        $capturedResetUrl = null;
+        Mail::assertSent(PasswordResetMail::class, function (PasswordResetMail $mail) use (&$capturedResetUrl) {
+            $capturedResetUrl = $mail->resetUrl;
+            return $mail->hasTo('customer@zibatime.test')
+                && str_starts_with($mail->resetUrl, 'https://selecting-amazing-spoken-carl.trycloudflare.com/reset-password/');
+        });
+
+        // 3. Extract token and complete password reset + login with new password
+        $path = parse_url((string) $capturedResetUrl, PHP_URL_PATH);
+        $token = basename((string) $path);
+
+        $this->get("/reset-password/{$token}?email=customer@zibatime.test")->assertOk();
+
+        $this->post('/reset-password', [
+            'token' => $token,
+            'email' => 'customer@zibatime.test',
+            'password' => 'brandNewPass99',
+            'password_confirmation' => 'brandNewPass99',
+        ])->assertRedirect(route('login'));
+
+        $this->post('/login', [
+            'email' => 'customer@zibatime.test',
+            'password' => 'brandNewPass99',
+        ])->assertRedirect(route('customer.bookings.index'));
     }
 }

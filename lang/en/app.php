@@ -330,4 +330,9 @@ return [
     'continue_to_dashboard_btn' => 'Continue to Dashboard',
     'verify_code_btn' => 'Approve Code',
     'invalid_verification_code' => 'Invalid 6-digit verification code.',
+    'password_reset_link_sent' => 'We have emailed your password reset link! Please check your inbox.',
+    'password_reset_link_failed' => 'We could not find an account with that email address, or please wait a moment before retrying.',
+    'password_reset_success' => 'Your password has been reset successfully. You can now sign in with your new password.',
+    'password_reset_failed' => 'This password reset link is invalid or has expired. Please request a new reset link.',
+    'back_to_login' => 'Back to Sign In',
 ];

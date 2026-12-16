@@ -94,4 +94,9 @@ class User extends Authenticatable implements MustVerifyEmail
             default => 'customer.bookings.index',
         };
     }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        \App\Services\PlatformNotifier::sendPasswordReset($this, (string) $token);
+    }
 }
