@@ -146,8 +146,14 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
 .hs.drag{scroll-snap-type:none;cursor:grabbing;scroll-behavior:auto}
 .hs.drag *{pointer-events:none}
 
-/* ===== هیرو (Exact from index.html) ===== */
+/* ===== هیرو (Exact from index.html + Smooth Animated Gradient) ===== */
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:radial-gradient(110% 80% at 82% 8%,#5a3346 0%,transparent 58%),radial-gradient(90% 70% at 8% 92%,#46342a 0%,transparent 60%),var(--bg)}
+.hero::before{content:'';position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(45% 42% at 22% 28%,rgba(142,68,104,.46) 0%,transparent 68%),radial-gradient(48% 45% at 78% 22%,rgba(205,176,137,.28) 0%,transparent 65%),radial-gradient(50% 45% at 55% 82%,rgba(122,74,90,.38) 0%,transparent 68%),radial-gradient(40% 40% at 15% 80%,rgba(169,140,99,.24) 0%,transparent 65%);filter:blur(36px);animation:heroGradDrift 14s ease-in-out infinite alternate;will-change:transform}
+@keyframes heroGradDrift{
+  0%{transform:translate3d(-4%,-3%,0) scale(1) rotate(0deg)}
+  50%{transform:translate3d(5%,4%,0) scale(1.12) rotate(6deg)}
+  100%{transform:translate3d(-3%,5%,0) scale(1.06) rotate(-5deg)}
+}
 #heroCv{position:absolute;inset:0;width:100%;height:100%}
 .hgrain{position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .hvig{position:absolute;inset:0;background:linear-gradient(to top,rgba(27,17,21,.92),rgba(27,17,21,.1) 50%,rgba(27,17,21,.55));pointer-events:none}
@@ -237,7 +243,12 @@ footer.ft{border-top:1px solid var(--line);padding:clamp(48px,7vw,90px) 0 36px}
 /* ===== ورود و ثبت‌نام ===== */
 .auth{min-height:100svh;display:grid}
 @media (min-width:900px){.auth{grid-template-columns:1fr 1fr}}
-.auth-vis{display:none;position:relative;background:radial-gradient(circle at 25% 18%,rgba(255,232,205,.26),transparent 42%),linear-gradient(150deg,#4b2d3d,#7b5a45 90%);overflow:hidden}
+.auth-vis{display:none;position:relative;background:radial-gradient(circle at 25% 18%,rgba(255,232,205,.26),transparent 42%),linear-gradient(150deg,#4b2d3d,#7b5a45 90%);background-size:180% 180%;animation:authGradFlow 12s ease-in-out infinite alternate;overflow:hidden}
+@keyframes authGradFlow{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 35%}
+  100%{background-position:30% 100%}
+}
 @media (min-width:900px){.auth-vis{display:flex;align-items:flex-end;padding:56px}}
 .auth-vis .q{font-size:clamp(28px,3vw,44px);font-weight:200;line-height:1.5;position:relative;z-index:1}
 .auth-vis .deco{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);color:rgba(255,236,210,.14)}

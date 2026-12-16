@@ -272,8 +272,9 @@
         if (!document.body.contains(cv)) return;
         ctx.clearRect(0, 0, W, H);
         var t = ts / 1000;
-        glow(W * (0.7 + 0.12 * Math.sin(t * 0.25)), H * (0.3 + 0.1 * Math.cos(t * 0.2)), Math.max(W, H) * 0.55, 'rgba(205,176,137,.13)');
-        glow(W * (0.2 + 0.1 * Math.cos(t * 0.22)), H * (0.75 + 0.08 * Math.sin(t * 0.3)), Math.max(W, H) * 0.5, 'rgba(150,80,120,.16)');
+        glow(W * (0.68 + 0.18 * Math.sin(t * 0.45)), H * (0.30 + 0.16 * Math.cos(t * 0.38)), Math.max(W, H) * 0.62, 'rgba(205,176,137,.22)');
+        glow(W * (0.24 + 0.16 * Math.cos(t * 0.40)), H * (0.72 + 0.14 * Math.sin(t * 0.48)), Math.max(W, H) * 0.58, 'rgba(150,80,120,.26)');
+        glow(W * (0.50 + 0.14 * Math.sin(t * 0.32 + 1.4)), H * (0.48 + 0.14 * Math.cos(t * 0.35)), Math.max(W, H) * 0.48, 'rgba(122,74,102,.18)');
         pts.forEach(function (p) {
             p.x += p.vx * 16; p.y += p.vy * 16;
             if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
