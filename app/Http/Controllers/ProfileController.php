@@ -59,4 +59,28 @@ class ProfileController extends Controller
 
         return back()->with('success', __('app.verification_sent'));
     }
+
+    public function verifyCode(Request $request): View|RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'digits:6'],
+        ]);
+
+        $user = $request->user();
+        $expected = PlatformNotifier::generateVerificationCode($user);
+
+        if (! hash_equals($expected, $validated['code'])) {
+            return back()->withErrors(['code' => __('app.invalid_verification_code')]);
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+        }
+
+        return view('auth.email-verified', [
+            'approved' => true,
+            'email' => $user->email,
+            'dashboardUrl' => route($user->dashboardRouteName()),
+        ]);
+    }
 }

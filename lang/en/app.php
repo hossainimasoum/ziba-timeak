@@ -323,4 +323,11 @@ return [
     'hide_review_btn' => 'Hide Review',
     'show_review_btn' => 'Restore Review',
     'review_visibility_updated' => 'Review visibility updated.',
+    'email_approved_page_title' => 'Email Approved & Verified',
+    'email_approved_page_desc' => 'Your email address has been verified successfully. Your ZibaTime account is now fully approved.',
+    'email_not_approved_page_title' => 'Email Verification Link Invalid or Expired',
+    'email_not_approved_page_desc' => 'This verification link could not be confirmed or has expired. Sign in to request a new verification email or enter your 6-digit code.',
+    'continue_to_dashboard_btn' => 'Continue to Dashboard',
+    'verify_code_btn' => 'Approve Code',
+    'invalid_verification_code' => 'Invalid 6-digit verification code.',
 ];

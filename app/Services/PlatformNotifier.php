@@ -10,21 +10,47 @@ use App\Models\UserNotification;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 use Throwable;
 
 class PlatformNotifier
 {
+    public static function generateVerificationCode(User $user): string
+    {
+        $hmac = hash_hmac('sha256', "otp|{$user->id}|{$user->getEmailForVerification()}", (string) config('app.key'));
+        $num = hexdec(substr($hmac, 0, 8)) % 900000 + 100000;
+
+        return (string) $num;
+    }
+
+    public static function generateVerificationToken(User $user, int $expires): string
+    {
+        return hash_hmac(
+            'sha256',
+            "verify|{$user->id}|{$user->getEmailForVerification()}|{$expires}",
+            (string) config('app.key')
+        );
+    }
+
+    public static function buildVerificationUrl(User $user): string
+    {
+        $expires = now()->addHours(48)->getTimestamp();
+        $hash = sha1($user->getEmailForVerification());
+        $token = self::generateVerificationToken($user, $expires);
+        $base = rtrim((string) config('app.url', 'http://127.0.0.1:8000'), '/');
+
+        return "{$base}/email/verify/{$user->id}/{$hash}?expires={$expires}&token={$token}";
+    }
+
     public static function sendWelcomeAndVerification(User $user): bool
     {
         $locale = in_array($user->preferred_locale, ['en', 'fa'], true) ? $user->preferred_locale : 'en';
-        $verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addHours(48),
-            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
-        );
+        $verificationUrl = self::buildVerificationUrl($user);
+        $verificationCode = self::generateVerificationCode($user);
 
-        $sent = self::dispatchMail($user->email, new WelcomeVerifyMail($user, $verificationUrl, $locale));
+        $sent = self::dispatchMail(
+            $user->email,
+            new WelcomeVerifyMail($user, $verificationUrl, $locale, $verificationCode)
+        );
 
         self::notifyUser(
             $user,
@@ -89,7 +115,6 @@ class PlatformNotifier
         $mailer = config('mail.default');
         $smtpUser = config('mail.mailers.smtp.username');
 
-        // If configured for real SMTP but credentials haven't been added yet, log cleanly instead of crashing.
         if ($mailer === 'smtp' && blank($smtpUser)) {
             Log::info('SMTP credentials not configured yet; logged outgoing email instead.', [
                 'to' => $to,

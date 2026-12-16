@@ -323,4 +323,11 @@ return [
     'hide_review_btn' => 'مخفی‌کردن نظر',
     'show_review_btn' => 'نمایش مجدد نظر',
     'review_visibility_updated' => 'وضعیت نمایش نظر به‌روزرسانی شد.',
+    'email_approved_page_title' => 'ایمیل شما تأیید شد',
+    'email_approved_page_desc' => 'آدرس ایمیل شما با موفقیت تأیید گردید و حساب کاربری شما در زیباتایم کاملاً فعال است.',
+    'email_not_approved_page_title' => 'لینک تأیید ایمیل نامعتبر یا منقضی است',
+    'email_not_approved_page_desc' => 'این لینک تأیید معتبر نیست یا منقضی شده است. وارد حساب خود شوید تا لینک جدید دریافت کنید یا کد ۶ رقمی را وارد نمایید.',
+    'continue_to_dashboard_btn' => 'ورود به پنل کاربری',
+    'verify_code_btn' => 'تأیید کد',
+    'invalid_verification_code' => 'کد تأیید ۶ رقمی نادرست است.',
 ];

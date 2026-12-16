@@ -39,7 +39,6 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
-    ->middleware('signed')
     ->name('verification.verify');
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -48,6 +47,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/email/verify-code', [ProfileController::class, 'verifyCode'])
+        ->middleware('throttle:10,1')
+        ->name('verification.code');
     Route::post('/email/verification-notification', [ProfileController::class, 'resendVerification'])
         ->middleware('throttle:6,1')
         ->name('verification.send');

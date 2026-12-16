@@ -17,6 +17,7 @@ class WelcomeVerifyMail extends Mailable
         public User $user,
         public string $verificationUrl,
         public string $mailLocale = 'en',
+        public string $verificationCode = '',
     ) {}
 
     public function envelope(): Envelope

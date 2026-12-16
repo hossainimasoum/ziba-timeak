@@ -109,11 +109,33 @@ class AuthController extends Controller
             ->with('success', __($mailSent ? 'app.registration_email_sent' : 'app.registration_smtp_missing'));
     }
 
-    public function verifyEmail(Request $request, int $id, string $hash): RedirectResponse
+    public function verifyEmail(Request $request, int $id, string $hash): View
     {
-        $user = User::findOrFail($id);
+        $user = User::find($id);
+        if (! $user || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+            return view('auth.email-verified', [
+                'approved' => false,
+                'email' => null,
+                'dashboardUrl' => route('home'),
+            ]);
+        }
 
-        abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
+        $expires = (int) $request->query('expires', 0);
+        $token = (string) $request->query('token', '');
+
+        $validHostIndependentToken = $expires >= now()->getTimestamp()
+            && $token !== ''
+            && hash_equals(PlatformNotifier::generateVerificationToken($user, $expires), $token);
+
+        $validLaravelSignature = $request->hasValidSignature();
+
+        if (! $validHostIndependentToken && ! $validLaravelSignature) {
+            return view('auth.email-verified', [
+                'approved' => false,
+                'email' => $user->email,
+                'dashboardUrl' => route('home'),
+            ]);
+        }
 
         if (! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
@@ -123,8 +145,11 @@ class AuthController extends Controller
             Auth::login($user);
         }
 
-        return redirect()->route($user->dashboardRouteName())
-            ->with('success', __('app.email_verified_success'));
+        return view('auth.email-verified', [
+            'approved' => true,
+            'email' => $user->email,
+            'dashboardUrl' => route($user->dashboardRouteName()),
+        ]);
     }
 
     public function showForgotPassword(): View

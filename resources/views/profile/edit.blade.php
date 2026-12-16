@@ -12,12 +12,22 @@
         @if($user->hasVerifiedEmail())
             <span class="rounded-[3px] v-btn-primary px-3 py-1 text-[11px]">{{ __('app.email_verified_badge') }}</span>
         @else
-            <form method="POST" action="{{ route('verification.send') }}">
-                @csrf
-                <button type="submit" class="v-btn-outline px-3 py-1.5 text-xs">
-                    {{ __('app.resend_verification_btn') }}
-                </button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="POST" action="{{ route('verification.code') }}" class="flex items-center gap-1.5">
+                    @csrf
+                    <input type="text" name="code" maxlength="6" placeholder="6-digit code" dir="ltr"
+                           class="vand-input px-2.5 py-1 text-xs w-28 text-center font-mono">
+                    <button type="submit" class="v-btn-primary px-3 py-1.5 text-xs">
+                        {{ __('app.verify_code_btn') }}
+                    </button>
+                </form>
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="v-btn-outline px-3 py-1.5 text-xs">
+                        {{ __('app.resend_verification_btn') }}
+                    </button>
+                </form>
+            </div>
         @endif
     </div>
 

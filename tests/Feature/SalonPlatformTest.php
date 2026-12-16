@@ -249,12 +249,18 @@ class SalonPlatformTest extends TestCase
 
         Mail::assertSent(WelcomeVerifyMail::class, fn ($mail) => $mail->hasTo('newclient@zibatime.test'));
 
-        $verifyUrl = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
-            'id' => $user->id,
-            'hash' => sha1($user->getEmailForVerification()),
-        ]);
+        $verifyUrl = \App\Services\PlatformNotifier::buildVerificationUrl($user);
 
-        $this->get($verifyUrl)->assertRedirect(route('customer.bookings.index'));
+        // Invalid token shows clean Not-Approved status page instead of raw error
+        $this->get("/email/verify/{$user->id}/invalidhash")
+            ->assertOk()
+            ->assertSee('Email Verification Link Invalid or Expired');
+
+        // Valid verification link opens dedicated Email Approved & Verified page
+        $this->get($verifyUrl)
+            ->assertOk()
+            ->assertSee('Email Approved & Verified');
+
         $this->assertNotNull($user->fresh()->email_verified_at);
 
         // Profile update & password reset form load
