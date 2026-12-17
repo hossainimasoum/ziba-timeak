@@ -569,14 +569,16 @@ class SalonPlatformTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->get('/locale/fa');
 
-        // Landing page includes exact index.html hero canvas, sections, and top menu
+        // Landing page includes hero canvas, exact 1-2-3 section order, and completely omits 3-step section
         $home = $this->get('/');
         $home->assertOk()
             ->assertSee('heroCv', false)
-            ->assertSee('آرایشگاه‌های برتر')
-            ->assertSee('آرایشگاه داری؟')
-            ->assertSee('آرایشگر به محل تو می‌آید')
-            ->assertSee('رزرو در سه قدم');
+            ->assertSeeInOrder([
+                'آرایشگاه‌های برتر',
+                'آرایشگاه داری؟',
+                'آرایشگر به محل تو می‌آید',
+            ])
+            ->assertDontSee('رزرو در سه قدم');
 
         // Dedicated Services & Salons pages from index.html topbar
         $this->get('/services')->assertOk()->assertSee('خدمات');

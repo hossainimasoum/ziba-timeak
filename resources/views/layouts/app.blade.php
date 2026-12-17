@@ -185,11 +185,6 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
 /* Subtle refined front-page editorial typography */
 .home-hero-title{font-family:"Cormorant Garamond","Vazirmatn",serif;font-weight:500;letter-spacing:-.015em}
 html[lang="fa"] .home-hero-title{font-family:"Vazirmatn",tahoma,sans-serif;font-weight:700;letter-spacing:-.02em}
-.hero-3d-bg{position:absolute;inset:0;z-index:1;background-size:cover;background-position:center;opacity:.46;mix-blend-mode:lighten;pointer-events:none;animation:hero3dFloat 16s ease-in-out infinite alternate}
-@keyframes hero3dFloat{
-  0%{transform:scale(1.02) translate3d(0,0,0)}
-  100%{transform:scale(1.08) translate3d(-1.5%,-1.2%,0)}
-}
 #heroCv{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 .hgrain{position:absolute;inset:0;z-index:2;opacity:.08;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .hvig{position:absolute;inset:0;z-index:2;background:linear-gradient(to top,rgba(27,17,21,.84),rgba(27,17,21,.05) 55%,rgba(27,17,21,.35));pointer-events:none}
