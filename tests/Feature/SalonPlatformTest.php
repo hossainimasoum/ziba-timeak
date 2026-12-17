@@ -245,7 +245,7 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
-        ])->assertRedirect(route('customer.bookings.index'));
+        ])->assertRedirect(route('salons.index'));
 
         $user = User::where('email', 'newclient@zibatime.test')->firstOrFail();
         $this->assertNull($user->email_verified_at);
@@ -505,7 +505,7 @@ class SalonPlatformTest extends TestCase
         $this->post('/login', [
             'email' => 'customer@zibatime.test',
             'password' => 'brandNewPass99',
-        ])->assertRedirect(route('customer.bookings.index'));
+        ])->assertRedirect(route('salons.index'));
     }
 
     public function test_platform_owner_can_create_staff_admins_and_is_protected_from_regular_admins(): void
@@ -594,18 +594,36 @@ class SalonPlatformTest extends TestCase
             ->assertOk()
             ->assertSee('نوبتت را خودت انتخاب کن،');
 
-        // Customer bookings segmented tabs & profile name/email edit
+        // Customer bookings segmented tabs & profile name/email edit (zero demo UI)
         $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
         $this->actingAs($customer)
             ->get('/customer/bookings')
             ->assertOk()
             ->assertSee('لیست انتظار')
-            ->assertSee('شبیه‌سازی لغو توسط مشتری دیگر');
+            ->assertDontSee('شبیه‌سازی لغو توسط مشتری دیگر');
 
         $this->actingAs($customer)
             ->get('/profile')
             ->assertOk()
-            ->assertSee('اعتبار کیف پول');
+            ->assertSee('ویرایش پروفایل')
+            ->assertSee('اعتبار کیف پول')
+            ->assertDontSee('تغییر نقش (دمو)');
+
+        // Salon owner can save weekly work schedule
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $this->actingAs($owner)
+            ->post('/salon/work-schedule', [
+                'days' => [
+                    'sat' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
+                    'sun' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
+                    'mon' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
+                    'tue' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
+                    'wed' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
+                    'thu' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
+                    'fri' => ['start' => '10:00', 'end' => '18:00'], // Friday unchecked -> closed
+                ],
+            ])->assertRedirect();
+        $this->assertFalse($owner->salon->fresh()->working_schedule['fri']['open']);
 
         $this->actingAs($customer)
             ->put('/profile', [

@@ -41,26 +41,6 @@
         <p class="mute sm" style="margin-top:16px">
             <a href="{{ route('register') }}" class="lnk">{{ __('app.register_title') }}</a>
         </p>
-
-        @if(config('app.demo_login_enabled'))
-            <div class="dm">
-                <div class="mute sm" style="margin-bottom:10px">{{ __('app.quick_demo_login') }}</div>
-                <div class="chips">
-                    @foreach([
-                        'customer' => __('app.roles.customer'),
-                        'salon_owner' => __('app.roles.salon_owner'),
-                        'mobile_stylist' => __('app.roles.mobile_stylist'),
-                        'admin' => __('app.roles.admin'),
-                        'platform_owner' => __('app.roles.platform_owner'),
-                    ] as $roleKey => $roleLabel)
-                        <form method="POST" action="{{ route('login.demo', $roleKey) }}">
-                            @csrf
-                            <button type="submit" class="chp tap">{{ $roleLabel }}</button>
-                        </form>
-                    @endforeach
-                </div>
-            </div>
-        @endif
     </div>
 </section>
 @endsection

@@ -32,6 +32,7 @@ class MobileStylist extends Model
         'bio_fa',
         'deposit_card_info',
         'is_available',
+        'working_schedule',
         'status',
         'admin_note',
     ];
@@ -40,6 +41,7 @@ class MobileStylist extends Model
     {
         return [
             'is_available' => 'boolean',
+            'working_schedule' => 'array',
             'travel_fee' => 'decimal:2',
             'max_radius_km' => 'integer',
         ];

@@ -4,9 +4,11 @@
 
 @section('content')
 @php
+    $isRtl = app()->getLocale() === 'fa';
     $initial = mb_substr(trim($user->name), 0, 1) ?: '؟';
     $refundedCredit = $refundedCredit ?? 0;
     $recentNotifications = $recentNotifications ?? collect();
+    $openEdit = $errors->any();
 @endphp
 
 <div class="pwrap" style="padding-top:24px">
@@ -26,17 +28,25 @@
         @endif
         <div class="big" style="margin-top:12px">{{ $user->name }}</div>
         <div class="mute" dir="ltr">{{ $user->phone ?: $user->email }}</div>
-        <div class="faint sm" dir="ltr" style="margin-top:4px">{{ $user->email }} • {{ __('app.roles.' . $user->role) }}</div>
+        <div class="faint sm" dir="ltr" style="margin-top:4px">{{ $user->email }} • {{ __('app.roles.' . $user->role) }}{{ $user->city ? ' • ' . $user->city : '' }}</div>
 
-        @if($user->avatar_path)
-            <form method="POST" action="{{ route('profile.avatar.delete') }}" style="margin-top:12px">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn ghost s" style="color:var(--bad);border-color:rgba(232,131,127,.4)">
-                    {{ app()->getLocale() === 'fa' ? 'حذف تصویر پروفایل' : 'Delete Profile Photo' }}
-                </button>
-            </form>
-        @endif
+        <div style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+            <button type="button"
+                    onclick="var b=document.getElementById('userEditProfileBox');b.classList.toggle('hidden');if(!b.classList.contains('hidden'))b.scrollIntoView({behavior:'smooth',block:'nearest'});"
+                    class="btn s tap">
+                {{ $isRtl ? 'ویرایش پروفایل' : 'Edit Profile' }}
+            </button>
+
+            @if($user->avatar_path)
+                <form method="POST" action="{{ route('profile.avatar.delete') }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn ghost s" style="color:var(--bad);border-color:rgba(232,131,127,.4)">
+                        {{ $isRtl ? 'حذف تصویر پروفایل' : 'Delete Profile Photo' }}
+                    </button>
+                </form>
+            @endif
+        </div>
 
         @if(! $user->hasVerifiedEmail())
             <div style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px">
@@ -53,15 +63,20 @@
         @endif
     </div>
 
-    <!-- Edit Name & Account Details -->
-    <div class="card pad" style="margin-top:16px">
-        <div class="b" style="margin-bottom:6px">{{ __('app.edit_profile_section') }}</div>
+    <!-- Collapsible Edit Account Details (Opens when clicking Edit Profile) -->
+    <div id="userEditProfileBox" class="card pad {{ $openEdit ? '' : 'hidden' }}" style="margin-top:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+            <div class="b">{{ __('app.edit_profile_section') }}</div>
+            <button type="button" onclick="document.getElementById('userEditProfileBox').classList.add('hidden')" class="btn ghost s">
+                {{ $isRtl ? 'بستن' : 'Close' }}
+            </button>
+        </div>
         <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="sm:col-span-2">
-                    <label class="l">{{ app()->getLocale() === 'fa' ? 'تصویر پروفایل (JPG, PNG, WEBP — تا ۱۵ مگابایت)' : 'Profile Photo (JPG, PNG, WEBP — up to 15 MB)' }}</label>
+                    <label class="l">{{ $isRtl ? 'تصویر پروفایل (JPG, PNG, WEBP — تا ۱۵ مگابایت)' : 'Profile Photo (JPG, PNG, WEBP — up to 15 MB)' }}</label>
                     <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif" class="inp" style="padding:10px">
                 </div>
                 <div>
@@ -96,7 +111,8 @@
                     <input type="password" name="password_confirmation" class="inp" placeholder="••••••••">
                 </div>
             </div>
-            <div style="margin-top:18px;display:flex;justify-content:flex-end">
+            <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px">
+                <button type="button" onclick="document.getElementById('userEditProfileBox').classList.add('hidden')" class="btn ghost s">{{ $isRtl ? 'انصراف' : 'Cancel' }}</button>
                 <button type="submit" class="btn s tap">{{ __('app.save_profile') }}</button>
             </div>
         </form>
@@ -118,9 +134,9 @@
         @forelse($recentNotifications as $notif)
             <a href="{{ $notif->link ?: '#' }}" class="row" style="margin-bottom:8px">
                 <div class="grow">
-                    <div class="b sm">{{ app()->getLocale() === 'fa' ? ($notif->title_fa ?: $notif->title_en) : ($notif->title_en ?: $notif->title_fa) }}</div>
+                    <div class="b sm">{{ $isRtl ? ($notif->title_fa ?: $notif->title_en) : ($notif->title_en ?: $notif->title_fa) }}</div>
                     @if($notif->body_fa || $notif->body_en)
-                        <div class="mute sm">{{ app()->getLocale() === 'fa' ? ($notif->body_fa ?: $notif->body_en) : ($notif->body_en ?: $notif->body_fa) }}</div>
+                        <div class="mute sm">{{ $isRtl ? ($notif->body_fa ?: $notif->body_en) : ($notif->body_en ?: $notif->body_fa) }}</div>
                     @endif
                 </div>
             </a>
@@ -128,25 +144,6 @@
             <div class="mute sm">{{ __('app.no_notifications') }}</div>
         @endforelse
     </details>
-
-    @if(config('app.demo_login_enabled'))
-        <details id="role-switch-card" class="card pad" style="margin-bottom:10px">
-            <summary style="display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none">
-                <svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>
-                <span class="grow">{{ __('app.switch_role_demo') }}</span>
-                <span class="mute sm">{{ __('app.roles.' . $user->role) }}</span>
-            </summary>
-            <div class="hr"></div>
-            <div class="chips">
-                @foreach(['customer', 'salon_owner', 'mobile_stylist', 'admin'] as $rKey)
-                    <form method="POST" action="{{ route('profile.switch_role', $rKey) }}">
-                        @csrf
-                        <button type="submit" class="chp tap {{ $user->role === $rKey ? 'on' : '' }}">{{ __('app.roles.' . $rKey) }}</button>
-                    </form>
-                @endforeach
-            </div>
-        </details>
-    @endif
 
     <form method="POST" action="{{ route('logout') }}">
         @csrf

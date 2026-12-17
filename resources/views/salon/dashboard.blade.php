@@ -46,7 +46,7 @@
         @if($salon)
             <button type="button" data-ptab="services" onclick="switchSalonTab('services')">{{ __('app.salon_services_tab') }} ({{ $services->count() }})</button>
             <button type="button" data-ptab="gallery" onclick="switchSalonTab('gallery')">{{ __('app.portfolio_gallery_title') }} ({{ $photos->count() }})</button>
-            <button type="button" data-ptab="blocks" onclick="switchSalonTab('blocks')">{{ $isRtl ? 'مسدودسازی تقویم' : 'Block Calendar' }} ({{ $timeBlocks->count() }})</button>
+            <button type="button" data-ptab="blocks" onclick="switchSalonTab('blocks')">{{ $isRtl ? 'برنامه کاری' : 'Work Schedule' }}</button>
             <button type="button" data-ptab="appointments" onclick="switchSalonTab('appointments')">{{ __('app.salon_appointments_tab') }} ({{ $bookings->count() }})</button>
             <button type="button" data-ptab="customers" onclick="switchSalonTab('customers')">{{ __('app.salon_customers_tab') }}</button>
         @endif
@@ -54,11 +54,47 @@
 
     <!-- TAB 1: Salon Profile -->
     <div id="salon-pane-profile" class="card pad">
-        <h2 class="big" style="margin-bottom:6px">{{ __('app.salon_info_tab') }}</h2>
-        @if(! $salon)
-            <p class="mute sm" style="margin-bottom:14px">{{ __('app.create_salon_prompt') }}</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+            <div>
+                <h2 class="big">{{ __('app.salon_info_tab') }}</h2>
+                @if(! $salon)
+                    <p class="mute sm" style="margin-top:4px">{{ __('app.create_salon_prompt') }}</p>
+                @endif
+            </div>
+            @if($salon)
+                <button type="button"
+                        onclick="document.getElementById('salonEditFormWrap').classList.toggle('hidden')"
+                        class="btn s tap">
+                    {{ $isRtl ? 'ویرایش پروفایل سالن' : 'Edit Profile' }}
+                </button>
+            @endif
+        </div>
+
+        @if($salon)
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" style="margin-bottom:10px">
+                <div class="row" style="margin-bottom:0;background:var(--bg)">
+                    <div class="grow">
+                        <div class="mute sm">{{ $isRtl ? 'نام سالن' : 'Salon Name' }}</div>
+                        <div class="b">{{ $salon->displayName() }}</div>
+                    </div>
+                    <span class="tag">{{ __('app.categories.' . $salon->category) }}</span>
+                </div>
+                <div class="row" style="margin-bottom:0;background:var(--bg)">
+                    <div class="grow">
+                        <div class="mute sm">{{ __('app.phone') }} • {{ __('app.opening_hours') }}</div>
+                        <div class="b" dir="ltr">{{ $salon->phone }} • {{ $salon->opening_hours }}</div>
+                    </div>
+                </div>
+                <div class="row sm:col-span-2" style="margin-bottom:0;background:var(--bg)">
+                    <div class="grow">
+                        <div class="mute sm">{{ $isRtl ? 'شهر و آدرس' : 'City & Address' }}</div>
+                        <div>{{ $salon->displayCity() }} — {{ $salon->displayAddress() }}</div>
+                    </div>
+                </div>
+            </div>
         @endif
 
+        <div id="salonEditFormWrap" class="{{ (! $salon || $errors->any()) ? '' : 'hidden' }}" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
         <form method="POST" action="{{ route('salon.profile.save') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @csrf
             <div>
@@ -113,10 +149,14 @@
                 <label class="l">{{ __('app.description_fa') }}</label>
                 <textarea name="description_fa" rows="2" dir="rtl" data-persian-field class="inp">{{ old('description_fa', $salon?->description_fa) }}</textarea>
             </div>
-            <div class="sm:col-span-2 flex justify-end pt-2">
+            <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+                @if($salon)
+                    <button type="button" onclick="document.getElementById('salonEditFormWrap').classList.add('hidden')" class="btn ghost s">{{ $isRtl ? 'انصراف' : 'Cancel' }}</button>
+                @endif
                 <button type="submit" class="btn s">{{ __('app.save_profile') }}</button>
             </div>
         </form>
+        </div>
     </div>
 
     @if($salon)
@@ -139,6 +179,8 @@
 
         <div id="salon-pane-blocks" class="hidden">
             @include('partials.time-blocks-manager', [
+                'provider' => $salon,
+                'scheduleRoute' => route('salon.schedule.save'),
                 'timeBlocks' => $timeBlocks,
                 'storeRoute' => route('salon.time_blocks.store'),
                 'deleteRouteName' => 'salon.time_blocks.delete',

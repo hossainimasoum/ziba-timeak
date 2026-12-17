@@ -25,6 +25,12 @@
             <a href="{{ route('salons.index') }}" class="btn">{{ __('app.book_appointment') }}</a>
             <a href="{{ route('mobile.hub') }}" class="btn ghost">{{ __('app.discipline_mobile') }}</a>
         </div>
+        @guest
+        <div class="hc rvl sm:hidden" style="--d:1.08s;margin-top:14px">
+            <a href="{{ route('login') }}" class="btn ghost s" style="flex:1">{{ __('app.nav_login') }}</a>
+            <a href="{{ route('register') }}" class="btn alt s" style="flex:1;border:1px solid rgba(205,176,137,.35)">{{ __('app.nav_register') }}</a>
+        </div>
+        @endguest
     </div>
     <div class="scue"><i></i></div>
 </section>

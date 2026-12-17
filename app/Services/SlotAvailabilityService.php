@@ -25,7 +25,18 @@ class SlotAvailabilityService
         }
 
         $day = Carbon::parse($date)->startOfDay();
-        [$startTime, $endTime] = self::parseHours($provider instanceof Salon ? $provider->opening_hours : null);
+        $dayKey = strtolower($day->format('D'));
+        $schedule = is_array($provider->working_schedule) ? $provider->working_schedule : null;
+
+        if ($schedule && isset($schedule[$dayKey]) && is_array($schedule[$dayKey])) {
+            if (empty($schedule[$dayKey]['open'])) {
+                return [];
+            }
+            $startTime = (string) ($schedule[$dayKey]['start'] ?? '09:00');
+            $endTime = (string) ($schedule[$dayKey]['end'] ?? '21:00');
+        } else {
+            [$startTime, $endTime] = self::parseHours($provider instanceof Salon ? $provider->opening_hours : null);
+        }
 
         $windowStart = $day->copy()->setTimeFromTimeString($startTime);
         $windowEnd = $day->copy()->setTimeFromTimeString($endTime);
@@ -69,6 +80,19 @@ class SlotAvailabilityService
     public static function hasConflict(Salon|MobileStylist $provider, Carbon $startAt, int $durationMinutes): bool
     {
         $endAt = $startAt->copy()->addMinutes($durationMinutes);
+
+        $dayKey = strtolower($startAt->format('D'));
+        $schedule = is_array($provider->working_schedule) ? $provider->working_schedule : null;
+        if ($schedule && isset($schedule[$dayKey]) && is_array($schedule[$dayKey])) {
+            if (empty($schedule[$dayKey]['open'])) {
+                return true;
+            }
+            $dayOpen = $startAt->copy()->startOfDay()->setTimeFromTimeString((string) ($schedule[$dayKey]['start'] ?? '09:00'));
+            $dayClose = $startAt->copy()->startOfDay()->setTimeFromTimeString((string) ($schedule[$dayKey]['end'] ?? '21:00'));
+            if ($startAt->lt($dayOpen) || $endAt->gt($dayClose)) {
+                return true;
+            }
+        }
 
         $existingBookings = $provider->bookings()
             ->with('service')

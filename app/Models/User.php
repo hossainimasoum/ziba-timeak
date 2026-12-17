@@ -104,7 +104,7 @@ class User extends Authenticatable implements MustVerifyEmail
             self::ROLE_SALON_OWNER => 'salon.dashboard',
             self::ROLE_MOBILE_STYLIST => 'stylist.dashboard',
             self::ROLE_ADMIN, self::ROLE_PLATFORM_OWNER => 'admin.dashboard',
-            default => 'customer.bookings.index',
+            default => 'salons.index',
         };
     }
 

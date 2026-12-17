@@ -29,11 +29,19 @@ class Salon extends Model
         'description_en',
         'description_fa',
         'opening_hours',
+        'working_schedule',
         'deposit_card_info',
         'status',
         'admin_note',
         'cover_image',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'working_schedule' => 'array',
+        ];
+    }
 
     public function owner(): BelongsTo
     {

@@ -2,7 +2,8 @@
     $isRtl = app()->getLocale() === 'fa';
     $user = auth()->user();
     $isAuthPage = request()->routeIs('login', 'register', 'password.*');
-    $isPanelPage = request()->routeIs('customer.*', 'salon.*', 'stylist.*', 'admin.*', 'profile.*', 'bookings.chat.*');
+    $isPanelPage = request()->routeIs('customer.*', 'salon.*', 'stylist.*', 'admin.*', 'profile.*', 'bookings.chat.*')
+        || ($user && $user->role === 'customer' && request()->routeIs('salons.index', 'salons.show', 'mobile.hub', 'stylists.show'));
     $isHomePage = request()->routeIs('home');
     $panelRoute = $user ? route($user->dashboardRouteName()) : route('login');
 @endphp
@@ -108,7 +109,8 @@ h1,h2,h3,p{margin:0}
 .burger i{position:absolute;right:10px;left:10px;height:1px;background:var(--ink);transition:transform .5s var(--ease),top .5s var(--ease)}
 .burger i:nth-child(1){top:18px} .burger i:nth-child(2){top:26px}
 .burger.x i:nth-child(1){top:22px;transform:rotate(45deg)} .burger.x i:nth-child(2){top:22px;transform:rotate(-45deg)}
-@media (max-width:899px){.tb{height:64px}.lk,.tac{display:none}.burger{display:block}}
+.mob-auth{display:none;align-items:center;gap:8px;margin-inline-start:auto;margin-inline-end:6px}
+@media (max-width:899px){.tb{height:64px}.lk,.tac{display:none}.burger{display:block}.mob-auth{display:inline-flex}}
 #menu{position:fixed;inset:0;z-index:55;background:var(--bg);padding:96px var(--px) 40px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .5s}
 #menu.open{opacity:1;pointer-events:auto}
 #menu .ml{font-size:34px;font-weight:200;padding:8px 0;border-bottom:1px solid var(--line);transform:translateY(24px);opacity:0;transition:transform .7s var(--ease),opacity .7s;color:var(--ink)}
@@ -154,6 +156,7 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
 
 /* ===== ردیف‌های قابل کشیدن ===== */
 .hs{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 calc(var(--px)*-1);padding:4px var(--px) 18px;scroll-padding:0 var(--px);cursor:grab;overscroll-behavior-x:contain}
+.card .hs{margin:0;padding:4px 2px 12px;scroll-padding:0;max-width:100%}
 .hs::-webkit-scrollbar{display:none}
 .hs>*{flex:none;scroll-snap-align:start}
 .hs.drag{scroll-snap-type:none;cursor:grabbing;scroll-behavior:auto}
@@ -264,7 +267,9 @@ footer.ft{border-top:1px solid var(--line);padding:clamp(48px,7vw,90px) 0 36px}
 
 /* ===== صفحه‌های داخلی ===== */
 .pgh{padding:clamp(110px,15vw,170px) 0 clamp(22px,3vw,36px)}
+body[data-page=panel] .pgh{padding:24px 0 22px}
 .pgs{padding-bottom:90px;min-height:70vh}
+body[data-page=panel] .pgs{padding-bottom:115px}
 .empty{text-align:center;color:var(--mute);padding:44px 10px}
 .empty .ic{opacity:.45;margin-bottom:8px}
 
@@ -285,8 +290,8 @@ body[data-page=panel] #pnav{display:flex}
 #pnav a,#pnav button{display:flex;align-items:center;color:var(--mute);transition:all .3s var(--ease)}
 #pnav a.on,#pnav button.on{color:var(--acc)}
 @media (max-width:899px){
-  #pnav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:66px;border-radius:24px;border:1px solid var(--line2);justify-content:space-around;align-items:center}
-  #pnav a,#pnav button{flex-direction:column;gap:2px;font-size:10.5px;padding:7px 10px;border-radius:16px;min-width:58px}
+  #pnav{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));height:66px;border-radius:24px;border:1px solid var(--line2);justify-content:space-around;align-items:center}
+  #pnav a,#pnav button{flex-direction:column;gap:2px;font-size:10px;padding:6px 8px;border-radius:16px;min-width:52px;text-align:center;white-space:nowrap}
   #pnav a.on,#pnav button.on{background:rgba(205,176,137,.13)}
 }
 @media (min-width:900px){
@@ -404,6 +409,12 @@ body[data-page=panel] #pnav{display:flex}
         <a href="{{ route('register') }}" class="btn s">{{ __('app.nav_register') }}</a>
       @endauth
     </div>
+    @guest
+      <div class="mob-auth">
+        <a href="{{ route('login') }}" class="btn ghost s" style="min-height:34px;padding:0 12px;font-size:12.5px">{{ __('app.nav_login') }}</a>
+        <a href="{{ route('register') }}" class="btn s" style="min-height:34px;padding:0 13px;font-size:12.5px">{{ __('app.nav_register') }}</a>
+      </div>
+    @endguest
     <button type="button" class="burger" id="burgerBtn" onclick="toggleMobileMenu()" aria-label="منو"><i></i><i></i></button>
   </div>
 </header>
@@ -435,13 +446,17 @@ body[data-page=panel] #pnav{display:flex}
 <!-- Exact Panel Navigation Bar (#pnav) from index.html (Top sub-bar on Desktop, Floating Bottom Bar on Mobile) -->
 <nav id="pnav">
   @if($user->role === 'customer')
+    <a href="{{ route('salons.index') }}" class="{{ request()->routeIs('salons.index', 'salons.show') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <span>{{ __('app.nav_salons') }}</span>
+    </a>
+    <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub', 'stylists.show') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>
+      <span>{{ $isRtl ? 'آرایشگر سیار' : 'Mobile Stylists' }}</span>
+    </a>
     <a href="{{ route('customer.bookings.index') }}" class="{{ request()->routeIs('customer.bookings.*') ? 'on' : '' }}">
       <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
       <span>{{ __('app.nav_my_bookings') }}</span>
-    </a>
-    <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub') ? 'on' : '' }}">
-      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>
-      <span>{{ __('app.discipline_mobile') }}</span>
     </a>
     <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'on' : '' }}">
       <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
@@ -581,33 +596,7 @@ body[data-page=panel] #pnav{display:flex}
     document.addEventListener('click', function (e) {
       if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
     }, true);
-    // Live Persian-field warning helper (warns when empty or when Latin/English letters are typed in Persian fields)
-  document.querySelectorAll('[data-persian-field]').forEach(function (input) {
-    var msgEl = document.createElement('div');
-    msgEl.className = 'fa-warn-msg';
-    input.insertAdjacentElement('afterend', msgEl);
-
-    function checkPersianField() {
-      var val = (input.value || '').trim();
-      var hasLatin = /[A-Za-z]/.test(val);
-      if (val === '') {
-        msgEl.textContent = @json($isRtl ? '⚠ لطفاً این فیلد فارسی را تکمیل کنید (اختیاری ولی برای نمایش بهتر در نسخه فارسی توصیه می‌شود).' : '⚠ Persian field is empty — recommended for Persian (RTL) visitors.');
-        msgEl.classList.add('show');
-      } else if (hasLatin) {
-        msgEl.textContent = @json($isRtl ? '⚠ حروف انگلیسی وارد شده است! لطفاً متن فارسی تایپ کنید.' : '⚠ English letters detected in a Persian field — please type Persian text here.');
-        msgEl.classList.add('show');
-      } else {
-        msgEl.classList.remove('show');
-      }
-    }
-
-    input.addEventListener('input', checkPersianField);
-    input.addEventListener('blur', checkPersianField);
-    if ((input.value || '').trim() === '' || /[A-Za-z]/.test(input.value || '')) {
-      checkPersianField();
-    }
-  });
-})();
+  })();
 
   // Scroll-reveal clip-path animation (.rv -> .in) exact from index.html
   var rvs = document.querySelectorAll('.rv:not(.in)');
@@ -643,20 +632,21 @@ body[data-page=panel] #pnav{display:flex}
       setTimeout(function () { pre.remove(); }, 1150);
     });
   }
-  // Live Persian-field warning helper (warns when empty or when Latin/English letters are typed in Persian fields)
+  // Single unified Persian-field warning helper (never duplicates)
   document.querySelectorAll('[data-persian-field]').forEach(function (input) {
+    if (input.dataset.faBound === '1') return;
+    input.dataset.faBound = '1';
+
     var msgEl = document.createElement('div');
     msgEl.className = 'fa-warn-msg';
     input.insertAdjacentElement('afterend', msgEl);
 
+    var warnText = @json($isRtl ? '⚠ لطفاً معادل فارسی این بخش را وارد کنید.' : '⚠ Please enter the Persian equivalent here.');
+
     function checkPersianField() {
       var val = (input.value || '').trim();
-      var hasLatin = /[A-Za-z]/.test(val);
-      if (val === '') {
-        msgEl.textContent = @json($isRtl ? '⚠ لطفاً این فیلد فارسی را تکمیل کنید (اختیاری ولی برای نمایش بهتر در نسخه فارسی توصیه می‌شود).' : '⚠ Persian field is empty — recommended for Persian (RTL) visitors.');
-        msgEl.classList.add('show');
-      } else if (hasLatin) {
-        msgEl.textContent = @json($isRtl ? '⚠ حروف انگلیسی وارد شده است! لطفاً متن فارسی تایپ کنید.' : '⚠ English letters detected in a Persian field — please type Persian text here.');
+      if (val === '' || /[A-Za-z]/.test(val)) {
+        msgEl.textContent = warnText;
         msgEl.classList.add('show');
       } else {
         msgEl.classList.remove('show');
@@ -665,9 +655,7 @@ body[data-page=panel] #pnav{display:flex}
 
     input.addEventListener('input', checkPersianField);
     input.addEventListener('blur', checkPersianField);
-    if ((input.value || '').trim() === '' || /[A-Za-z]/.test(input.value || '')) {
-      checkPersianField();
-    }
+    checkPersianField();
   });
 })();
 
@@ -727,32 +715,6 @@ body[data-page=panel] #pnav{display:flex}
   }
   refreshNotifications();
   setInterval(refreshNotifications, 8000);
-  // Live Persian-field warning helper (warns when empty or when Latin/English letters are typed in Persian fields)
-  document.querySelectorAll('[data-persian-field]').forEach(function (input) {
-    var msgEl = document.createElement('div');
-    msgEl.className = 'fa-warn-msg';
-    input.insertAdjacentElement('afterend', msgEl);
-
-    function checkPersianField() {
-      var val = (input.value || '').trim();
-      var hasLatin = /[A-Za-z]/.test(val);
-      if (val === '') {
-        msgEl.textContent = @json($isRtl ? '⚠ لطفاً این فیلد فارسی را تکمیل کنید (اختیاری ولی برای نمایش بهتر در نسخه فارسی توصیه می‌شود).' : '⚠ Persian field is empty — recommended for Persian (RTL) visitors.');
-        msgEl.classList.add('show');
-      } else if (hasLatin) {
-        msgEl.textContent = @json($isRtl ? '⚠ حروف انگلیسی وارد شده است! لطفاً متن فارسی تایپ کنید.' : '⚠ English letters detected in a Persian field — please type Persian text here.');
-        msgEl.classList.add('show');
-      } else {
-        msgEl.classList.remove('show');
-      }
-    }
-
-    input.addEventListener('input', checkPersianField);
-    input.addEventListener('blur', checkPersianField);
-    if ((input.value || '').trim() === '' || /[A-Za-z]/.test(input.value || '')) {
-      checkPersianField();
-    }
-  });
 })();
 @endauth
 </script>

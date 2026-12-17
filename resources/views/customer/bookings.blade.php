@@ -33,10 +33,6 @@
         </button>
     </div>
 
-    <div id="demo-cancel-toast" class="hidden row" style="border-color:var(--acc)">
-        <span class="sm" style="color:var(--acc)">{{ __('app.simulate_cancel_toast') }}</span>
-    </div>
-
     <div id="booking-pane-up" class="{{ $defaultTab === 'up' ? '' : 'hidden' }}">
         @forelse($activeBookings as $booking)
             @include('customer.partials.booking-card', ['booking' => $booking])
@@ -70,12 +66,6 @@
             </div>
         @endforelse
     </div>
-
-    <div class="demo">
-        <div class="b sm">{{ __('app.demo_tools_title') }}</div>
-        <div class="mute sm" style="margin-bottom:10px">{{ __('app.demo_tools_desc') }}</div>
-        <button type="button" onclick="triggerDemoCancelNotice()" class="btn alt s tap">{{ __('app.simulate_cancel_btn') }}</button>
-    </div>
 </div>
 
 <script>
@@ -86,12 +76,6 @@ function switchBookingTab(tab) {
         if (pane) pane.classList.toggle('hidden', k !== tab);
         if (btn) btn.classList.toggle('on', k === tab);
     });
-}
-function triggerDemoCancelNotice() {
-    var el = document.getElementById('demo-cancel-toast');
-    if (!el) return;
-    el.classList.remove('hidden');
-    setTimeout(function () { el.classList.add('hidden'); }, 4500);
 }
 </script>
 @endsection
