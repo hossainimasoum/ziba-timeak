@@ -15,9 +15,6 @@
 <meta name="theme-color" content="#1b1115">
 <title>@yield('title', __('app.brand_name')) | {{ __('app.brand_tagline') }}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 :root{
@@ -39,12 +36,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn","Vazir","IRANSans",-apple-system,Tahoma,system-ui,sans-serif;font-size:15.5px;font-weight:500;line-height:1.85;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
-html[lang="fa"] h1,html[lang="fa"] h2,html[lang="fa"] .ht,html[lang="fa"] .h1,html[lang="fa"] .band h2,html[lang="fa"] .pre-mark,html[lang="fa"] .auth-box h1,html[lang="fa"] .hdr h1{font-family:"Lalezar","Vazirmatn",tahoma,sans-serif;font-weight:400;letter-spacing:0}
-html[lang="fa"] .logo{font-family:"Lalezar","Vazirmatn",tahoma,sans-serif;font-size:26px;font-weight:400}
-html[lang="fa"] h3,html[lang="fa"] .sn,html[lang="fa"] .pn,html[lang="fa"] .btn,html[lang="fa"] .lk a,html[lang="fa"] .tl{font-weight:700}
-html[lang="fa"] p,html[lang="fa"] .mute,html[lang="fa"] .sd,html[lang="fa"] .lead{font-weight:500}
-html[lang="en"] h1,html[lang="en"] h2,html[lang="en"] .ht,html[lang="en"] .h1{font-family:"Playfair Display","Vazirmatn",serif;font-weight:500}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn","Vazir","IRANSans",-apple-system,Tahoma,system-ui,sans-serif;font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body.noscroll{overflow:hidden}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
@@ -174,19 +166,6 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
   50%{transform:translate3d(26vw,-22vh,0) scale(1.22)}
   100%{transform:translate3d(14vw,-36vh,0) scale(0.96)}
 }
-/* ===== هیرو گرافیک اختصاصی آرایشگاه و نوبت‌دهی ===== */
-.hero-art{position:absolute;inset-inline-end:clamp(14px,5vw,76px);top:50%;transform:translateY(-52%);z-index:2;width:min(44vw,470px);aspect-ratio:1/1;pointer-events:none;opacity:.92}
-.hero-art svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 18px 42px rgba(0,0,0,.45))}
-.art-spin-slow{transform-origin:220px 220px;animation:artSpin 34s linear infinite}
-.art-spin-rev{transform-origin:220px 220px;animation:artSpinRev 24s linear infinite}
-.art-float{animation:artFloat 5.5s ease-in-out infinite alternate}
-.art-pulse{animation:artPulse 3.6s ease-in-out infinite alternate}
-@keyframes artSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes artSpinRev{from{transform:rotate(360deg)}to{transform:rotate(0deg)}}
-@keyframes artFloat{0%{transform:translateY(-8px) rotate(-2deg)}100%{transform:translateY(10px) rotate(3deg)}}
-@keyframes artPulse{0%{opacity:.45}100%{opacity:1}}
-@media (max-width:959px){.hero-art{width:min(74vw,320px);inset-inline-end:50%;transform:translate(50%,-72%);opacity:.48}}
-@media (max-width:959px){html[dir="ltr"] .hero-art{transform:translate(50%,-72%)}}
 #heroCv{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 .hgrain{position:absolute;inset:0;z-index:2;opacity:.08;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .hvig{position:absolute;inset:0;z-index:2;background:linear-gradient(to top,rgba(27,17,21,.84),rgba(27,17,21,.05) 55%,rgba(27,17,21,.35));pointer-events:none}
