@@ -4,6 +4,7 @@
 
 @section('content')
 @php
+    $isRtl = app()->getLocale() === 'fa';
     $isSalon = $providerType === 'salon';
     $categoryKey = $isSalon ? $provider->category : $provider->specialty;
     $rating = $provider->averageRating();
@@ -23,308 +24,539 @@
                 'womens_stylist' => asset('images/stylist-portrait.jpg'),
                 default => asset('images/stylist-mobile.jpg'),
             });
+
+    $isCustomer = auth()->check() && auth()->user()->role === 'customer';
+    $ctaLabel = $isCustomer
+        ? ($isRtl ? 'رزرو' : 'Book')
+        : ($isRtl ? 'ورود برای رزرو' : 'Sign in to Book');
+    $bottomCtaLabel = $isCustomer
+        ? __('app.book_appointment')
+        : ($isRtl ? 'ورود برای رزرو نوبت' : 'Sign in to Book Appointment');
+
+    // Prepare 7 upcoming day chips (Gregorian / English-friendly, no Persian calendar dates)
+    $upcomingDays = [];
+    for ($i = 0; $i < 7; $i++) {
+        $d = now()->addDays($i);
+        $upcomingDays[] = [
+            'date' => $d->format('Y-m-d'),
+            'top' => $i === 0 ? ($isRtl ? 'امروز' : 'Today') : ($i === 1 ? ($isRtl ? 'فردا' : 'Tomorrow') : $d->format('D')),
+            'num' => $d->format('d'),
+            'label' => $d->format('D, M d'),
+        ];
+    }
+
+    $servicesPayload = $services->map(fn ($s) => [
+        'id' => $s->id,
+        'name' => $s->displayName(),
+        'duration' => (int) $s->duration_minutes,
+        'price' => (float) $s->price,
+        'deposit' => (float) $s->deposit_amount,
+    ])->values();
 @endphp
 
-<!-- Clean Split Provider Hero -->
-<section class="v-surface-alt border-b v-border py-12">
-    <div class="max-w-[1170px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-7 space-y-4">
-            <div class="flex flex-wrap items-center gap-3">
-                <span class="rounded-[3px] border v-border v-surface px-3 py-1 text-xs v-text-secondary">
-                    {{ __('app.categories.' . $categoryKey) }}
-                </span>
-                <x-star-rating :rating="$rating" :count="$reviews->count()" />
-            </div>
-            <h1 class="text-[30px] sm:text-[35px] font-light v-text leading-tight">{{ $provider->displayName() }}</h1>
-            <p class="text-sm v-muted">
-                <span class="v-text font-medium">{{ $provider->displayCity() }}</span>
-                <span>•</span>
-                @if($isSalon)
-                    <span>{{ $provider->displayAddress() }}</span>
-                @else
-                    <span>{{ $provider->displayCoverageAreas() }} ({{ __('app.coverage_radius', ['km' => $provider->max_radius_km]) }})</span>
-                @endif
-            </p>
-            <p class="text-xs v-muted" dir="ltr">{{ $provider->phone }}</p>
-            @if($summary = $provider->displayDescription())
-                <p class="pt-1 text-sm font-light v-text-secondary leading-relaxed">{{ $summary }}</p>
-            @endif
-
-            <div class="pt-3">
-                <div class="v-card p-4 text-xs space-y-2 max-w-lg">
-                    @if($isSalon)
-                        <div class="v-muted">{{ __('app.opening_hours') }}: <span class="v-text font-medium">{{ $provider->opening_hours }}</span></div>
-                    @else
-                        <div class="v-muted">{{ __('app.travel_fee_label') }}: <span class="v-text font-medium">{{ number_format((float) $provider->travel_fee) }} {{ __('app.currency') }}</span></div>
-                        <div class="{{ $provider->is_available ? 'v-text font-medium' : 'v-subtle' }}">
-                            {{ $provider->is_available ? __('app.available_now') : __('app.unavailable_now') }}
-                        </div>
-                    @endif
-                    @if($provider->deposit_card_info)
-                        <div class="pt-2 border-t v-border">
-                            <div class="v-text font-medium mb-1">{{ __('app.deposit_instructions') }}</div>
-                            <div class="v-text-secondary whitespace-pre-line leading-relaxed">{{ $provider->deposit_card_info }}</div>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        <div class="lg:col-span-5">
-            <div class="v-card p-3">
-                <div class="aspect-[16/10] overflow-hidden rounded-[2px]">
-                    <img src="{{ $bgImage }}" alt="{{ $provider->displayName() }}" class="w-full h-full object-cover">
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<div class="max-w-[1170px] mx-auto px-5 sm:px-8 py-12 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-    <div class="lg:col-span-2 space-y-8">
-        <div class="v-card p-6 sm:p-8">
-            <h2 class="text-2xl font-light v-text mb-6">{{ __('app.services_and_prices') }}</h2>
-            <div class="divide-y divide-black/10">
-                @forelse($services as $service)
-                    <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b v-border last:border-b-0">
-                        <div>
-                            <div class="text-base font-normal v-text">{{ $service->displayName() }}</div>
-                            @if($service->displayDescription())
-                                <p class="text-xs v-muted mt-1">{{ $service->displayDescription() }}</p>
-                            @endif
-                            <span class="inline-block mt-1.5 text-xs v-subtle">{{ __('app.duration_mins', ['mins' => $service->duration_minutes]) }}</span>
-                        </div>
-                        <div class="flex items-center gap-4 text-xs sm:text-end">
-                            <div>
-                                <div class="v-muted">{{ __('app.price_label') }}</div>
-                                <div class="text-sm font-medium v-text">{{ number_format((float) $service->price) }} {{ __('app.currency') }}</div>
-                            </div>
-                            <div class="rounded-[3px] border v-border v-surface-band px-3.5 py-2">
-                                <div class="v-muted">{{ __('app.deposit_label') }}</div>
-                                <div class="font-medium v-text">{{ number_format((float) $service->deposit_amount) }} {{ __('app.currency') }}</div>
-                            </div>
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-sm v-muted py-4">{{ __('app.no_providers_found') }}</p>
-                @endforelse
-            </div>
-        </div>
-
-        <!-- Portfolio Work Gallery -->
-        @if($photos->isNotEmpty())
-            <div class="v-card p-6 sm:p-8">
-                <h2 class="text-2xl font-light v-text mb-5">{{ __('app.portfolio_gallery_title') }}</h2>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    @foreach($photos as $photo)
-                        <figure class="rounded-[3px] border v-border v-surface-alt p-2">
-                            <div class="aspect-[4/3] overflow-hidden rounded-[2px]">
-                                <img src="{{ route('photos.show', $photo) }}" alt="{{ $photo->displayCaption() }}" class="w-full h-full object-cover">
-                            </div>
-                            @if($photo->displayCaption())
-                                <figcaption class="mt-2 px-1 text-xs v-muted truncate">{{ $photo->displayCaption() }}</figcaption>
-                            @endif
-                        </figure>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-
-        <!-- Reviews -->
-        <div class="v-card p-6 sm:p-8">
-            <h2 class="text-2xl font-light v-text mb-6">{{ __('app.client_reviews') }}</h2>
-            <div class="space-y-4">
-                @forelse($reviews as $review)
-                    <div class="rounded-[3px] v-surface-alt p-4 border v-border">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-medium text-sm v-text">{{ $review->customer->name }}</span>
-                            <x-star-rating :rating="$review->rating" />
-                        </div>
-                        @if($review->comment)
-                            <p class="mt-2 text-sm font-light v-text-secondary">{{ $review->comment }}</p>
-                        @endif
-                        <div class="mt-2 text-[11px] v-subtle">{{ $review->created_at->format('Y-m-d') }}</div>
-                    </div>
-                @empty
-                    <p class="text-sm v-muted">{{ __('app.no_reviews_yet') }}</p>
-                @endforelse
-            </div>
-        </div>
-
-        <!-- Report Form -->
-        @auth
-            <div class="v-card p-6">
-                <h3 class="text-base font-light v-text mb-3">{{ __('app.report_provider') }}</h3>
-                <form method="POST" action="{{ route('reports.store') }}" class="space-y-3">
-                    @csrf
-                    <input type="hidden" name="reportable_type" value="{{ $providerType }}">
-                    <input type="hidden" name="reportable_id" value="{{ $provider->id }}">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input type="text" name="reason" required placeholder="{{ __('app.report_reason') }}" class="vand-input px-3.5 py-2.5 text-sm">
-                        <input type="text" name="details" required placeholder="{{ __('app.report_details') }}" class="vand-input px-3.5 py-2.5 text-sm">
-                    </div>
-                    <button type="submit" class="v-btn-outline px-4 py-2 text-xs">
-                        {{ __('app.submit_report') }}
-                    </button>
-                </form>
-            </div>
-        @endauth
-    </div>
-
-    <!-- Sticky Booking Form -->
-    <div class="rounded-[3px] border v-border-strong v-surface-alt p-6 sm:p-7 lg:sticky lg:top-8">
-        <h2 class="text-2xl font-light v-text mb-5">{{ __('app.book_appointment') }}</h2>
-
-        @guest
-            <p class="text-sm v-muted mb-5 leading-relaxed">{{ __('app.login_to_book') }}</p>
-            <a href="{{ route('login') }}" class="flex items-center justify-center w-full h-[45px] v-btn-primary text-sm font-normal">
-                {{ __('app.nav_login') }}
+<!-- Exact Salon / Stylist Detail Sheet Layout from index.html -->
+<div class="wrap" style="padding-top:34px;padding-bottom:70px;max-width:820px;">
+    <div class="card" style="overflow:hidden;border-radius:20px;">
+        <!-- Top Grab Bar + Hero Cover + Close/Back Button -->
+        <div class="grab" style="margin-bottom:8px"></div>
+        <div class="hero-s" style="background-image:url('{{ $bgImage }}');">
+            <div class="pcg" style="opacity:.45"></div>
+            <a href="{{ $isSalon ? route('salons.index') : route('mobile.hub') }}" class="ib" aria-label="بستن">
+                <svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </a>
-        @else
-            @if(auth()->user()->role !== 'customer')
-                <p class="text-sm v-text-secondary v-surface rounded-[3px] p-4 border v-border">
-                    {{ __('app.only_customers_can_book') }}
-                </p>
-            @else
-                <form method="POST" action="{{ route('customer.bookings.store') }}" enctype="multipart/form-data" class="space-y-4">
-                    @csrf
-                    <input type="hidden" name="provider_type" value="{{ $providerType }}">
-                    <input type="hidden" name="provider_id" value="{{ $provider->id }}">
+        </div>
 
-                    <div>
-                        <label class="block text-xs v-muted mb-1.5">{{ __('app.select_service') }}</label>
-                        <select id="booking-service-select" name="service_id" required class="w-full vand-input px-3.5 py-2.5 text-sm">
-                            @foreach($services as $service)
-                                <option value="{{ $service->id }}" @selected(old('service_id') == $service->id)>
-                                    {{ $service->displayName() }} — {{ number_format((float) $service->price) }} {{ __('app.currency') }} ({{ __('app.deposit_label') }}: {{ number_format((float) $service->deposit_amount) }} {{ __('app.currency') }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+        <!-- Salon Info Block -->
+        <div class="pad" style="padding:22px 24px 24px;">
+            <div class="big" style="font-weight:300;font-size:28px">{{ $provider->displayName() }}</div>
+            <div class="mute sm" style="margin-top:4px">
+                <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                {{ $provider->displayCity() }}@if($isSalon && $provider->displayAddress())، {{ $provider->displayAddress() }}@elseif(! $isSalon && $provider->displayCoverageAreas())، {{ $provider->displayCoverageAreas() }}@endif
+            </div>
 
-                    <!-- Smart Time-Slot Picker -->
-                    <div class="space-y-2.5">
-                        <div>
-                            <label class="block text-xs v-muted mb-1.5">{{ __('app.pick_date_label') }}</label>
-                            <input type="date" id="booking-date-picker"
-                                   value="{{ old('appointment_date', now()->addDay()->format('Y-m-d')) }}"
-                                   min="{{ now()->format('Y-m-d') }}" dir="ltr"
-                                   class="w-full vand-input px-3.5 py-2.5 text-sm">
-                        </div>
+            <div class="meta" style="margin:10px 0">
+                <x-star-rating :rating="$rating" :count="$reviews->count()" />
+                <span class="tag">{{ __('app.categories.' . $categoryKey) }}</span>
+            </div>
 
-                        <div>
-                            <label class="block text-xs v-muted mb-1.5">{{ __('app.available_slots_label') }}</label>
-                            <div id="slot-buttons-grid" class="grid grid-cols-3 gap-2"></div>
-                            <input type="hidden" id="booking-appointment-at" name="appointment_at"
-                                   value="{{ old('appointment_at', now()->addDay()->setTime(14, 0)->format('Y-m-d\TH:i')) }}" required>
-                            <p id="selected-slot-preview" class="mt-1.5 text-[11px] v-muted" dir="ltr"></p>
-                        </div>
-                    </div>
+            <div class="sm mute">
+                <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                @if($isSalon)
+                    {{ $provider->opening_hours }}
+                @else
+                    {{ __('app.travel_fee_label') }}: {{ number_format((float) $provider->travel_fee) }} {{ __('app.currency') }}
+                    • {{ $provider->is_available ? __('app.available_now') : __('app.unavailable_now') }}
+                @endif
+            </div>
 
-                    @if(! $isSalon)
-                        <div>
-                            <label class="block text-xs v-muted mb-1.5">{{ __('app.your_address_mobile') }}</label>
-                            <textarea name="customer_address" rows="2" required class="w-full vand-input px-3.5 py-2 text-sm">{{ old('customer_address') }}</textarea>
-                        </div>
-                    @endif
-
-                    <div>
-                        <label class="block text-xs v-muted mb-1.5">{{ __('app.notes_optional') }}</label>
-                        <textarea name="customer_notes" rows="2" class="w-full vand-input px-3.5 py-2 text-sm">{{ old('customer_notes') }}</textarea>
-                    </div>
-
-                    <div class="rounded-[3px] v-surface border v-border p-4 space-y-3">
-                        <div class="text-xs font-medium v-text">{{ __('app.submit_deposit_title') }}</div>
-                        <div>
-                            <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_reference_label') }}</label>
-                            <input type="text" name="deposit_reference" value="{{ old('deposit_reference') }}" dir="ltr" class="w-full vand-input px-3 py-2 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_receipt_note_label') }}</label>
-                            <input type="text" name="deposit_receipt_note" value="{{ old('deposit_receipt_note') }}" class="w-full vand-input px-3 py-2 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_receipt_file_label') }}</label>
-                            <input type="file" name="deposit_receipt" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs v-muted">
-                        </div>
-                    </div>
-
-                    <button type="submit" class="w-full h-[45px] v-btn-primary text-sm font-normal">
-                        {{ __('app.submit_booking') }}
-                    </button>
-                </form>
+            @if($summary = $provider->displayDescription())
+                <p class="mute" style="margin-top:10px">{{ $summary }}</p>
             @endif
-        @endguest
+
+            <!-- Exact 3-Tab Segmented Control (خدمات | گالری / اطلاعات | نظرات) -->
+            <div class="seg" style="margin-top:18px">
+                <button type="button" data-stab="svc" onclick="switchDetailTab('svc')" class="tap on">{{ __('app.nav_services') }}</button>
+                <button type="button" data-stab="info" onclick="switchDetailTab('info')" class="tap">{{ $isRtl ? 'گالری و اطلاعات' : 'Gallery & Info' }}</button>
+                <button type="button" data-stab="rev" onclick="switchDetailTab('rev')" class="tap">{{ $isRtl ? 'نظرات' : 'Reviews' }} ({{ $reviews->count() }})</button>
+            </div>
+
+            <!-- TAB 1: Services List (Exact .row cards with price + CTA button) -->
+            <div id="detail-pane-svc">
+                @forelse($services as $service)
+                    <div class="row" style="flex-wrap:wrap">
+                        <div class="grow">
+                            <div class="b">{{ $service->displayName() }}</div>
+                            <div class="mute sm">{{ __('app.duration_mins', ['mins' => $service->duration_minutes]) }}</div>
+                        </div>
+                        <b>{{ number_format((float) $service->price) }} {{ __('app.currency') }}</b>
+                        @if($isCustomer)
+                            <button type="button" onclick="openBookingModal({{ $service->id }})" class="btn s tap">{{ $ctaLabel }}</button>
+                        @else
+                            <a href="{{ route('login') }}" class="btn s tap">{{ $ctaLabel }}</a>
+                        @endif
+                    </div>
+                @empty
+                    <div class="empty">{{ __('app.no_providers_found') }}</div>
+                @endforelse
+            </div>
+
+            <!-- TAB 2: Portfolio Gallery, Contact & Deposit Info -->
+            <div id="detail-pane-info" class="hidden">
+                <div class="row">
+                    <div class="grow">
+                        <div class="b">{{ __('app.phone') }}</div>
+                        <div class="mute sm" dir="ltr">{{ $provider->phone }}</div>
+                    </div>
+                    <a href="tel:{{ $provider->phone }}" class="btn alt s tap">{{ $isRtl ? 'تماس' : 'Call' }}</a>
+                </div>
+
+                @if($provider->deposit_card_info)
+                    <div class="card pad" style="margin-bottom:14px">
+                        <div class="b sm" style="margin-bottom:6px">{{ __('app.deposit_instructions') }}</div>
+                        <div class="mute sm" style="white-space:pre-line">{{ $provider->deposit_card_info }}</div>
+                    </div>
+                @endif
+
+                @if($photos->isNotEmpty())
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" style="margin-top:12px">
+                        @foreach($photos as $photo)
+                            <div class="card" style="overflow:hidden">
+                                <img src="{{ route('photos.show', $photo) }}" alt="{{ $photo->displayCaption() }}" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block">
+                                @if($photo->displayCaption())
+                                    <div class="sm mute" style="padding:8px 10px">{{ $photo->displayCaption() }}</div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                @auth
+                    <div class="demo" style="margin-top:16px">
+                        <div class="b sm" style="margin-bottom:8px">{{ __('app.report_provider') }}</div>
+                        <form method="POST" action="{{ route('reports.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @csrf
+                            <input type="hidden" name="reportable_type" value="{{ $providerType }}">
+                            <input type="hidden" name="reportable_id" value="{{ $provider->id }}">
+                            <input type="text" name="reason" required placeholder="{{ __('app.report_reason') }}" class="inp">
+                            <input type="text" name="details" required placeholder="{{ __('app.report_details') }}" class="inp">
+                            <div class="sm:col-span-2">
+                                <button type="submit" class="btn ghost s tap">{{ __('app.submit_report') }}</button>
+                            </div>
+                        </form>
+                    </div>
+                @endauth
+            </div>
+
+            <!-- TAB 3: Reviews -->
+            <div id="detail-pane-rev" class="hidden">
+                @forelse($reviews as $review)
+                    <div class="row" style="align-items:flex-start">
+                        <span class="av" style="background:#7a4a66">{{ mb_substr(trim($review->customer->name), 0, 1) ?: '؟' }}</span>
+                        <div class="grow">
+                            <div class="meta">
+                                <b>{{ $review->customer->name }}</b>
+                                <x-star-rating :rating="$review->rating" />
+                            </div>
+                            <div class="mute sm" style="margin-top:4px">{{ $review->comment ?: __('app.review_submitted_success') }}</div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="empty">{{ __('app.no_reviews_yet') }}</div>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- Sticky Bottom CTA Bar inside Detail Sheet -->
+        <div class="sfoot">
+            @if($isCustomer)
+                <button type="button" onclick="openBookingModal(null)" class="btn block tap">{{ $bottomCtaLabel }}</button>
+            @else
+                <a href="{{ route('login') }}" class="btn block tap">{{ $bottomCtaLabel }}</a>
+            @endif
+        </div>
     </div>
 </div>
 
-@if(auth()->check() && auth()->user()->role === 'customer')
+@if($isCustomer)
+<!-- Exact Multi-Step Booking & Payment Gateway Modal Sheet from index.html -->
+<div id="bookingSheetWrap" class="swrap hidden">
+    <div class="scrim" onclick="closeBookingModal()"></div>
+    <div class="sheet tall">
+        <div class="grab"></div>
+
+        <!-- Modal Header (Back/Close + Title) -->
+        <div class="shead">
+            <button type="button" id="sheetBackBtn" onclick="stepBackOrClose()" class="ib tap" style="width:38px;height:38px" aria-label="Back">
+                <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <h3 id="sheetTitle">{{ __('app.book_appointment') }}</h3>
+        </div>
+
+        <!-- Progress Dots (4 Steps: Service -> Date & Time -> Summary -> Payment Gateway) -->
+        <div id="sheetDots" class="dots">
+            <i class="on" data-dot="1"></i>
+            <i data-dot="2"></i>
+            <i data-dot="3"></i>
+            <i data-dot="4"></i>
+        </div>
+
+        <!-- Real Laravel Form Submitted on Step 4 (Payment Gateway Confirmation) -->
+        <form id="realBookingForm" method="POST" action="{{ route('customer.bookings.store') }}" enctype="multipart/form-data" class="flex-1 flex flex-col overflow-hidden">
+            @csrf
+            <input type="hidden" name="provider_type" value="{{ $providerType }}">
+            <input type="hidden" name="provider_id" value="{{ $provider->id }}">
+            <input type="hidden" name="service_id" id="bf_service_id" value="">
+            <input type="hidden" name="appointment_at" id="bf_appointment_at" value="">
+
+            <div class="sbody" style="padding:4px 18px 18px;">
+                <!-- STEP 1: کدام خدمت؟ (Choose Service) -->
+                <div id="bstep-1">
+                    <div class="b" style="margin-bottom:12px">{{ $isRtl ? 'کدام خدمت؟' : __('app.select_service') }}</div>
+                    @foreach($services as $svc)
+                        <button type="button" data-svc-btn="{{ $svc->id }}" onclick="pickService({{ $svc->id }})"
+                                class="row tap" style="width:100%">
+                            <div class="grow">
+                                <div class="b">{{ $svc->displayName() }}</div>
+                                <div class="mute sm">{{ __('app.duration_mins', ['mins' => $svc->duration_minutes]) }}</div>
+                            </div>
+                            <b>{{ number_format((float) $svc->price) }} {{ __('app.currency') }}</b>
+                        </button>
+                    @endforeach
+                </div>
+
+                <!-- STEP 2: چه روزی؟ چه ساعتی؟ (Day Chips + 3-Column Time Slots + Waitlist Box) -->
+                <div id="bstep-2" class="hidden">
+                    <div class="b" style="margin-bottom:8px">{{ $isRtl ? 'چه روزی؟' : __('app.pick_date_label') }}</div>
+                    <div class="hs" style="margin-bottom:6px;padding-bottom:10px;">
+                        @foreach($upcomingDays as $idx => $day)
+                            <button type="button" data-day-btn="{{ $day['date'] }}" data-day-label="{{ $day['label'] }}"
+                                    onclick="pickDay('{{ $day['date'] }}', '{{ $day['label'] }}')"
+                                    class="dchip tap {{ $idx === 0 ? 'on' : '' }}">
+                                {{ $day['top'] }}<b>{{ $day['num'] }}</b>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="b" style="margin:8px 0 12px">{{ $isRtl ? 'چه ساعتی؟' : __('app.available_slots_label') }}</div>
+                    <div id="sheetSlotsGrid" class="slots"></div>
+                    <div id="sheetSlotsEmpty" class="hidden empty" style="padding:20px 10px">{{ __('app.no_slots_available') }}</div>
+
+                    @if(! $isSalon)
+                        <label class="l">{{ __('app.your_address_mobile') }}</label>
+                        <textarea name="customer_address" id="bf_address" required class="inp" placeholder="{{ $isRtl ? 'آدرس کامل محل برای اعزام آرایشگر سیار' : 'Full home visit address...' }}"></textarea>
+                    @endif
+
+                    <label class="l">{{ __('app.notes_optional') }}</label>
+                    <input type="text" name="customer_notes" class="inp" placeholder="{{ $isRtl ? 'توضیح اختیاری برای آرایشگر...' : 'Optional notes...' }}">
+
+                    <!-- Waiting List Callout Box matching Screenshot 4 -->
+                    <div class="card pad center" style="margin-top:16px">
+                        <div class="mute sm" style="margin-bottom:10px">{{ $isRtl ? 'ساعت دلخواهت پر است؟' : 'Preferred time slot is full?' }}</div>
+                        <button type="button" onclick="joinWaitlistNotice()" class="btn alt s tap">
+                            {{ $isRtl ? 'ورود به لیست انتظار این روز' : 'Join Waiting List for This Day' }}
+                        </button>
+                        <div id="waitlistNote" class="hidden sm" style="color:var(--warn);margin-top:8px">
+                            {{ $isRtl ? 'درخواست شما برای لیست انتظار ثبت شد — در صورت لغو نوبت به شما اطلاع داده می‌شود.' : 'Added to waiting list — you will be notified if a slot opens.' }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Booking Summary & Policy (Matches Screenshot 5) -->
+                <div id="bstep-3" class="hidden">
+                    <div class="card pad">
+                        <div class="b">{{ $provider->displayName() }}</div>
+                        <div class="hr"></div>
+                        <div class="kv"><span class="mute">{{ __('app.service_label') }}</span><b id="sum_service">—</b></div>
+                        <div class="kv"><span class="mute">{{ __('app.when_label') }}</span><b id="sum_when" dir="ltr">—</b></div>
+                        @if(! $isSalon && (float) $provider->travel_fee > 0)
+                            <div class="kv"><span class="mute">{{ __('app.travel_fee_label') }}</span><b>{{ number_format((float) $provider->travel_fee) }} {{ __('app.currency') }}</b></div>
+                        @endif
+                        <div class="hr"></div>
+                        <div class="kv"><span class="mute">{{ __('app.price_label') }}</span><b id="sum_price">—</b></div>
+                        <div class="kv"><span class="mute">{{ $isRtl ? 'بیعانه‌ی امروز' : __('app.deposit_label') }}</span><b id="sum_deposit" style="color:var(--acc)">—</b></div>
+                        <div class="kv"><span class="mute">{{ $isRtl ? 'باقی‌مانده در آرایشگاه' : 'Remaining at Salon' }}</span><b id="sum_remain">—</b></div>
+                    </div>
+                    <div class="mute sm" style="padding:16px 6px">
+                        <svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg>
+                        {{ $isRtl ? 'تا ۲ ساعت قبل از نوبت می‌توانی لغو کنی و بیعانه به کیف پولت برمی‌گردد. اگر آرایشگاه لغو کند، بیعانه کامل برمی‌گردد.' : 'Cancel up to 2 hours before your visit for a full deposit refund.' }}
+                    </div>
+                </div>
+
+                <!-- STEP 4: Payment Gateway / Deposit Reference Sheet (Matches Screenshot 6) -->
+                <div id="bstep-4" class="hidden">
+                    <div class="cardm">
+                        <div class="sm" style="opacity:.8">{{ $isRtl ? 'مبلغ قابل پرداخت' : 'Deposit Amount Due' }}</div>
+                        <div class="big" id="pay_amount" style="font-size:30px;font-weight:300">—</div>
+                        <div class="sm" id="pay_title" style="opacity:.8;margin-top:6px">—</div>
+                    </div>
+
+                    <label class="l">{{ __('app.deposit_reference_label') }}</label>
+                    <input type="text" name="deposit_reference" id="bf_deposit_ref" dir="ltr" class="inp" placeholder="TRX-6037-9971">
+
+                    <div style="display:flex;gap:10px">
+                        <div class="grow">
+                            <label class="l">{{ $isRtl ? 'تاریخ انقضا' : 'Expiry' }}</label>
+                            <input type="text" class="inp" value="05/04" readonly dir="ltr">
+                        </div>
+                        <div class="grow">
+                            <label class="l">{{ $isRtl ? 'رمز دوم' : 'CVV2 / PIN' }}</label>
+                            <input type="text" class="inp" value="••••••" readonly dir="ltr">
+                        </div>
+                    </div>
+
+                    <label class="l">{{ __('app.deposit_receipt_note_label') }}</label>
+                    <input type="text" name="deposit_receipt_note" class="inp" placeholder="{{ $isRtl ? 'نام واریزکننده یا ۴ رقم آخر کارت (اختیاری)' : 'Sender name or last 4 digits (optional)' }}">
+
+                    <label class="l">{{ __('app.deposit_receipt_file_label') }}</label>
+                    <input type="file" name="deposit_receipt" accept=".jpg,.jpeg,.png,.webp,.pdf" class="inp" style="padding:10px">
+
+                    <div class="mute sm" style="margin-top:12px">
+                        {{ $isRtl ? 'کد پیگیری واریز یا تصویر رسید را ثبت کنید تا نوبت شما با وضعیت «در انتظار تأیید بیعانه» ثبت شود.' : 'Submit your transfer reference or receipt to finalize and send your booking for confirmation.' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Modal Footer Actions -->
+            <div class="sfoot">
+                <button type="button" id="sheetCancelBtn" onclick="closeBookingModal()" class="btn ghost tap hidden">{{ $isRtl ? 'انصراف' : 'Cancel' }}</button>
+                <button type="button" id="sheetNextBtn" onclick="nextBookingStep()" class="btn tap" disabled>{{ $isRtl ? 'ادامه' : 'Continue' }}</button>
+                <button type="submit" id="sheetSubmitBtn" class="btn tap hidden" style="flex:2">{{ $isRtl ? 'پرداخت و ثبت نوبت' : 'Pay & Confirm Booking' }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+
 <script>
+function switchDetailTab(tab) {
+    ['svc', 'info', 'rev'].forEach(function (k) {
+        var pane = document.getElementById('detail-pane-' + k);
+        var btn = document.querySelector('[data-stab="' + k + '"]');
+        if (pane) pane.classList.toggle('hidden', k !== tab);
+        if (btn) btn.classList.toggle('on', k === tab);
+    });
+}
+
+@if($isCustomer)
 (function () {
-    const dateInput = document.getElementById('booking-date-picker');
-    const serviceSelect = document.getElementById('booking-service-select');
-    const grid = document.getElementById('slot-buttons-grid');
-    const hiddenInput = document.getElementById('booking-appointment-at');
-    const preview = document.getElementById('selected-slot-preview');
-    if (!dateInput || !grid || !hiddenInput) return;
+    var services = @json($servicesPayload);
+    var travelFee = {{ $isSalon ? 0 : (float) $provider->travel_fee }};
+    var isSalon = {{ $isSalon ? 'true' : 'false' }};
+    var currency = @json(__('app.currency'));
+    var providerName = @json($provider->displayName());
+    var slotsEndpoint = @json(route('providers.slots', ['type' => $providerType, 'id' => $provider->id]));
+    var isRtl = {{ $isRtl ? 'true' : 'false' }};
 
-    const endpoint = @json(route('providers.slots', ['type' => $providerType, 'id' => $provider->id]));
+    var state = {
+        step: 1,
+        serviceId: null,
+        date: @json($upcomingDays[0]['date']),
+        dayLabel: @json($upcomingDays[0]['label']),
+        time: null
+    };
 
-    async function loadSlots() {
-        const date = dateInput.value;
-        const serviceId = serviceSelect ? serviceSelect.value : '';
-        if (!date) return;
+    function fmt(n) {
+        return Number(n || 0).toLocaleString('en-US') + ' ' + currency;
+    }
 
-        grid.innerHTML = '<span class="col-span-3 text-xs v-muted">...</span>';
-        try {
-            const res = await fetch(`${endpoint}?date=${encodeURIComponent(date)}&service_id=${encodeURIComponent(serviceId)}`);
-            const data = await res.json();
-            grid.innerHTML = '';
+    function currentService() {
+        return services.find(function (s) { return Number(s.id) === Number(state.serviceId); }) || null;
+    }
 
-            let selectedApplied = false;
-            (data.slots || []).forEach(function (slot) {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.textContent = slot.time;
-                btn.disabled = !slot.available;
-                btn.className = slot.available
-                    ? 'rounded-[3px] border v-border v-surface py-1.5 text-xs v-text hover:opacity-80 transition'
-                    : 'rounded-[3px] border v-border v-surface-band py-1.5 text-xs v-subtle line-through opacity-50 cursor-not-allowed';
+    function renderModalStep() {
+        [1, 2, 3, 4].forEach(function (n) {
+            var el = document.getElementById('bstep-' + n);
+            if (el) el.classList.toggle('hidden', state.step !== n);
+            var dot = document.querySelector('[data-dot="' + n + '"]');
+            if (dot) dot.classList.toggle('on', state.step === n);
+        });
 
-                if (slot.available && (!selectedApplied || hiddenInput.value === slot.datetime)) {
-                    selectSlot(btn, slot.datetime);
-                    selectedApplied = true;
-                }
+        var titleEl = document.getElementById('sheetTitle');
+        var dotsEl = document.getElementById('sheetDots');
+        var backBtn = document.getElementById('sheetBackBtn');
+        var nextBtn = document.getElementById('sheetNextBtn');
+        var cancelBtn = document.getElementById('sheetCancelBtn');
+        var submitBtn = document.getElementById('sheetSubmitBtn');
 
-                btn.addEventListener('click', function () {
-                    if (!slot.available) return;
-                    grid.querySelectorAll('button').forEach(function (b) {
-                        b.classList.remove('v-btn-primary');
-                    });
-                    selectSlot(btn, slot.datetime);
-                });
+        if (state.step === 4) {
+            titleEl.textContent = isRtl ? 'درگاه پرداخت' : 'Payment Gateway';
+            dotsEl.classList.add('hidden');
+            backBtn.innerHTML = '<svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg>';
+            nextBtn.classList.add('hidden');
+            cancelBtn.classList.remove('hidden');
+            submitBtn.classList.remove('hidden');
+        } else {
+            titleEl.textContent = isRtl ? 'رزرو نوبت' : 'Book Appointment';
+            dotsEl.classList.remove('hidden');
+            backBtn.innerHTML = state.step > 1
+                ? '<svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg>'
+                : '<svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+            nextBtn.classList.remove('hidden');
+            cancelBtn.classList.add('hidden');
+            submitBtn.classList.add('hidden');
+        }
 
-                grid.appendChild(btn);
-            });
-
-            if (!selectedApplied && (data.slots || []).length === 0) {
-                grid.innerHTML = '<span class="col-span-3 text-xs v-muted">{{ __("app.no_slots_available") }}</span>';
+        var svc = currentService();
+        if (state.step === 1) {
+            nextBtn.disabled = !svc;
+            nextBtn.textContent = isRtl ? 'ادامه' : 'Continue';
+        } else if (state.step === 2) {
+            nextBtn.disabled = !state.time;
+            nextBtn.textContent = isRtl ? 'ادامه' : 'Continue';
+        } else if (state.step === 3 && svc) {
+            var total = svc.price + travelFee;
+            var rem = Math.max(0, total - svc.deposit);
+            document.getElementById('sum_service').textContent = svc.name;
+            document.getElementById('sum_when').textContent = state.date + ' ' + state.time;
+            document.getElementById('sum_price').textContent = fmt(total);
+            document.getElementById('sum_deposit').textContent = fmt(svc.deposit);
+            document.getElementById('sum_remain').textContent = fmt(rem);
+            nextBtn.disabled = false;
+            nextBtn.textContent = (isRtl ? 'پرداخت بیعانه ' : 'Pay Deposit ') + fmt(svc.deposit);
+        } else if (state.step === 4 && svc) {
+            document.getElementById('pay_amount').textContent = fmt(svc.deposit);
+            document.getElementById('pay_title').textContent = (isRtl ? 'بیعانه‌ی ' : 'Deposit for ') + svc.name + '، ' + providerName;
+            var refInp = document.getElementById('bf_deposit_ref');
+            if (refInp && !refInp.value) {
+                refInp.value = 'TRX-' + Math.floor(100000 + Math.random() * 900000);
             }
-        } catch (e) {
-            grid.innerHTML = '';
         }
     }
 
-    function selectSlot(btn, datetime) {
-        btn.classList.add('v-btn-primary');
-        hiddenInput.value = datetime;
-        if (preview) preview.textContent = datetime.replace('T', ' ');
+    async function loadSlots() {
+        var grid = document.getElementById('sheetSlotsGrid');
+        var emptyEl = document.getElementById('sheetSlotsEmpty');
+        if (!grid) return;
+        grid.innerHTML = '<div class="mute sm" style="grid-column:1/-1;text-align:center;padding:14px">' + (isRtl ? 'در حال بارگذاری...' : 'Loading slots...') + '</div>';
+        emptyEl.classList.add('hidden');
+        state.time = null;
+        document.getElementById('bf_appointment_at').value = '';
+        renderModalStep();
+
+        try {
+            var url = slotsEndpoint + '?date=' + encodeURIComponent(state.date) + '&service_id=' + encodeURIComponent(state.serviceId || '');
+            var res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            var data = await res.json();
+            grid.innerHTML = '';
+            var slots = data.slots || [];
+            if (!slots.length) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            slots.forEach(function (sl) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = sl.time;
+                btn.className = 'slot tap' + (sl.available ? '' : ' full');
+                if (sl.available) {
+                    btn.addEventListener('click', function () {
+                        state.time = sl.time;
+                        document.getElementById('bf_appointment_at').value = sl.datetime;
+                        grid.querySelectorAll('.slot').forEach(function (b) { b.classList.remove('on'); });
+                        btn.classList.add('on');
+                        renderModalStep();
+                    });
+                }
+                grid.appendChild(btn);
+            });
+        } catch (e) {
+            emptyEl.classList.remove('hidden');
+        }
     }
 
-    dateInput.addEventListener('change', loadSlots);
-    if (serviceSelect) serviceSelect.addEventListener('change', loadSlots);
-    loadSlots();
+    window.openBookingModal = function (preselectedServiceId) {
+        var wrap = document.getElementById('bookingSheetWrap');
+        if (!wrap) return;
+        wrap.classList.remove('hidden');
+        document.body.classList.add('noscroll');
+        if (preselectedServiceId) {
+            window.pickService(preselectedServiceId);
+            state.step = 2;
+            renderModalStep();
+            loadSlots();
+        } else {
+            state.step = 1;
+            renderModalStep();
+        }
+    };
+
+    window.closeBookingModal = function () {
+        var wrap = document.getElementById('bookingSheetWrap');
+        if (wrap) wrap.classList.add('hidden');
+        document.body.classList.remove('noscroll');
+    };
+
+    window.pickService = function (id) {
+        state.serviceId = id;
+        document.getElementById('bf_service_id').value = id;
+        document.querySelectorAll('[data-svc-btn]').forEach(function (b) {
+            b.classList.toggle('sel-on', Number(b.dataset.svcBtn) === Number(id));
+        });
+        renderModalStep();
+    };
+
+    window.pickDay = function (dateStr, labelStr) {
+        state.date = dateStr;
+        state.dayLabel = labelStr;
+        document.querySelectorAll('[data-day-btn]').forEach(function (b) {
+            b.classList.toggle('on', b.dataset.dayBtn === dateStr);
+        });
+        loadSlots();
+    };
+
+    window.nextBookingStep = function () {
+        if (state.step === 1 && !state.serviceId) return;
+        if (state.step === 2) {
+            if (!state.time) return;
+            if (!isSalon) {
+                var addr = document.getElementById('bf_address');
+                if (addr && !addr.value.trim()) {
+                    addr.focus();
+                    return;
+                }
+            }
+        }
+        state.step = Math.min(4, state.step + 1);
+        renderModalStep();
+        if (state.step === 2) {
+            loadSlots();
+        }
+    };
+
+    window.stepBackOrClose = function () {
+        if (state.step <= 1) {
+            window.closeBookingModal();
+            return;
+        }
+        state.step--;
+        renderModalStep();
+    };
+
+    window.joinWaitlistNotice = function () {
+        var el = document.getElementById('waitlistNote');
+        if (el) el.classList.remove('hidden');
+    };
 })();
-</script>
 @endif
+</script>
 @endsection

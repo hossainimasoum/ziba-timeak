@@ -306,6 +306,41 @@ body[data-page=panel] #pnav{display:flex}
 .demo{border:1px dashed var(--line2);border-radius:var(--r2);padding:14px;margin-top:22px}
 .hr{height:1px;background:var(--line);margin:12px 0}
 .kv{display:flex;justify-content:space-between;padding:5px 0}
+
+/* ===== شیت‌ها، چیپ روزها، ساعت‌ها و درگاه پرداخت (Exact from index.html) ===== */
+.dchip{width:68px;padding:10px 6px;border-radius:18px;border:1px solid var(--line);text-align:center;font-size:12px;color:var(--mute);transition:all .3s;background:var(--s1)}
+.dchip b{display:block;font-size:19px;font-weight:300;color:var(--ink);line-height:1.4}
+.dchip.on{background:var(--acc);border-color:var(--acc);color:rgba(27,17,21,.75)}
+.dchip.on b{color:var(--on-acc);font-weight:600}
+.dchip.off{opacity:.35;pointer-events:none}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.slot{padding:12px 0;border-radius:12px;border:1px solid var(--line);font-weight:600;transition:all .25s;text-align:center;background:var(--s1);color:var(--ink)}
+.slot:hover{border-color:var(--acc)}
+.slot.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.slot.full{opacity:.35;text-decoration:line-through;pointer-events:none;font-weight:400}
+
+.swrap{position:fixed;inset:0;z-index:90}
+.swrap.hidden{display:none}
+.scrim{position:absolute;inset:0;background:rgba(12,6,9,.68);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:93dvh;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.sheet.tall{height:93dvh}
+.grab{width:42px;height:4px;border-radius:4px;background:var(--line2);margin:10px auto 0;flex:none}
+.sbody{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sfoot{padding:12px 18px max(16px,env(safe-area-inset-bottom));background:var(--glass);border-top:1px solid var(--line);display:flex;gap:10px}
+.sfoot .btn{flex:1}
+@media (min-width:900px){
+  .sheet{left:50%;right:auto;bottom:auto;top:50%;width:580px;max-height:88vh;border-radius:20px;border-bottom:1px solid var(--line);transform:translate(-50%,-50%)}
+  .sheet.wide{width:760px}
+  .sheet.tall{height:88vh}
+}
+.shead{display:flex;align-items:center;gap:10px;padding:12px 18px 4px}
+.shead h3{font-size:18px;font-weight:600;flex:1}
+.hero-s{height:250px;position:relative;background-size:cover;background-position:center;overflow:hidden}
+.hero-s .ib{position:absolute;top:14px;right:14px;background:rgba(27,17,21,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-color:var(--line2);color:var(--ink)}
+.dots{display:flex;gap:6px;justify-content:center;padding:6px 0 12px}
+.dots i{width:6px;height:6px;border-radius:5px;background:var(--line2);transition:all .35s}
+.dots i.on{width:24px;background:var(--acc)}
+.cardm{background:linear-gradient(135deg,#3b2431,#6e5040);border-radius:16px;padding:22px;margin:6px 0 14px;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ln>span,.rvl{transform:none;opacity:1}.rv .pcm{clip-path:none}}
 </style>
 </head>
