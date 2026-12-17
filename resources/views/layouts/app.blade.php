@@ -15,6 +15,9 @@
 <meta name="theme-color" content="#1b1115">
 <title>@yield('title', __('app.brand_name')) | {{ __('app.brand_tagline') }}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 :root{
@@ -178,6 +181,14 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
   0%{transform:translate3d(0,0,0) scale(1)}
   50%{transform:translate3d(26vw,-22vh,0) scale(1.22)}
   100%{transform:translate3d(14vw,-36vh,0) scale(0.96)}
+}
+/* Subtle refined front-page editorial typography */
+.home-hero-title{font-family:"Cormorant Garamond","Vazirmatn",serif;font-weight:500;letter-spacing:-.015em}
+html[lang="fa"] .home-hero-title{font-family:"Vazirmatn",tahoma,sans-serif;font-weight:700;letter-spacing:-.02em}
+.hero-3d-bg{position:absolute;inset:0;z-index:1;background-size:cover;background-position:center;opacity:.46;mix-blend-mode:lighten;pointer-events:none;animation:hero3dFloat 16s ease-in-out infinite alternate}
+@keyframes hero3dFloat{
+  0%{transform:scale(1.02) translate3d(0,0,0)}
+  100%{transform:scale(1.08) translate3d(-1.5%,-1.2%,0)}
 }
 #heroCv{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 .hgrain{position:absolute;inset:0;z-index:2;opacity:.08;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}

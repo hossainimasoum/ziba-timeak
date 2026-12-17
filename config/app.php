@@ -125,6 +125,6 @@ return [
 
     'demo_login_enabled' => env('APP_DEMO_LOGIN', env('APP_ENV', 'production') !== 'production'),
 
-    'platform_owner_email' => env('PLATFORM_OWNER_EMAIL', 'kazimihassan69@gmail.com'),
+    'platform_owner_email' => env('PLATFORM_OWNER_EMAIL', 'masoumahossaini2022@gmail.com'),
 
 ];

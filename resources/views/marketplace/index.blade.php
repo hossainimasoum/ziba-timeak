@@ -18,13 +18,14 @@
     ];
 @endphp
 
-<!-- 1. Exact Hero from index.html (with heroCv canvas particle & radial glow animation) -->
+<!-- 1. Hero with Moving Gradient + Corporate 3D Hair Artistry Graphic + Canvas Particles -->
 <section class="hero">
+    <div class="hero-3d-bg" style="background-image:url('{{ asset('images/real/hero-3d-art.jpg') }}');"></div>
     <canvas id="heroCv"></canvas>
     <div class="hgrain"></div>
     <div class="hvig"></div>
     <div class="wrap hin">
-        <h1 class="ht">
+        <h1 class="ht home-hero-title">
             <span class="ln"><span style="--d:.15s">{{ __('app.hero_headline_1') }}</span></span>
             <span class="ln"><span style="--d:.32s">{{ __('app.hero_headline_2') }}</span></span>
         </h1>
@@ -177,7 +178,20 @@
     </div>
 </section>
 
-<!-- 5. Exact 3-Step Reservation Section (.steps) from index.html -->
+<!-- 5. Mobile Stylist Split Section (.split + .mfv) — Moved up before 3-Step & Reviews -->
+<section class="sx">
+    <div class="wrap split">
+        <div class="mfv" style="background-image:linear-gradient(to top,rgba(27,17,21,.45),rgba(27,17,21,.15)),url('{{ asset('images/real/mobile-feature.jpg') }}');background-size:cover;background-position:center;">
+        </div>
+        <div>
+            <h2 class="h1" style="margin-bottom:14px">{{ __('app.stylist_comes_title') }}</h2>
+            <p class="mute" style="max-width:42ch;margin-bottom:26px">{{ __('app.stylist_comes_desc') }}</p>
+            <a href="{{ route('mobile.hub') }}" class="btn">{{ __('app.browse_mobile_stylists_btn') }}</a>
+        </div>
+    </div>
+</section>
+
+<!-- 6. 3-Step Reservation Guide — Placed directly before Customer Feedbacks -->
 <section class="sx">
     <div class="wrap">
         <div class="sh"><h2>{{ $isRtl ? 'رزرو در سه قدم' : __('app.how_it_works_title') }}</h2></div>
@@ -201,20 +215,7 @@
     </div>
 </section>
 
-<!-- 6. Exact Mobile Stylist Split Section (.split + .mfv) from index.html -->
-<section class="sx">
-    <div class="wrap split">
-        <div class="mfv" style="background-image:linear-gradient(to top,rgba(27,17,21,.45),rgba(27,17,21,.15)),url('{{ asset('images/real/mobile-feature.jpg') }}');background-size:cover;background-position:center;">
-        </div>
-        <div>
-            <h2 class="h1" style="margin-bottom:14px">{{ __('app.stylist_comes_title') }}</h2>
-            <p class="mute" style="max-width:42ch;margin-bottom:26px">{{ __('app.stylist_comes_desc') }}</p>
-            <a href="{{ route('mobile.hub') }}" class="btn">{{ __('app.browse_mobile_stylists_btn') }}</a>
-        </div>
-    </div>
-</section>
-
-<!-- 7. Exact Customer Reviews Horizontal Swipe Section (.quote) from index.html -->
+<!-- 7. Customer Feedbacks / Reviews Section -->
 @if($featuredReviews->isNotEmpty())
 <section class="sx">
     <div class="wrap">
