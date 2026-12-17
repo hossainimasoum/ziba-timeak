@@ -25,6 +25,8 @@ if not exist ".env" (
   "%PHP%" artisan key:generate --force
   if not exist "database\database.sqlite" type nul > "database\database.sqlite"
   "%PHP%" artisan migrate --force --seed
+) else (
+  powershell -NoProfile -Command "$c = Get-Content .env; if ($c -match '^APP_URL=https?://[^\s]*trycloudflare\.com') { $c -replace '^APP_URL=.*','APP_URL=http://127.0.0.1:8000' | Set-Content .env }"
 )
 
 rem ---- 3) Start the site and open the browser ----

@@ -15,6 +15,10 @@
             <a href="{{ $verificationUrl }}" style="display:inline-block;background:#0D0D0D;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:3px;font-size:14px;">
                 تأیید آدرس ایمیل
             </a>
+            <div style="margin-top:16px;padding:10px 12px;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;font-size:11.5px;color:#555555;line-height:1.7;">
+                لینک مستقیم (در صورت باز نشدن دکمه، در مرورگر کپی کنید):<br>
+                <span dir="ltr" style="display:inline-block;margin-top:4px;word-break:break-all;color:#0D0D0D;font-family:Consolas,monospace;">{{ $verificationUrl }}</span>
+            </div>
             @if($verificationCode)
                 <div style="margin-top:24px;padding:14px;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;">
                     <div style="font-size:12px;color:#666666;margin-bottom:4px;">کد تأیید ۶ رقمی (قابل استفاده در صفحه پروفایل):</div>
@@ -29,6 +33,10 @@
             <a href="{{ $verificationUrl }}" style="display:inline-block;background:#0D0D0D;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:3px;font-size:14px;">
                 Verify Email Address
             </a>
+            <div style="margin-top:16px;padding:10px 12px;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;font-size:11.5px;color:#555555;line-height:1.6;">
+                Direct link (copy &amp; paste into your browser if the button doesn't open):<br>
+                <span dir="ltr" style="display:inline-block;margin-top:4px;word-break:break-all;color:#0D0D0D;font-family:Consolas,monospace;">{{ $verificationUrl }}</span>
+            </div>
             @if($verificationCode)
                 <div style="margin-top:24px;padding:14px;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;">
                     <div style="font-size:12px;color:#666666;margin-bottom:4px;">6-Digit Verification Code (enter on Profile page if opening email on another network):</div>

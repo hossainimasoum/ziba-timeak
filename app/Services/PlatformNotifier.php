@@ -17,17 +17,25 @@ use Throwable;
 
 class PlatformNotifier
 {
+    public static function isLocalUrl(string $url): bool
+    {
+        return (bool) preg_match('/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i', $url);
+    }
+
     public static function publicBaseUrl(): string
     {
         $configuredBase = rtrim((string) config('app.url', 'http://127.0.0.1:8000'), '/');
-        $isConfiguredLocal = (bool) preg_match('/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i', $configuredBase);
-
-        if (! $isConfiguredLocal) {
-            return $configuredBase;
-        }
 
         if (! app()->runningInConsole() && request() && request()->getHost()) {
-            return rtrim(request()->getSchemeAndHttpHost(), '/');
+            $requestBase = rtrim(request()->getSchemeAndHttpHost(), '/');
+
+            // If the browser actually arrived via a public domain/tunnel, always use that exact live domain.
+            if (! self::isLocalUrl($requestBase)) {
+                return $requestBase;
+            }
+
+            // Browser is on localhost/LAN: use configured public APP_URL if set, otherwise use the browser's exact local host.
+            return self::isLocalUrl($configuredBase) ? $requestBase : $configuredBase;
         }
 
         return $configuredBase;

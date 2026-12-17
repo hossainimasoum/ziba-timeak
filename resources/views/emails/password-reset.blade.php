@@ -15,7 +15,11 @@
             <a href="{{ $resetUrl }}" style="display:inline-block;background:#0D0D0D;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:3px;font-size:14px;">
                 تنظیم رمز عبور جدید
             </a>
-            <p style="font-size:12px;color:#888888;margin:24px 0 0;line-height:1.7;">
+            <div style="margin-top:20px;padding:12px;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;font-size:12px;color:#555555;line-height:1.7;">
+                اگر دکمه بالا به دلیل فیلترینگ یا تغییر شبکه باز نشد، لینک مستقیم زیر را کپی کرده و در همان مرورگری که سایت در آن باز است وارد کنید:<br>
+                <span dir="ltr" style="display:inline-block;margin-top:6px;word-break:break-all;color:#0D0D0D;font-family:Consolas,monospace;">{{ $resetUrl }}</span>
+            </div>
+            <p style="font-size:12px;color:#888888;margin:20px 0 0;line-height:1.7;">
                 این لینک تا ۶۰ دقیقه معتبر است. اگر شما این درخواست را ثبت نکرده‌اید، نیازی به انجام کاری نیست.
             </p>
         @else
@@ -26,7 +30,11 @@
             <a href="{{ $resetUrl }}" style="display:inline-block;background:#0D0D0D;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:3px;font-size:14px;">
                 Set New Password
             </a>
-            <p style="font-size:12px;color:#888888;margin:24px 0 0;line-height:1.6;">
+            <div style="margin-top:20px;padding:12px;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;font-size:12px;color:#555555;line-height:1.6;">
+                If the button above does not open (for example due to VPN / network filtering), copy and paste this direct link into the browser where ZibaTime is running:<br>
+                <span dir="ltr" style="display:inline-block;margin-top:6px;word-break:break-all;color:#0D0D0D;font-family:Consolas,monospace;">{{ $resetUrl }}</span>
+            </div>
+            <p style="font-size:12px;color:#888888;margin:20px 0 0;line-height:1.6;">
                 This password reset link will expire in 60 minutes. If you did not request a password reset, no further action is required.
             </p>
         @endif
