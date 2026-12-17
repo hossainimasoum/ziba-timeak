@@ -1,27 +1,47 @@
-# ZibaTime – Run & Host Guide
+# ZibaTime – Run & Free Hosting Guide (Iran-Ready)
 
-## A) Run on any Windows PC (double‑click)
-1. Download the project (GitHub → **Code → Download ZIP**) and unzip it.
-2. Make sure PHP 8.2+ exists: install **XAMPP**, or copy the portable `php` folder to `.tools\php`.
-3. **Double‑click `START_ZIBATIME.bat`.**  
-   First run it creates `.env`, a SQLite database and demo data automatically, then opens http://127.0.0.1:8000.
-4. Demo logins are on the Sign‑in page (quick role chips). Close the black window to stop.
+All fonts (`Vazirmatn`, `Cormorant Garamond`), Tailwind runtime, and salon/stylist photographs are self-hosted locally inside `public/`, so ZibaTime loads with **zero external CDNs** and works reliably even under strict Iranian internet filtering.
 
-Manual alternative: `composer install` → copy `.env.example` to `.env` (set `DB_CONNECTION=sqlite`) → `php artisan key:generate` → `php artisan migrate --seed` → `php artisan serve`.
+---
 
-## B) Can GitHub host it?
-**GitHub Pages cannot run PHP/Laravel** (static files only). GitHub is where the *code* lives; a teacher can:
-- open https://github.com/hossainimasoum/ziba-timeak and **Download ZIP**, then follow section A, or
-- use **GitHub Codespaces** (free monthly quota): *Code → Codespaces → Create*, then run `composer install && cp .env.example .env && php artisan key:generate && php artisan migrate --seed && php artisan serve` and open the forwarded port 8000.
+## A) Run on Any Windows PC in 1 Click (Offline / Iran-Safe)
+1. Download the project (`https://github.com/hossainimasoum/ziba-timeak` → **Code → Download ZIP**) and unzip it.
+2. Ensure PHP 8.2+ is installed (**XAMPP** or portable `.tools\php`).
+3. Double-click **`START_ZIBATIME.bat`**.
+   - Creates `.env`, generates `APP_KEY`, creates & seeds `database/database.sqlite`, and opens `http://127.0.0.1:8000`.
 
-## C) Free real hosting (no money)
-| Option | Good for | Notes |
-|---|---|---|
-| **Render.com** (free web service, Docker) | Public demo link for the teacher | Connect the GitHub repo, use SQLite; sleeps when idle, data resets on redeploy |
-| **InfinityFree / 000webhost‑style PHP hosts** | Free PHP + MySQL | Upload files, import `database/schema/mysql_database.sql`, set `.env` DB values, point domain to `/public` |
-| **Cloudflare quick tunnel** (what we use now) | Instant demo from your own PC | `cloudflared tunnel --url http://127.0.0.1:8000`; works only while your PC is on |
+---
 
-Tip for presentations: the Cloudflare tunnel is the quickest; Render is best for a link that stays online.
+## B) Best 100% Free Forever Hosting (No Credit Card, Permanent Database, Accessible) — **Alwaysdata.com**
+Unlike US hosts that block Iranian IPs under OFAC rules or wipe containers on sleep, **Alwaysdata** (France/EU) has a **lifetime free plan** (no credit card, PHP 8.3, MySQL + SQLite, SSH, never sleeps, permanent database):
 
-## D) Commit rule
-Every change is committed with a clear message **before** every `git push`.
+1. Create a free account at `https://www.alwaysdata.com/en/register/` (choose account name e.g. `zibatime` → your live URL will be **`https://zibatime.alwaysdata.net`**).
+2. In Alwaysdata Admin Panel:
+   - **Environment → PHP:** choose **PHP 8.3**.
+   - **Advanced → SSH:** enable SSH access (or open the built-in **Web SSH** terminal in the browser).
+3. Run this single command inside SSH:
+   ```bash
+   bash <(curl -fsSL https://raw.githubusercontent.com/hossainimasoum/ziba-timeak/main/deploy-alwaysdata.sh)
+   ```
+4. In **Web → Sites → Edit default site**:
+   - Set **Type** to `PHP`
+   - Set **Root / Public directory** to `/home/<your-account>/zibatime/public`
+5. *(Optional for real Gmail emails)* Edit `/home/<your-account>/zibatime/.env` and fill in `MAIL_USERNAME` and `MAIL_PASSWORD` (Gmail App Password).
+
+---
+
+## C) Domestic Iranian Cloud Hosting (Zero VPN Inside Iran) — **Liara.ir**
+This repository includes [`liara.json`](liara.json) pre-configured for PHP 8.3 + persistent `database` and `storage` disks:
+```bash
+npm i -g @liara/cli
+liara login
+liara deploy
+```
+
+---
+
+## D) 1-Click Docker Cloud Deploy (**Render.com** / **Railway**)
+This repository includes [`Dockerfile`](Dockerfile), [`docker/entrypoint.sh`](docker/entrypoint.sh), and [`render.yaml`](render.yaml):
+1. Open Render.com → **New → Blueprint** (or **Web Service**) → connect `hossainimasoum/ziba-timeak`.
+2. Render automatically reads `render.yaml` & `Dockerfile`, runs migrations + seed data, and publishes your live `https://zibatime.onrender.com` URL.
+*(Note: Render is US-based, so users inside Iran may need a VPN to open `*.onrender.com`.)*

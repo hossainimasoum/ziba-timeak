@@ -1,0 +1,17 @@
+{
+  "platform": "laravel",
+  "app": "zibatime",
+  "laravel": {
+    "phpVersion": "8.3"
+  },
+  "disks": [
+    {
+      "name": "data",
+      "mountTo": "database"
+    },
+    {
+      "name": "storage",
+      "mountTo": "storage"
+    }
+  ]
+}
