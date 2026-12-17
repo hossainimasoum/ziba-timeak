@@ -1,47 +1,93 @@
-@props(['photos', 'storeRoute', 'deleteRouteName'])
+@php $isRtl = app()->getLocale() === 'fa'; @endphp
+<div class="card pad space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h3 class="big">{{ __('app.portfolio_gallery_title') }}</h3>
+            <p class="mute sm" style="margin-top:2px">{{ __('app.photo_max_size_hint') }}</p>
+        </div>
 
-<div class="v-card p-6 sm:p-8 space-y-6">
-    <div>
-        <h3 class="text-lg font-light v-text">{{ __('app.portfolio_gallery_title') }}</h3>
-        <p class="text-xs v-muted mt-1">{{ __('app.photo_max_size_hint') }}</p>
+        <div class="flex items-center gap-2">
+            @if($photos->count() > 3)
+                <button type="button" id="galleryViewAllBtn" onclick="toggleGalleryAll(this)" class="btn ghost s">
+                    {{ $isRtl ? 'مشاهده همه (' . $photos->count() . ')' : 'View All (' . $photos->count() . ')' }}
+                </button>
+            @endif
+            @if($photos->count() < 6)
+                <button type="button" onclick="document.getElementById('addPhotoPanel').classList.toggle('hidden')" class="btn s">
+                    + {{ $isRtl ? 'افزودن عکس جدید' : 'Add Photo' }}
+                </button>
+            @else
+                <span class="tag warn">{{ __('app.gallery_limit_reached') }}</span>
+            @endif
+        </div>
     </div>
 
-    <form method="POST" action="{{ $storeRoute }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-        @csrf
-        <div>
-            <label class="block text-[11px] v-muted mb-1">{{ __('app.photo_file_label') }}</label>
-            <input type="file" name="photo" accept="image/*" required class="w-full vand-input px-2.5 py-1.5 text-xs">
+    <!-- Collapsible Add Photo Panel (Opens cleanly when clicking "+ Add Photo") -->
+    @if($photos->count() < 6)
+        <div id="addPhotoPanel" class="{{ $photos->isEmpty() ? '' : 'hidden' }} demo" style="margin-top:4px;">
+            <form method="POST" action="{{ $storeRoute }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                @csrf
+                <div>
+                    <label class="l">{{ __('app.photo_file_label') }}</label>
+                    <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,.gif" required class="inp" style="padding:9px">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.caption_en_label') }} *</label>
+                    <input type="text" name="caption_en" required placeholder="{{ $isRtl ? 'مثال: Skin Fade Haircut' : 'e.g. Skin Fade Haircut' }}" class="inp">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.caption_fa_label') }}</label>
+                    <input type="text" name="caption_fa" dir="rtl" data-persian-field placeholder="مثال: فید کلاسیک" class="inp">
+                </div>
+                <div>
+                    <button type="submit" class="btn block s">{{ __('app.upload_photo_btn') }}</button>
+                </div>
+            </form>
         </div>
-        <div>
-            <label class="block text-[11px] v-muted mb-1">{{ __('app.caption_en_label') }}</label>
-            <input type="text" name="caption_en" class="w-full vand-input px-3 py-2 text-xs">
-        </div>
-        <div>
-            <label class="block text-[11px] v-muted mb-1">{{ __('app.caption_fa_label') }}</label>
-            <input type="text" name="caption_fa" dir="rtl" class="w-full vand-input px-3 py-2 text-xs">
-        </div>
-        <button type="submit" class="v-btn-primary px-4 py-2 text-xs font-normal">
-            {{ __('app.upload_photo_btn') }}
-        </button>
-    </form>
+    @endif
 
+    <!-- Recent Added Photos Grid (Shows top 3 recent by default, "View All" expands rest) -->
     @if($photos->isNotEmpty())
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
-            @foreach($photos as $photo)
-                <div class="rounded-[3px] border v-border v-surface-alt p-2 space-y-2">
-                    <div class="aspect-[4/3] overflow-hidden rounded-[2px]">
-                        <img src="{{ route('photos.show', $photo) }}" alt="{{ $photo->displayCaption() }}" class="w-full h-full object-cover">
-                    </div>
-                    <div class="flex items-center justify-between gap-2 px-1 text-[11px]">
-                        <span class="v-muted truncate">{{ $photo->displayCaption() ?: '—' }}</span>
-                        <form method="POST" action="{{ route($deleteRouteName, $photo) }}">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            @foreach($photos as $idx => $photo)
+                <div class="card gallery-item {{ $idx >= 3 ? 'hidden' : '' }}" style="overflow:hidden;border-radius:14px;">
+                    <div style="position:relative;aspect-ratio:4/3;overflow:hidden;">
+                        <img src="{{ route('photos.show', $photo) }}" alt="{{ $photo->displayCaption() ?: 'Portfolio' }}"
+                             style="width:100%;height:100%;object-fit:cover;display:block;">
+                        <form method="POST" action="{{ route($deleteRouteName, $photo) }}"
+                              onsubmit="return confirm('{{ $isRtl ? 'این عکس حذف شود؟' : 'Delete this photo?' }}')"
+                              style="position:absolute;top:10px;inset-inline-end:10px;">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="v-muted hover:underline">{{ __('app.delete_label') }}</button>
+                            <button type="submit" class="btn bad s" style="min-height:30px;padding:0 12px;font-size:11.5px;">
+                                {{ __('app.delete_label') }}
+                            </button>
                         </form>
+                    </div>
+                    <div style="padding:12px 14px;">
+                        <div class="b sm">{{ $photo->displayCaption() ?: ($isRtl ? 'نمونه کار' : 'Showcase Work') }}</div>
+                        @if($photo->caption_en && $photo->caption_fa)
+                            <div class="mute sm">{{ app()->getLocale() === 'fa' ? $photo->caption_en : $photo->caption_fa }}</div>
+                        @endif
                     </div>
                 </div>
             @endforeach
         </div>
+    @else
+        <div class="empty" style="padding:26px 10px">{{ $isRtl ? 'هنوز عکسی اضافه نکرده‌اید. روی «افزودن عکس جدید» کلیک کنید.' : 'No showcase photos yet. Click "+ Add Photo" above to upload your work.' }}</div>
     @endif
 </div>
+
+<script>
+function toggleGalleryAll(btn) {
+    var expanded = btn.dataset.expanded === '1';
+    var items = document.querySelectorAll('.gallery-item');
+    items.forEach(function (el, idx) {
+        el.classList.toggle('hidden', expanded ? (idx >= 3) : false);
+    });
+    btn.dataset.expanded = expanded ? '0' : '1';
+    btn.textContent = expanded
+        ? @json($isRtl ? 'مشاهده همه' : 'View All') + ' (' + items.length + ')'
+        : @json($isRtl ? 'نمایش ۳ عکس اخیر' : 'Show Recent 3');
+}
+</script>

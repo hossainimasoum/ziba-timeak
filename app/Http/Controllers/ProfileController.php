@@ -8,8 +8,10 @@ use App\Services\PlatformNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -45,6 +47,7 @@ class ProfileController extends Controller
             'phone' => ['required', 'string', 'max:30'],
             'city' => ['required', 'string', 'max:100'],
             'preferred_locale' => ['required', Rule::in(['en', 'fa'])],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:15360'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
 
@@ -54,6 +57,13 @@ class ProfileController extends Controller
             'city' => $validated['city'],
             'preferred_locale' => $validated['preferred_locale'],
         ];
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar_path) {
+                Storage::disk('local')->delete($user->avatar_path);
+            }
+            $updates['avatar_path'] = $request->file('avatar')->store('avatars', 'local');
+        }
 
         if (filled($validated['email'] ?? null) && strtolower(trim($validated['email'])) !== strtolower($user->email)) {
             $updates['email'] = trim($validated['email']);
@@ -68,6 +78,24 @@ class ProfileController extends Controller
         session(['locale' => $validated['preferred_locale']]);
 
         return back()->with('success', __('app.profile_updated_success'));
+    }
+
+    public function deleteAvatar(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->avatar_path) {
+            Storage::disk('local')->delete($user->avatar_path);
+            $user->update(['avatar_path' => null]);
+        }
+
+        return back()->with('success', app()->getLocale() === 'fa' ? 'تصویر پروفایل حذف شد.' : 'Profile photo removed.');
+    }
+
+    public function serveAvatar(User $user): StreamedResponse
+    {
+        abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
+
+        return Storage::disk('local')->response($user->avatar_path);
     }
 
     public function switchDemoRole(Request $request, string $role): RedirectResponse

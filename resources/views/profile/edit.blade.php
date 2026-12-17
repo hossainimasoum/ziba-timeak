@@ -18,10 +18,25 @@
     </div>
 
     <div class="card pad center" style="padding:30px">
-        <span class="av" style="width:76px;height:76px;margin:0 auto;font-size:26px;background:#8d6347">{{ $initial }}</span>
+        @if($user->avatar_path)
+            <img src="{{ route('avatars.show', $user) }}" alt="{{ $user->name }}"
+                 style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin:0 auto;display:block;border:2px solid var(--acc)">
+        @else
+            <span class="av" style="width:84px;height:84px;margin:0 auto;font-size:28px;background:#8d6347">{{ $initial }}</span>
+        @endif
         <div class="big" style="margin-top:12px">{{ $user->name }}</div>
         <div class="mute" dir="ltr">{{ $user->phone ?: $user->email }}</div>
         <div class="faint sm" dir="ltr" style="margin-top:4px">{{ $user->email }} • {{ __('app.roles.' . $user->role) }}</div>
+
+        @if($user->avatar_path)
+            <form method="POST" action="{{ route('profile.avatar.delete') }}" style="margin-top:12px">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn ghost s" style="color:var(--bad);border-color:rgba(232,131,127,.4)">
+                    {{ app()->getLocale() === 'fa' ? 'حذف تصویر پروفایل' : 'Delete Profile Photo' }}
+                </button>
+            </form>
+        @endif
 
         @if(! $user->hasVerifiedEmail())
             <div style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px">
@@ -41,10 +56,14 @@
     <!-- Edit Name & Account Details -->
     <div class="card pad" style="margin-top:16px">
         <div class="b" style="margin-bottom:6px">{{ __('app.edit_profile_section') }}</div>
-        <form method="POST" action="{{ route('profile.update') }}">
+        <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                    <label class="l">{{ app()->getLocale() === 'fa' ? 'تصویر پروفایل (JPG, PNG, WEBP — تا ۱۵ مگابایت)' : 'Profile Photo (JPG, PNG, WEBP — up to 15 MB)' }}</label>
+                    <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif" class="inp" style="padding:10px">
+                </div>
                 <div>
                     <label class="l">{{ __('app.full_name') }}</label>
                     <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="inp">

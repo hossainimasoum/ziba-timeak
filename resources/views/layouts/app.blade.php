@@ -35,7 +35,20 @@
   --v-warn:var(--warn); --v-bad:var(--bad); --v-shadow:rgba(0,0,0,.4); --v-glass:var(--glass);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#6e5040 #1b1115}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#1b1115}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#5a3b48,#a98c63);border-radius:999px;border:2px solid #1b1115}
+::-webkit-scrollbar-thumb:hover{background:#cdb089}
+select.inp,select.vand-input,select.sel{appearance:none;-webkit-appearance:none;background-color:#251a1f;color:#f3ebe4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cdb089' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:{{ $isRtl ? '14px' : 'calc(100% - 14px)' }} center;padding-inline-end:40px;cursor:pointer}
+select.inp option,select.vand-input option,select.sel option{background-color:#251a1f;color:#f3ebe4;padding:10px}
+select.inp option:checked,select.vand-input option:checked,select.sel option:checked{background-color:#3b2431;color:#cdb089}
+.fa-warn-msg{font-size:11.5px;color:var(--warn);margin-top:5px;display:none}
+.fa-warn-msg.show{display:block}
+.panel-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:6px;background:var(--s1);border:1px solid var(--line);border-radius:16px;margin-bottom:22px}
+.panel-tabs button{padding:9px 18px;border-radius:12px;font-size:13.5px;color:var(--mute);transition:all .25s var(--ease);display:inline-flex;align-items:center;gap:7px}
+.panel-tabs button:hover{color:var(--ink)}
+.panel-tabs button.on{background:var(--acc);color:var(--on-acc);font-weight:600}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn","Vazir","IRANSans",-apple-system,Tahoma,system-ui,sans-serif;font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body.noscroll{overflow:hidden}
 a{color:inherit;text-decoration:none}
@@ -255,12 +268,7 @@ footer.ft{border-top:1px solid var(--line);padding:clamp(48px,7vw,90px) 0 36px}
 /* ===== ورود و ثبت‌نام ===== */
 .auth{min-height:100svh;display:grid}
 @media (min-width:900px){.auth{grid-template-columns:1fr 1fr}}
-.auth-vis{display:none;position:relative;background:radial-gradient(circle at 25% 18%,rgba(255,232,205,.26),transparent 42%),linear-gradient(150deg,#4b2d3d,#7b5a45 90%);background-size:180% 180%;animation:authGradFlow 12s ease-in-out infinite alternate;overflow:hidden}
-@keyframes authGradFlow{
-  0%{background-position:0% 50%}
-  50%{background-position:100% 35%}
-  100%{background-position:30% 100%}
-}
+.auth-vis{display:none;position:relative;background-image:linear-gradient(to top,rgba(27,17,21,.92) 8%,rgba(27,17,21,.35) 55%,rgba(75,45,61,.45) 100%),url('{{ asset('images/real/auth-bg.jpg') }}');background-size:cover;background-position:center;overflow:hidden}
 @media (min-width:900px){.auth-vis{display:flex;align-items:flex-end;padding:56px}}
 .auth-vis .q{font-size:clamp(28px,3vw,44px);font-weight:200;line-height:1.5;position:relative;z-index:1}
 .auth-vis .deco{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);color:rgba(255,236,210,.14)}
@@ -570,7 +578,33 @@ body[data-page=panel] #pnav{display:flex}
     document.addEventListener('click', function (e) {
       if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
     }, true);
-  })();
+    // Live Persian-field warning helper (warns when empty or when Latin/English letters are typed in Persian fields)
+  document.querySelectorAll('[data-persian-field]').forEach(function (input) {
+    var msgEl = document.createElement('div');
+    msgEl.className = 'fa-warn-msg';
+    input.insertAdjacentElement('afterend', msgEl);
+
+    function checkPersianField() {
+      var val = (input.value || '').trim();
+      var hasLatin = /[A-Za-z]/.test(val);
+      if (val === '') {
+        msgEl.textContent = @json($isRtl ? '⚠ لطفاً این فیلد فارسی را تکمیل کنید (اختیاری ولی برای نمایش بهتر در نسخه فارسی توصیه می‌شود).' : '⚠ Persian field is empty — recommended for Persian (RTL) visitors.');
+        msgEl.classList.add('show');
+      } else if (hasLatin) {
+        msgEl.textContent = @json($isRtl ? '⚠ حروف انگلیسی وارد شده است! لطفاً متن فارسی تایپ کنید.' : '⚠ English letters detected in a Persian field — please type Persian text here.');
+        msgEl.classList.add('show');
+      } else {
+        msgEl.classList.remove('show');
+      }
+    }
+
+    input.addEventListener('input', checkPersianField);
+    input.addEventListener('blur', checkPersianField);
+    if ((input.value || '').trim() === '' || /[A-Za-z]/.test(input.value || '')) {
+      checkPersianField();
+    }
+  });
+})();
 
   // Scroll-reveal clip-path animation (.rv -> .in) exact from index.html
   var rvs = document.querySelectorAll('.rv:not(.in)');
@@ -606,6 +640,32 @@ body[data-page=panel] #pnav{display:flex}
       setTimeout(function () { pre.remove(); }, 1150);
     });
   }
+  // Live Persian-field warning helper (warns when empty or when Latin/English letters are typed in Persian fields)
+  document.querySelectorAll('[data-persian-field]').forEach(function (input) {
+    var msgEl = document.createElement('div');
+    msgEl.className = 'fa-warn-msg';
+    input.insertAdjacentElement('afterend', msgEl);
+
+    function checkPersianField() {
+      var val = (input.value || '').trim();
+      var hasLatin = /[A-Za-z]/.test(val);
+      if (val === '') {
+        msgEl.textContent = @json($isRtl ? '⚠ لطفاً این فیلد فارسی را تکمیل کنید (اختیاری ولی برای نمایش بهتر در نسخه فارسی توصیه می‌شود).' : '⚠ Persian field is empty — recommended for Persian (RTL) visitors.');
+        msgEl.classList.add('show');
+      } else if (hasLatin) {
+        msgEl.textContent = @json($isRtl ? '⚠ حروف انگلیسی وارد شده است! لطفاً متن فارسی تایپ کنید.' : '⚠ English letters detected in a Persian field — please type Persian text here.');
+        msgEl.classList.add('show');
+      } else {
+        msgEl.classList.remove('show');
+      }
+    }
+
+    input.addEventListener('input', checkPersianField);
+    input.addEventListener('blur', checkPersianField);
+    if ((input.value || '').trim() === '' || /[A-Za-z]/.test(input.value || '')) {
+      checkPersianField();
+    }
+  });
 })();
 
 @auth
@@ -664,6 +724,32 @@ body[data-page=panel] #pnav{display:flex}
   }
   refreshNotifications();
   setInterval(refreshNotifications, 8000);
+  // Live Persian-field warning helper (warns when empty or when Latin/English letters are typed in Persian fields)
+  document.querySelectorAll('[data-persian-field]').forEach(function (input) {
+    var msgEl = document.createElement('div');
+    msgEl.className = 'fa-warn-msg';
+    input.insertAdjacentElement('afterend', msgEl);
+
+    function checkPersianField() {
+      var val = (input.value || '').trim();
+      var hasLatin = /[A-Za-z]/.test(val);
+      if (val === '') {
+        msgEl.textContent = @json($isRtl ? '⚠ لطفاً این فیلد فارسی را تکمیل کنید (اختیاری ولی برای نمایش بهتر در نسخه فارسی توصیه می‌شود).' : '⚠ Persian field is empty — recommended for Persian (RTL) visitors.');
+        msgEl.classList.add('show');
+      } else if (hasLatin) {
+        msgEl.textContent = @json($isRtl ? '⚠ حروف انگلیسی وارد شده است! لطفاً متن فارسی تایپ کنید.' : '⚠ English letters detected in a Persian field — please type Persian text here.');
+        msgEl.classList.add('show');
+      } else {
+        msgEl.classList.remove('show');
+      }
+    }
+
+    input.addEventListener('input', checkPersianField);
+    input.addEventListener('blur', checkPersianField);
+    if ((input.value || '').trim() === '' || /[A-Za-z]/.test(input.value || '')) {
+      checkPersianField();
+    }
+  });
 })();
 @endauth
 </script>

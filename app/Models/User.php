@@ -18,6 +18,7 @@ use Illuminate\Notifications\Notifiable;
     'phone',
     'role',
     'preferred_locale',
+    'avatar_path',
     'is_active',
     'city',
     'password',

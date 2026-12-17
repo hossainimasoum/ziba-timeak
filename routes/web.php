@@ -25,6 +25,7 @@ Route::get('/providers/{type}/{id}/slots', [MarketplaceController::class, 'avail
     ->whereIn('type', ['salon', 'mobile_stylist'])
     ->name('providers.slots');
 Route::get('/photos/{photo}', [MarketplaceController::class, 'servePhoto'])->name('photos.show');
+Route::get('/avatars/{user}', [ProfileController::class, 'serveAvatar'])->name('avatars.show');
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
 
 // Authentication (guest only)
@@ -51,6 +52,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
     Route::post('/profile/switch-role/{role}', [ProfileController::class, 'switchDemoRole'])->name('profile.switch_role');
     Route::post('/email/verify-code', [ProfileController::class, 'verifyCode'])
         ->middleware('throttle:10,1')
@@ -116,9 +118,12 @@ Route::middleware(['auth', 'role:platform_owner,admin'])->prefix('admin')->name(
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::post('/staff', [AdminController::class, 'createStaffAdmin'])->name('staff.store');
     Route::patch('/salons/{salon}/status', [AdminController::class, 'updateSalonStatus'])->name('salons.status');
+    Route::delete('/salons/{salon}', [AdminController::class, 'deleteSalon'])->name('salons.delete');
     Route::patch('/stylists/{stylist}/status', [AdminController::class, 'updateStylistStatus'])->name('stylists.status');
+    Route::delete('/stylists/{stylist}', [AdminController::class, 'deleteStylist'])->name('stylists.delete');
     Route::patch('/bookings/{booking}/status', [AdminController::class, 'updateBookingStatus'])->name('bookings.status');
     Route::patch('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+    Route::delete('/users/{user}', [AdminController::class, 'deleteUser'])->name('users.delete');
     Route::patch('/reports/{report}', [AdminController::class, 'updateReport'])->name('reports.update');
     Route::patch('/reviews/{review}/toggle', [AdminController::class, 'toggleReviewVisibility'])->name('reviews.toggle');
 });

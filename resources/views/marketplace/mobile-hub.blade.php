@@ -25,13 +25,15 @@
         @forelse($stylists as $idx => $stylist)
             @php
                 $firstPhoto = $stylist->photos()->first();
+                $stylistPool = [
+                    asset('images/real/stylist-1.jpg'),
+                    asset('images/real/stylist-2.jpg'),
+                    asset('images/real/stylist-3.jpg'),
+                    asset('images/real/stylist-4.jpg'),
+                ];
                 $portraitUrl = $firstPhoto
                     ? route('photos.show', $firstPhoto)
-                    : match ($stylist->specialty) {
-                        'mens_barber' => asset('images/barber-portrait.jpg'),
-                        'womens_stylist' => asset('images/stylist-portrait.jpg'),
-                        default => asset('images/stylist-mobile.jpg'),
-                    };
+                    : $stylistPool[((int) $stylist->id + $idx) % count($stylistPool)];
             @endphp
             <div>
                 <a href="{{ route('stylists.show', $stylist->slug) }}" class="bcd tap">

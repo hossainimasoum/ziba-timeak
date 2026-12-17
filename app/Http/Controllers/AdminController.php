@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\PlatformNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -134,6 +135,41 @@ class AdminController extends Controller
         $user->update($validated);
 
         return back()->with('success', __('app.user_updated_success'));
+    }
+
+    public function deleteUser(Request $request, User $user): RedirectResponse
+    {
+        $actor = $request->user();
+
+        if ($user->isPlatformOwner() || (int) $user->id === (int) $actor->id) {
+            abort(403, __('app.owner_account_protected'));
+        }
+
+        if (! $actor->isPlatformOwner() && $user->isAdminOrOwner()) {
+            abort(403, __('app.unauthorized_action'));
+        }
+
+        if ($user->avatar_path) {
+            Storage::disk('local')->delete($user->avatar_path);
+        }
+
+        $user->delete();
+
+        return back()->with('success', app()->getLocale() === 'fa' ? 'کاربر با موفقیت حذف شد.' : 'User permanently removed.');
+    }
+
+    public function deleteSalon(Salon $salon): RedirectResponse
+    {
+        $salon->delete();
+
+        return back()->with('success', app()->getLocale() === 'fa' ? 'سالن با موفقیت حذف شد.' : 'Salon permanently removed.');
+    }
+
+    public function deleteStylist(MobileStylist $stylist): RedirectResponse
+    {
+        $stylist->delete();
+
+        return back()->with('success', app()->getLocale() === 'fa' ? 'آرایشگر سیار با موفقیت حذف شد.' : 'Mobile stylist permanently removed.');
     }
 
     public function updateBookingStatus(Request $request, Booking $booking): RedirectResponse

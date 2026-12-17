@@ -616,5 +616,24 @@ class SalonPlatformTest extends TestCase
 
         $this->assertSame('سارا احمدی جدید', $customer->fresh()->name);
         $this->assertSame('sara.updated@zibatime.test', $customer->fresh()->email);
+
+        // Inactive salon owner is hidden from public marketplace
+        $ownerUser = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $ownerUser->update(['is_active' => false]);
+        $this->get('/salons')->assertOk()->assertDontSee('Royal Blade Barbershop');
+        $ownerUser->update(['is_active' => true]);
+
+        // Admin can permanently delete a customer user and a salon
+        $admin = User::where('role', User::ROLE_PLATFORM_OWNER)->firstOrFail();
+        $tempUser = User::create([
+            'name' => 'Temp Delete Me',
+            'email' => 'deleteme@zibatime.test',
+            'phone' => '09120000001',
+            'city' => 'Tehran',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => 'secret1234',
+        ]);
+        $this->actingAs($admin)->delete("/admin/users/{$tempUser->id}")->assertRedirect();
+        $this->assertDatabaseMissing('users', ['id' => $tempUser->id]);
     }
 }

@@ -33,6 +33,7 @@ class MarketplaceController extends Controller
         if ($type === 'all' || $type === 'salon') {
             $salons = Salon::query()
                 ->where('status', 'approved')
+                ->whereHas('owner', fn ($uq) => $uq->where('is_active', true))
                 ->when($q !== '', function ($query) use ($q) {
                     $query->where(function ($sub) use ($q) {
                         $sub->where('name_en', 'like', "%{$q}%")
@@ -60,6 +61,7 @@ class MarketplaceController extends Controller
         if ($type === 'all' || $type === 'mobile_stylist') {
             $stylists = MobileStylist::query()
                 ->where('status', 'approved')
+                ->whereHas('user', fn ($uq) => $uq->where('is_active', true))
                 ->when($q !== '', function ($query) use ($q) {
                     $query->where(function ($sub) use ($q) {
                         $sub->where('display_name_en', 'like', "%{$q}%")
@@ -85,8 +87,8 @@ class MarketplaceController extends Controller
         }
 
         $cityColumn = app()->getLocale() === 'fa' ? 'city_fa' : 'city_en';
-        $cities = Salon::where('status', 'approved')->pluck($cityColumn)
-            ->merge(MobileStylist::where('status', 'approved')->pluck($cityColumn))
+        $cities = Salon::where('status', 'approved')->whereHas('owner', fn ($uq) => $uq->where('is_active', true))->pluck($cityColumn)
+            ->merge(MobileStylist::where('status', 'approved')->whereHas('user', fn ($uq) => $uq->where('is_active', true))->pluck($cityColumn))
             ->filter()
             ->unique()
             ->sort()
@@ -95,8 +97,10 @@ class MarketplaceController extends Controller
         $featuredServices = Service::query()
             ->where('is_active', true)
             ->where(function ($query) {
-                $query->whereHasMorph('serviceable', [Salon::class, MobileStylist::class], function ($q) {
-                    $q->where('status', 'approved');
+                $query->whereHasMorph('serviceable', [Salon::class], function ($q) {
+                    $q->where('status', 'approved')->whereHas('owner', fn ($uq) => $uq->where('is_active', true));
+                })->orWhereHasMorph('serviceable', [MobileStylist::class], function ($q) {
+                    $q->where('status', 'approved')->whereHas('user', fn ($uq) => $uq->where('is_active', true));
                 });
             })
             ->with('serviceable')
@@ -135,8 +139,10 @@ class MarketplaceController extends Controller
         $services = Service::query()
             ->where('is_active', true)
             ->where(function ($query) {
-                $query->whereHasMorph('serviceable', [Salon::class, MobileStylist::class], function ($q) {
-                    $q->where('status', 'approved');
+                $query->whereHasMorph('serviceable', [Salon::class], function ($q) {
+                    $q->where('status', 'approved')->whereHas('owner', fn ($uq) => $uq->where('is_active', true));
+                })->orWhereHasMorph('serviceable', [MobileStylist::class], function ($q) {
+                    $q->where('status', 'approved')->whereHas('user', fn ($uq) => $uq->where('is_active', true));
                 });
             })
             ->with('serviceable')
@@ -177,6 +183,7 @@ class MarketplaceController extends Controller
 
         $salons = Salon::query()
             ->where('status', 'approved')
+            ->whereHas('owner', fn ($uq) => $uq->where('is_active', true))
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($sub) use ($q) {
                     $sub->where('name_en', 'like', "%{$q}%")
@@ -208,6 +215,7 @@ class MarketplaceController extends Controller
     {
         $stylists = MobileStylist::query()
             ->where('status', 'approved')
+            ->whereHas('user', fn ($uq) => $uq->where('is_active', true))
             ->with(['activeServices', 'visibleReviews'])
             ->withCount(['activeServices', 'visibleReviews'])
             ->latest()
@@ -230,6 +238,7 @@ class MarketplaceController extends Controller
     {
         $provider = Salon::where('slug', $slug)
             ->where('status', 'approved')
+            ->whereHas('owner', fn ($uq) => $uq->where('is_active', true))
             ->with(['activeServices', 'visibleReviews.customer', 'photos'])
             ->firstOrFail();
 
@@ -243,6 +252,7 @@ class MarketplaceController extends Controller
     {
         $provider = MobileStylist::where('slug', $slug)
             ->where('status', 'approved')
+            ->whereHas('user', fn ($uq) => $uq->where('is_active', true))
             ->with(['activeServices', 'visibleReviews.customer', 'photos'])
             ->firstOrFail();
 

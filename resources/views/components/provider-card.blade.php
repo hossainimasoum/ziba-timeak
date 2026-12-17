@@ -6,17 +6,21 @@
     $rating = $provider->averageRating();
     $minPrice = $provider->activeServices()->min('price');
     $firstPhoto = $provider->photos()->first();
-    $fallbackImg = $isSalon
-        ? match ($provider->category) {
-            'mens_barbershop' => asset('images/salon-barber.jpg'),
-            'womens_salon' => asset('images/salon-beauty.jpg'),
-            default => asset('images/salon-unisex.jpg'),
-        }
-        : match ($provider->specialty) {
-            'mens_barber' => asset('images/barber-portrait.jpg'),
-            'womens_stylist' => asset('images/stylist-portrait.jpg'),
-            default => asset('images/stylist-mobile.jpg'),
-        };
+    $salonPool = [
+        asset('images/real/salon-1.jpg'),
+        asset('images/real/salon-2.jpg'),
+        asset('images/real/salon-3.jpg'),
+        asset('images/real/salon-4.jpg'),
+        asset('images/real/salon-5.jpg'),
+    ];
+    $stylistPool = [
+        asset('images/real/stylist-1.jpg'),
+        asset('images/real/stylist-2.jpg'),
+        asset('images/real/stylist-3.jpg'),
+        asset('images/real/stylist-4.jpg'),
+    ];
+    $slotIndex = ((int) $provider->id + (int) $index) % ($isSalon ? count($salonPool) : count($stylistPool));
+    $fallbackImg = $isSalon ? $salonPool[$slotIndex] : $stylistPool[$slotIndex];
     $photoUrl = $firstPhoto ? route('photos.show', $firstPhoto) : $fallbackImg;
     $bgStyle = "background-image:url('{$photoUrl}')";
     $isMen = $isSalon ? ($provider->category === 'mens_barbershop') : ($provider->specialty === 'mens_barber');

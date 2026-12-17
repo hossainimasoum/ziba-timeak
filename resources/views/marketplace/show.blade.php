@@ -11,19 +11,24 @@
     $reviews = $provider->visibleReviews;
     $services = $provider->activeServices;
     $photos = $provider->photos;
+    $salonPool = [
+        asset('images/real/salon-1.jpg'),
+        asset('images/real/salon-2.jpg'),
+        asset('images/real/salon-3.jpg'),
+        asset('images/real/salon-4.jpg'),
+        asset('images/real/salon-5.jpg'),
+    ];
+    $stylistPool = [
+        asset('images/real/stylist-1.jpg'),
+        asset('images/real/stylist-2.jpg'),
+        asset('images/real/stylist-3.jpg'),
+        asset('images/real/stylist-4.jpg'),
+    ];
     $bgImage = $photos->first()
         ? route('photos.show', $photos->first())
         : ($isSalon
-            ? match ($provider->category) {
-                'mens_barbershop' => asset('images/salon-barber.jpg'),
-                'womens_salon' => asset('images/salon-beauty.jpg'),
-                default => asset('images/salon-unisex.jpg'),
-            }
-            : match ($provider->specialty) {
-                'mens_barber' => asset('images/barber-portrait.jpg'),
-                'womens_stylist' => asset('images/stylist-portrait.jpg'),
-                default => asset('images/stylist-mobile.jpg'),
-            });
+            ? $salonPool[((int) $provider->id) % count($salonPool)]
+            : $stylistPool[((int) $provider->id) % count($stylistPool)]);
 
     $isCustomer = auth()->check() && auth()->user()->role === 'customer';
     $ctaLabel = $isCustomer
