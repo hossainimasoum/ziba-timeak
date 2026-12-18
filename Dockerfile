@@ -32,9 +32,9 @@ COPY . /app
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
   && chmod +x /app/docker/entrypoint.sh \
   && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache database \
-  && chmod -R 775 storage bootstrap/cache database
+  && chmod -R 777 storage bootstrap/cache database
 
-ENV PORT=8000
-EXPOSE 8000
+ENV PORT=7860
+EXPOSE 7860
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
