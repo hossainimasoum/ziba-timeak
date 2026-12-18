@@ -25,15 +25,17 @@ class SlotAvailabilityService
         }
 
         $day = Carbon::parse($date)->startOfDay();
-        $dayKey = strtolower($day->format('D'));
-        $schedule = is_array($provider->working_schedule) ? $provider->working_schedule : null;
+        $dayKey = strtolower(substr($day->format('D'), 0, 3));
+        $schedule = $provider->resolvedWorkingSchedule();
+        $daySchedule = $schedule[$dayKey] ?? null;
 
-        if ($schedule && isset($schedule[$dayKey]) && is_array($schedule[$dayKey])) {
-            if (empty($schedule[$dayKey]['open'])) {
-                return [];
-            }
-            $startTime = (string) ($schedule[$dayKey]['start'] ?? '09:00');
-            $endTime = (string) ($schedule[$dayKey]['end'] ?? '21:00');
+        if (is_array($daySchedule) && ! ($daySchedule['enabled'] ?? true)) {
+            return [];
+        }
+
+        if (is_array($daySchedule)) {
+            $startTime = $daySchedule['start'];
+            $endTime = $daySchedule['end'];
         } else {
             [$startTime, $endTime] = self::parseHours($provider instanceof Salon ? $provider->opening_hours : null);
         }
@@ -81,16 +83,16 @@ class SlotAvailabilityService
     {
         $endAt = $startAt->copy()->addMinutes($durationMinutes);
 
-        $dayKey = strtolower($startAt->format('D'));
-        $schedule = is_array($provider->working_schedule) ? $provider->working_schedule : null;
-        if ($schedule && isset($schedule[$dayKey]) && is_array($schedule[$dayKey])) {
-            if (empty($schedule[$dayKey]['open'])) {
-                return true;
-            }
-            $dayOpen = $startAt->copy()->startOfDay()->setTimeFromTimeString((string) ($schedule[$dayKey]['start'] ?? '09:00'));
-            $dayClose = $startAt->copy()->startOfDay()->setTimeFromTimeString((string) ($schedule[$dayKey]['end'] ?? '21:00'));
-            if ($startAt->lt($dayOpen) || $endAt->gt($dayClose)) {
-                return true;
+        if (! empty($provider->working_schedule)) {
+            $dayKey = strtolower(substr($startAt->format('D'), 0, 3));
+            $dayCfg = $provider->resolvedWorkingSchedule()[$dayKey] ?? null;
+            if (is_array($dayCfg)) {
+                if (! ($dayCfg['enabled'] ?? true)) {
+                    return true;
+                }
+                if ($startAt->format('H:i') < $dayCfg['start'] || $endAt->format('H:i') > $dayCfg['end']) {
+                    return true;
+                }
             }
         }
 

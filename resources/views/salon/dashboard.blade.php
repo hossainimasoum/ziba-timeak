@@ -46,56 +46,59 @@
         @if($salon)
             <button type="button" data-ptab="services" onclick="switchSalonTab('services')">{{ __('app.salon_services_tab') }} ({{ $services->count() }})</button>
             <button type="button" data-ptab="gallery" onclick="switchSalonTab('gallery')">{{ __('app.portfolio_gallery_title') }} ({{ $photos->count() }})</button>
-            <button type="button" data-ptab="blocks" onclick="switchSalonTab('blocks')">{{ $isRtl ? 'برنامه کاری' : 'Work Schedule' }}</button>
+            <button type="button" data-ptab="blocks" onclick="switchSalonTab('blocks')">{{ $isRtl ? 'برنامه کاری' : 'Working Schedule' }}</button>
             <button type="button" data-ptab="appointments" onclick="switchSalonTab('appointments')">{{ __('app.salon_appointments_tab') }} ({{ $bookings->count() }})</button>
             <button type="button" data-ptab="customers" onclick="switchSalonTab('customers')">{{ __('app.salon_customers_tab') }}</button>
         @endif
     </div>
 
-    <!-- TAB 1: Salon Profile -->
+    <!-- TAB 1: Salon Profile (Compact Summary + Edit Profile Toggle) -->
     <div id="salon-pane-profile" class="card pad">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
-            <div>
-                <h2 class="big">{{ __('app.salon_info_tab') }}</h2>
-                @if(! $salon)
-                    <p class="mute sm" style="margin-top:4px">{{ __('app.create_salon_prompt') }}</p>
-                @endif
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-3" style="margin-bottom:12px">
+            <h2 class="big">{{ __('app.salon_info_tab') }}</h2>
             @if($salon)
-                <button type="button"
-                        onclick="document.getElementById('salonEditFormWrap').classList.toggle('hidden')"
-                        class="btn s tap">
-                    {{ $isRtl ? 'ویرایش پروفایل سالن' : 'Edit Profile' }}
+                <button type="button" onclick="toggleSalonEditBox()" id="salonEditToggleBtn" class="btn s tap">
+                    {{ $isRtl ? 'ویرایش اطلاعات سالن' : 'Edit Salon Profile' }}
                 </button>
             @endif
         </div>
 
         @if($salon)
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" style="margin-bottom:10px">
-                <div class="row" style="margin-bottom:0;background:var(--bg)">
+            <div id="salonSummaryBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3" style="padding:4px 0">
+                <div class="row" style="margin-bottom:0">
                     <div class="grow">
                         <div class="mute sm">{{ $isRtl ? 'نام سالن' : 'Salon Name' }}</div>
                         <div class="b">{{ $salon->displayName() }}</div>
                     </div>
-                    <span class="tag">{{ __('app.categories.' . $salon->category) }}</span>
                 </div>
-                <div class="row" style="margin-bottom:0;background:var(--bg)">
+                <div class="row" style="margin-bottom:0">
+                    <div class="grow">
+                        <div class="mute sm">{{ __('app.category_label') }}</div>
+                        <div class="b">{{ __('app.categories.' . $salon->category) }}</div>
+                    </div>
+                </div>
+                <div class="row" style="margin-bottom:0">
+                    <div class="grow">
+                        <div class="mute sm">{{ $isRtl ? 'شهر و آدرس' : 'City & Address' }}</div>
+                        <div class="b">{{ $salon->displayCity() }} — {{ $salon->displayAddress() }}</div>
+                    </div>
+                </div>
+                <div class="row" style="margin-bottom:0">
                     <div class="grow">
                         <div class="mute sm">{{ __('app.phone') }} • {{ __('app.opening_hours') }}</div>
                         <div class="b" dir="ltr">{{ $salon->phone }} • {{ $salon->opening_hours }}</div>
                     </div>
                 </div>
-                <div class="row sm:col-span-2" style="margin-bottom:0;background:var(--bg)">
-                    <div class="grow">
-                        <div class="mute sm">{{ $isRtl ? 'شهر و آدرس' : 'City & Address' }}</div>
-                        <div>{{ $salon->displayCity() }} — {{ $salon->displayAddress() }}</div>
-                    </div>
-                </div>
             </div>
+        @else
+            <p class="mute sm" style="margin-bottom:14px">{{ __('app.create_salon_prompt') }}</p>
         @endif
 
-        <div id="salonEditFormWrap" class="{{ (! $salon || $errors->any()) ? '' : 'hidden' }}" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
-        <form method="POST" action="{{ route('salon.profile.save') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div id="salonEditFormBox" class="{{ (! $salon || $errors->any()) ? '' : 'hidden' }}" style="margin-top:16px">
+            @if($salon)
+                <div class="hr" style="margin-bottom:16px"></div>
+            @endif
+            <form method="POST" action="{{ route('salon.profile.save') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @csrf
             <div>
                 <label class="l">{{ __('app.name_en') }}</label>
@@ -151,7 +154,7 @@
             </div>
             <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
                 @if($salon)
-                    <button type="button" onclick="document.getElementById('salonEditFormWrap').classList.add('hidden')" class="btn ghost s">{{ $isRtl ? 'انصراف' : 'Cancel' }}</button>
+                    <button type="button" onclick="toggleSalonEditBox()" class="btn ghost s">{{ $isRtl ? 'بستن' : 'Cancel' }}</button>
                 @endif
                 <button type="submit" class="btn s">{{ __('app.save_profile') }}</button>
             </div>
@@ -227,6 +230,13 @@
 </div>
 
 <script>
+function toggleSalonEditBox() {
+    var box = document.getElementById('salonEditFormBox');
+    if (!box) return;
+    var opening = box.classList.contains('hidden');
+    box.classList.toggle('hidden');
+    if (opening) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function switchSalonTab(tab) {
     ['profile', 'services', 'gallery', 'blocks', 'appointments', 'customers'].forEach(function (k) {
         var pane = document.getElementById('salon-pane-' + k);

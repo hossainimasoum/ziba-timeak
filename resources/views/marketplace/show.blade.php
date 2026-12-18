@@ -156,7 +156,7 @@
                 @endif
 
                 @auth
-                    <div class="demo" style="margin-top:16px">
+                    <div class="card pad" style="margin-top:16px">
                         <div class="b sm" style="margin-bottom:8px">{{ __('app.report_provider') }}</div>
                         <form method="POST" action="{{ route('reports.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             @csrf

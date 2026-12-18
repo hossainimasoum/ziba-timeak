@@ -4,11 +4,9 @@
 
 @section('content')
 @php
-    $isRtl = app()->getLocale() === 'fa';
     $initial = mb_substr(trim($user->name), 0, 1) ?: '؟';
     $refundedCredit = $refundedCredit ?? 0;
     $recentNotifications = $recentNotifications ?? collect();
-    $openEdit = $errors->any();
 @endphp
 
 <div class="pwrap" style="padding-top:24px">
@@ -28,21 +26,18 @@
         @endif
         <div class="big" style="margin-top:12px">{{ $user->name }}</div>
         <div class="mute" dir="ltr">{{ $user->phone ?: $user->email }}</div>
-        <div class="faint sm" dir="ltr" style="margin-top:4px">{{ $user->email }} • {{ __('app.roles.' . $user->role) }}{{ $user->city ? ' • ' . $user->city : '' }}</div>
+        <div class="faint sm" style="margin-top:4px"><span dir="ltr">{{ $user->email }}</span> • {{ $user->city }} • {{ __('app.roles.' . $user->role) }}</div>
 
         <div style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-            <button type="button"
-                    onclick="var b=document.getElementById('userEditProfileBox');b.classList.toggle('hidden');if(!b.classList.contains('hidden'))b.scrollIntoView({behavior:'smooth',block:'nearest'});"
-                    class="btn s tap">
-                {{ $isRtl ? 'ویرایش پروفایل' : 'Edit Profile' }}
+            <button type="button" onclick="toggleUserProfileEdit()" class="btn s tap" id="openProfileEditBtn">
+                {{ app()->getLocale() === 'fa' ? 'ویرایش پروفایل' : 'Edit Profile' }}
             </button>
-
             @if($user->avatar_path)
-                <form method="POST" action="{{ route('profile.avatar.delete') }}">
+                <form method="POST" action="{{ route('profile.avatar.delete') }}" style="display:inline">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn ghost s" style="color:var(--bad);border-color:rgba(232,131,127,.4)">
-                        {{ $isRtl ? 'حذف تصویر پروفایل' : 'Delete Profile Photo' }}
+                        {{ app()->getLocale() === 'fa' ? 'حذف تصویر پروفایل' : 'Delete Profile Photo' }}
                     </button>
                 </form>
             @endif
@@ -63,12 +58,12 @@
         @endif
     </div>
 
-    <!-- Collapsible Edit Account Details (Opens when clicking Edit Profile) -->
-    <div id="userEditProfileBox" class="card pad {{ $openEdit ? '' : 'hidden' }}" style="margin-top:16px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+    <!-- Edit Name & Account Details (Collapsed until Edit Profile is clicked) -->
+    <div id="userProfileEditCard" class="card pad {{ $errors->any() || request()->boolean('edit') ? '' : 'hidden' }}" style="margin-top:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
             <div class="b">{{ __('app.edit_profile_section') }}</div>
-            <button type="button" onclick="document.getElementById('userEditProfileBox').classList.add('hidden')" class="btn ghost s">
-                {{ $isRtl ? 'بستن' : 'Close' }}
+            <button type="button" onclick="toggleUserProfileEdit()" class="btn ghost s">
+                {{ app()->getLocale() === 'fa' ? 'بستن' : 'Close' }}
             </button>
         </div>
         <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
@@ -76,7 +71,7 @@
             @method('PUT')
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="sm:col-span-2">
-                    <label class="l">{{ $isRtl ? 'تصویر پروفایل (JPG, PNG, WEBP — تا ۱۵ مگابایت)' : 'Profile Photo (JPG, PNG, WEBP — up to 15 MB)' }}</label>
+                    <label class="l">{{ app()->getLocale() === 'fa' ? 'تصویر پروفایل (JPG, PNG, WEBP — تا ۱۵ مگابایت)' : 'Profile Photo (JPG, PNG, WEBP — up to 15 MB)' }}</label>
                     <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif" class="inp" style="padding:10px">
                 </div>
                 <div>
@@ -111,8 +106,7 @@
                     <input type="password" name="password_confirmation" class="inp" placeholder="••••••••">
                 </div>
             </div>
-            <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px">
-                <button type="button" onclick="document.getElementById('userEditProfileBox').classList.add('hidden')" class="btn ghost s">{{ $isRtl ? 'انصراف' : 'Cancel' }}</button>
+            <div style="margin-top:18px;display:flex;justify-content:flex-end">
                 <button type="submit" class="btn s tap">{{ __('app.save_profile') }}</button>
             </div>
         </form>
@@ -134,9 +128,9 @@
         @forelse($recentNotifications as $notif)
             <a href="{{ $notif->link ?: '#' }}" class="row" style="margin-bottom:8px">
                 <div class="grow">
-                    <div class="b sm">{{ $isRtl ? ($notif->title_fa ?: $notif->title_en) : ($notif->title_en ?: $notif->title_fa) }}</div>
+                    <div class="b sm">{{ app()->getLocale() === 'fa' ? ($notif->title_fa ?: $notif->title_en) : ($notif->title_en ?: $notif->title_fa) }}</div>
                     @if($notif->body_fa || $notif->body_en)
-                        <div class="mute sm">{{ $isRtl ? ($notif->body_fa ?: $notif->body_en) : ($notif->body_en ?: $notif->body_fa) }}</div>
+                        <div class="mute sm">{{ app()->getLocale() === 'fa' ? ($notif->body_fa ?: $notif->body_en) : ($notif->body_en ?: $notif->body_fa) }}</div>
                     @endif
                 </div>
             </a>
@@ -153,4 +147,16 @@
         </button>
     </form>
 </div>
+
+<script>
+function toggleUserProfileEdit() {
+    var card = document.getElementById('userProfileEditCard');
+    if (!card) return;
+    var opening = card.classList.contains('hidden');
+    card.classList.toggle('hidden');
+    if (opening) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+</script>
 @endsection

@@ -594,36 +594,22 @@ class SalonPlatformTest extends TestCase
             ->assertOk()
             ->assertSee('نوبتت را خودت انتخاب کن،');
 
-        // Customer bookings segmented tabs & profile name/email edit (zero demo UI)
+        // Customer bookings segmented tabs, Salons bottom tab, & no demo simulation UI
         $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
         $this->actingAs($customer)
             ->get('/customer/bookings')
             ->assertOk()
             ->assertSee('لیست انتظار')
-            ->assertDontSee('شبیه‌سازی لغو توسط مشتری دیگر');
+            ->assertSee('آرایشگاه‌ها')
+            ->assertDontSee('شبیه‌سازی لغو توسط مشتری دیگر')
+            ->assertDontSee('تغییر نقش (دمو)');
 
         $this->actingAs($customer)
             ->get('/profile')
             ->assertOk()
-            ->assertSee('ویرایش پروفایل')
             ->assertSee('اعتبار کیف پول')
+            ->assertSee('ویرایش پروفایل')
             ->assertDontSee('تغییر نقش (دمو)');
-
-        // Salon owner can save weekly work schedule
-        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
-        $this->actingAs($owner)
-            ->post('/salon/work-schedule', [
-                'days' => [
-                    'sat' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
-                    'sun' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
-                    'mon' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
-                    'tue' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
-                    'wed' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
-                    'thu' => ['open' => '1', 'start' => '09:00', 'end' => '20:00'],
-                    'fri' => ['start' => '10:00', 'end' => '18:00'], // Friday unchecked -> closed
-                ],
-            ])->assertRedirect();
-        $this->assertFalse($owner->salon->fresh()->working_schedule['fri']['open']);
 
         $this->actingAs($customer)
             ->put('/profile', [

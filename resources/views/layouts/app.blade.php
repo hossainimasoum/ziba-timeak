@@ -2,8 +2,9 @@
     $isRtl = app()->getLocale() === 'fa';
     $user = auth()->user();
     $isAuthPage = request()->routeIs('login', 'register', 'password.*');
-    $isPanelPage = request()->routeIs('customer.*', 'salon.*', 'stylist.*', 'admin.*', 'profile.*', 'bookings.chat.*')
-        || ($user && $user->role === 'customer' && request()->routeIs('salons.index', 'salons.show', 'mobile.hub', 'stylists.show'));
+    $isPanelPage = request()->routeIs('customer.*', 'salon.*', 'stylist.*', 'admin.*', 'profile.*', 'bookings.chat.*');
+    $isCustomerBrowsePage = $user && $user->role === 'customer' && request()->routeIs('salons.*', 'mobile.hub', 'stylists.*', 'services.index');
+    $showPanelNav = $user && ($isPanelPage || $isCustomerBrowsePage);
     $isHomePage = request()->routeIs('home');
     $panelRoute = $user ? route($user->dashboardRouteName()) : route('login');
 @endphp
@@ -105,12 +106,20 @@ h1,h2,h3,p{margin:0}
 .lk a.on::after,.lk a:hover::after,.lk button.on::after,.lk button:hover::after{transform:scaleX(1)}
 .tac{display:flex;align-items:center;gap:18px;margin-inline-start:auto}
 .tl{font-size:14.5px;color:var(--ink);padding:6px 2px}
-.burger{display:none;margin-inline-start:auto;width:44px;height:44px;position:relative}
+.burger{display:none;width:44px;height:44px;position:relative;flex:none}
 .burger i{position:absolute;right:10px;left:10px;height:1px;background:var(--ink);transition:transform .5s var(--ease),top .5s var(--ease)}
 .burger i:nth-child(1){top:18px} .burger i:nth-child(2){top:26px}
 .burger.x i:nth-child(1){top:22px;transform:rotate(45deg)} .burger.x i:nth-child(2){top:22px;transform:rotate(-45deg)}
-.mob-auth{display:none;align-items:center;gap:8px;margin-inline-start:auto;margin-inline-end:6px}
-@media (max-width:899px){.tb{height:64px}.lk,.tac{display:none}.burger{display:block}.mob-auth{display:inline-flex}}
+.mob-auth{display:none}
+.mob-hero-auth{display:none}
+@media (max-width:899px){
+  .tb{height:64px;gap:10px}
+  .lk,.tac{display:none}
+  .mob-auth{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+  .mob-auth .btn.s{min-height:34px;padding:0 13px;font-size:12.5px}
+  .burger{display:block}
+  .mob-hero-auth{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+}
 #menu{position:fixed;inset:0;z-index:55;background:var(--bg);padding:96px var(--px) 40px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .5s}
 #menu.open{opacity:1;pointer-events:auto}
 #menu .ml{font-size:34px;font-weight:200;padding:8px 0;border-bottom:1px solid var(--line);transform:translateY(24px);opacity:0;transition:transform .7s var(--ease),opacity .7s;color:var(--ink)}
@@ -156,7 +165,6 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:16px 2px 7px}
 
 /* ===== ردیف‌های قابل کشیدن ===== */
 .hs{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 calc(var(--px)*-1);padding:4px var(--px) 18px;scroll-padding:0 var(--px);cursor:grab;overscroll-behavior-x:contain}
-.card .hs{margin:0;padding:4px 2px 12px;scroll-padding:0;max-width:100%}
 .hs::-webkit-scrollbar{display:none}
 .hs>*{flex:none;scroll-snap-align:start}
 .hs.drag{scroll-snap-type:none;cursor:grabbing;scroll-behavior:auto}
@@ -267,9 +275,7 @@ footer.ft{border-top:1px solid var(--line);padding:clamp(48px,7vw,90px) 0 36px}
 
 /* ===== صفحه‌های داخلی ===== */
 .pgh{padding:clamp(110px,15vw,170px) 0 clamp(22px,3vw,36px)}
-body[data-page=panel] .pgh{padding:24px 0 22px}
 .pgs{padding-bottom:90px;min-height:70vh}
-body[data-page=panel] .pgs{padding-bottom:115px}
 .empty{text-align:center;color:var(--mute);padding:44px 10px}
 .empty .ic{opacity:.45;margin-bottom:8px}
 
@@ -290,8 +296,8 @@ body[data-page=panel] #pnav{display:flex}
 #pnav a,#pnav button{display:flex;align-items:center;color:var(--mute);transition:all .3s var(--ease)}
 #pnav a.on,#pnav button.on{color:var(--acc)}
 @media (max-width:899px){
-  #pnav{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));height:66px;border-radius:24px;border:1px solid var(--line2);justify-content:space-around;align-items:center}
-  #pnav a,#pnav button{flex-direction:column;gap:2px;font-size:10px;padding:6px 8px;border-radius:16px;min-width:52px;text-align:center;white-space:nowrap}
+  #pnav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:66px;border-radius:24px;border:1px solid var(--line2);justify-content:space-around;align-items:center}
+  #pnav a,#pnav button{flex-direction:column;gap:2px;font-size:10.5px;padding:7px 10px;border-radius:16px;min-width:58px}
   #pnav a.on,#pnav button.on{background:rgba(205,176,137,.13)}
 }
 @media (min-width:900px){
@@ -309,7 +315,7 @@ body[data-page=panel] #pnav{display:flex}
 .ib:hover{border-color:var(--acc);color:var(--acc)}
 .ib:active{transform:scale(.92)}
 .dot{position:absolute;top:-3px;left:-3px;min-width:19px;height:19px;border-radius:10px;background:var(--acc);color:var(--on-acc);font-size:10.5px;font-style:normal;display:grid;place-items:center;padding:0 4px;font-weight:700}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r2)}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r2);max-width:100%;min-width:0}
 .row{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r2);margin-bottom:10px;transition:border-color .25s}
 .row.sel-on{border-color:var(--acc)}
 .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:300;color:#fff;flex:none;font-size:18px}
@@ -409,12 +415,14 @@ body[data-page=panel] #pnav{display:flex}
         <a href="{{ route('register') }}" class="btn s">{{ __('app.nav_register') }}</a>
       @endauth
     </div>
-    @guest
-      <div class="mob-auth">
-        <a href="{{ route('login') }}" class="btn ghost s" style="min-height:34px;padding:0 12px;font-size:12.5px">{{ __('app.nav_login') }}</a>
-        <a href="{{ route('register') }}" class="btn s" style="min-height:34px;padding:0 13px;font-size:12.5px">{{ __('app.nav_register') }}</a>
-      </div>
-    @endguest
+    <div class="mob-auth">
+      @auth
+        <a href="{{ $panelRoute }}" class="btn ghost s">{{ $isRtl ? 'پنل من' : 'My Panel' }}</a>
+      @else
+        <a href="{{ route('login') }}" class="btn ghost s">{{ __('app.nav_login') }}</a>
+        <a href="{{ route('register') }}" class="btn s">{{ __('app.nav_register') }}</a>
+      @endauth
+    </div>
     <button type="button" class="burger" id="burgerBtn" onclick="toggleMobileMenu()" aria-label="منو"><i></i><i></i></button>
   </div>
 </header>
@@ -442,21 +450,21 @@ body[data-page=panel] #pnav{display:flex}
 </div>
 @endif
 
-@if($isPanelPage && $user)
+@if($showPanelNav)
 <!-- Exact Panel Navigation Bar (#pnav) from index.html (Top sub-bar on Desktop, Floating Bottom Bar on Mobile) -->
 <nav id="pnav">
   @if($user->role === 'customer')
-    <a href="{{ route('salons.index') }}" class="{{ request()->routeIs('salons.index', 'salons.show') ? 'on' : '' }}">
-      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+    <a href="{{ route('salons.index') }}" class="{{ request()->routeIs('salons.*') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6"/></svg>
       <span>{{ __('app.nav_salons') }}</span>
-    </a>
-    <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub', 'stylists.show') ? 'on' : '' }}">
-      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>
-      <span>{{ $isRtl ? 'آرایشگر سیار' : 'Mobile Stylists' }}</span>
     </a>
     <a href="{{ route('customer.bookings.index') }}" class="{{ request()->routeIs('customer.bookings.*') ? 'on' : '' }}">
       <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
       <span>{{ __('app.nav_my_bookings') }}</span>
+    </a>
+    <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub', 'stylists.*') ? 'on' : '' }}">
+      <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>
+      <span>{{ __('app.discipline_mobile') }}</span>
     </a>
     <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'on' : '' }}">
       <svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
@@ -493,7 +501,7 @@ body[data-page=panel] #pnav{display:flex}
 </nav>
 @endif
 
-<main id="main" style="{{ $isPanelPage ? 'padding-top: 132px;' : ($isHomePage || $isAuthPage ? '' : 'padding-top: 76px;') }}">
+<main id="main" style="{{ $showPanelNav ? 'padding-top: 132px; padding-bottom: 90px;' : ($isHomePage || $isAuthPage ? '' : 'padding-top: 76px;') }}">
   @if(session('success') || session('error') || $errors->any())
     <div class="wrap" style="padding-top: {{ $isAuthPage ? '24px' : '18px' }};">
       @if(session('success'))
@@ -523,7 +531,7 @@ body[data-page=panel] #pnav{display:flex}
   </div>
 </main>
 
-@if(! $isAuthPage && ! $isPanelPage)
+@if(! $isAuthPage && ! $showPanelNav)
 <!-- Exact Footer from index.html -->
 <footer class="ft">
   <div class="wrap">
@@ -632,20 +640,22 @@ body[data-page=panel] #pnav{display:flex}
       setTimeout(function () { pre.remove(); }, 1150);
     });
   }
-  // Single unified Persian-field warning helper (never duplicates)
+
+  // Single Persian-field equivalent warning helper (bound strictly once per field)
   document.querySelectorAll('[data-persian-field]').forEach(function (input) {
-    if (input.dataset.faBound === '1') return;
-    input.dataset.faBound = '1';
+    if (input.dataset.faWarnBound === '1') return;
+    input.dataset.faWarnBound = '1';
 
     var msgEl = document.createElement('div');
     msgEl.className = 'fa-warn-msg';
     input.insertAdjacentElement('afterend', msgEl);
 
-    var warnText = @json($isRtl ? '⚠ لطفاً معادل فارسی این بخش را وارد کنید.' : '⚠ Please enter the Persian equivalent here.');
+    var warnText = @json($isRtl ? '⚠ لطفاً معادل فارسی را در این قسمت وارد کنید.' : '⚠ Please enter the Persian equivalent in this field.');
 
     function checkPersianField() {
       var val = (input.value || '').trim();
-      if (val === '' || /[A-Za-z]/.test(val)) {
+      var hasLatin = /[A-Za-z]/.test(val);
+      if (val === '' || hasLatin) {
         msgEl.textContent = warnText;
         msgEl.classList.add('show');
       } else {

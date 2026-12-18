@@ -1,28 +1,29 @@
 @php
     $isRtl = app()->getLocale() === 'fa';
-    $activeProvider = $provider ?? (auth()->user()?->salon ?? auth()->user()?->mobileStylist);
-    $savedSchedule = is_array($activeProvider?->working_schedule) ? $activeProvider->working_schedule : [];
+    $providerObj = $provider ?? auth()->user()?->salon ?? auth()->user()?->mobileStylist;
+    $weeklySchedule = $providerObj ? $providerObj->resolvedWorkingSchedule() : [];
+    $scheduleAction = $scheduleRoute ?? (auth()->user()?->role === 'mobile_stylist' ? route('stylist.schedule.save') : route('salon.schedule.save'));
 
-    $weekdays = [
-        'sat' => $isRtl ? 'شنبه' : 'Saturday',
-        'sun' => $isRtl ? 'یکشنبه' : 'Sunday',
-        'mon' => $isRtl ? 'دوشنبه' : 'Monday',
-        'tue' => $isRtl ? 'سه‌شنبه' : 'Tuesday',
-        'wed' => $isRtl ? 'چهارشنبه' : 'Wednesday',
-        'thu' => $isRtl ? 'پنج‌شنبه' : 'Thursday',
-        'fri' => $isRtl ? 'جمعه' : 'Friday',
+    $weekDays = [
+        'sat' => ['fa' => 'شنبه', 'en' => 'Saturday'],
+        'sun' => ['fa' => 'یکشنبه', 'en' => 'Sunday'],
+        'mon' => ['fa' => 'دوشنبه', 'en' => 'Monday'],
+        'tue' => ['fa' => 'سه‌شنبه', 'en' => 'Tuesday'],
+        'wed' => ['fa' => 'چهارشنبه', 'en' => 'Wednesday'],
+        'thu' => ['fa' => 'پنج‌شنبه', 'en' => 'Thursday'],
+        'fri' => ['fa' => 'جمعه', 'en' => 'Friday'],
     ];
 
     $hourOptions = [];
-    for ($h = 8; $h <= 22; $h++) {
+    for ($h = 7; $h <= 23; $h++) {
         $hourOptions[] = sprintf('%02d:00', $h);
-        if ($h < 22) {
+        if ($h < 23) {
             $hourOptions[] = sprintf('%02d:30', $h);
         }
     }
 
     $calDays = [];
-    for ($i = 0; $i < 10; $i++) {
+    for ($i = 0; $i < 14; $i++) {
         $d = now()->addDays($i);
         $calDays[] = [
             'date' => $d->format('Y-m-d'),
@@ -33,99 +34,89 @@
     }
 @endphp
 
-<div class="card pad space-y-5" style="overflow:hidden;max-width:100%">
-    <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px">
+<div class="card pad space-y-5" style="max-width:100%;min-width:0;overflow:hidden;">
+    <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h3 class="big">{{ $isRtl ? 'برنامه کاری هفتگی' : 'Weekly Work Schedule' }}</h3>
+            <h3 class="big">{{ $isRtl ? 'برنامه کاری هفتگی' : 'Weekly Working Schedule' }}</h3>
             <p class="mute sm" style="margin-top:2px">
-                {{ $isRtl ? 'مشخص کنید چه روزهایی از هفته و از چه ساعتی تا چه ساعتی کار می‌کنید.' : 'Select your active working days and set your start and end hours for each day.' }}
+                {{ $isRtl ? 'مشخص کنید در چه روزهایی فعال هستید و از چه ساعتی تا چه ساعتی پذیرش دارید.' : 'Choose which days of the week you work and your start and end hours for each day.' }}
             </p>
         </div>
-        <div class="chips">
-            <button type="button" onclick="applyAllScheduleHours('09:00','21:00')" class="chp tap" style="font-size:12px;padding:6px 13px">
-                {{ $isRtl ? 'همه روزها ۰۹:۰۰ تا ۲۱:۰۰' : 'All 09:00 – 21:00' }}
-            </button>
-            <button type="button" onclick="applyAllScheduleHours('10:00','20:00')" class="chp tap" style="font-size:12px;padding:6px 13px">
-                {{ $isRtl ? 'همه روزها ۱۰:۰۰ تا ۲۰:۰۰' : 'All 10:00 – 20:00' }}
-            </button>
-        </div>
+        <button type="button" onclick="copyFirstDayToAll()" class="btn ghost s tap">
+            {{ $isRtl ? 'اعمال ساعت شنبه برای کل هفته' : 'Copy Saturday Hours to All Days' }}
+        </button>
     </div>
 
-    <form method="POST" action="{{ $scheduleRoute }}" class="space-y-3">
+    <form method="POST" action="{{ $scheduleAction }}" class="space-y-3">
         @csrf
         <div class="space-y-2.5">
-            @foreach($weekdays as $dayKey => $dayLabel)
+            @foreach($weekDays as $dayKey => $labels)
                 @php
-                    $dayCfg = $savedSchedule[$dayKey] ?? [
-                        'open' => $dayKey !== 'fri',
-                        'start' => '09:00',
-                        'end' => '21:00',
-                    ];
-                    $isOpen = ! empty($dayCfg['open']);
-                    $stVal = $dayCfg['start'] ?? '09:00';
-                    $enVal = $dayCfg['end'] ?? '21:00';
+                    $cfg = $weeklySchedule[$dayKey] ?? ['enabled' => true, 'start' => '09:00', 'end' => '21:00'];
+                    $isOn = (bool) ($cfg['enabled'] ?? true);
                 @endphp
-                <div class="row" data-sched-row="{{ $dayKey }}" style="flex-wrap:wrap;gap:12px;margin-bottom:0;background:var(--bg)">
-                    <label style="display:inline-flex;align-items:center;gap:10px;min-width:145px;cursor:pointer" class="grow sm:grow-0">
+                <div class="row" data-sched-row="{{ $dayKey }}" style="flex-wrap:wrap;gap:12px;margin-bottom:0;opacity:{{ $isOn ? '1' : '.6' }}">
+                    <label style="display:inline-flex;align-items:center;gap:10px;min-width:135px;cursor:pointer" class="grow sm:grow-0">
                         <input type="checkbox"
-                               name="days[{{ $dayKey }}][open]"
+                               name="schedule[{{ $dayKey }}][enabled]"
                                value="1"
-                               @checked($isOpen)
-                               onchange="toggleScheduleDayRow('{{ $dayKey }}', this.checked)"
-                               style="width:18px;height:18px;accent-color:var(--acc)">
-                        <span class="b">{{ $dayLabel }}</span>
-                        <span data-sched-badge="{{ $dayKey }}" class="tag {{ $isOpen ? 'ok' : 'bad' }}" style="font-size:11px">
-                            {{ $isOpen ? ($isRtl ? 'فعال' : 'Open') : ($isRtl ? 'تعطیل' : 'Closed') }}
+                               data-sched-toggle="{{ $dayKey }}"
+                               onchange="toggleScheduleDay('{{ $dayKey }}', this.checked)"
+                               style="width:18px;height:18px;accent-color:var(--acc)"
+                               @checked($isOn)>
+                        <span class="b">{{ $isRtl ? $labels['fa'] : $labels['en'] }}</span>
+                        <span class="tag {{ $isOn ? 'ok' : '' }}" data-sched-badge="{{ $dayKey }}" style="font-size:11px;padding:2px 8px">
+                            {{ $isOn ? ($isRtl ? 'فعال' : 'Open') : ($isRtl ? 'تعطیل' : 'Closed') }}
                         </span>
                     </label>
 
-                    <div data-sched-hours="{{ $dayKey }}"
-                         style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-inline-start:auto;opacity:{{ $isOpen ? '1' : '.4' }};pointer-events:{{ $isOpen ? 'auto' : 'none' }}">
-                        <div style="display:inline-flex;align-items:center;gap:7px">
-                            <span class="mute sm">{{ $isRtl ? 'از' : 'From' }}</span>
-                            <select name="days[{{ $dayKey }}][start]" data-sched-start class="inp" style="width:112px;padding:8px 12px;padding-inline-end:32px" dir="ltr">
-                                @foreach($hourOptions as $t)
-                                    <option value="{{ $t }}" @selected($stVal === $t)>{{ $t }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div style="display:inline-flex;align-items:center;gap:7px">
-                            <span class="mute sm">{{ $isRtl ? 'تا' : 'To' }}</span>
-                            <select name="days[{{ $dayKey }}][end]" data-sched-end class="inp" style="width:112px;padding:8px 12px;padding-inline-end:32px" dir="ltr">
-                                @foreach($hourOptions as $t)
-                                    <option value="{{ $t }}" @selected($enVal === $t)>{{ $t }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-2 grow justify-end" data-sched-times="{{ $dayKey }}" style="{{ $isOn ? '' : 'pointer-events:none;opacity:.45' }}">
+                        <span class="mute sm">{{ $isRtl ? 'از' : 'From' }}</span>
+                        <select name="schedule[{{ $dayKey }}][start]" data-sched-start="{{ $dayKey }}" class="inp" style="width:auto;min-width:104px;padding:8px 34px 8px 12px">
+                            @foreach($hourOptions as $t)
+                                <option value="{{ $t }}" @selected(($cfg['start'] ?? '09:00') === $t)>{{ $t }}</option>
+                            @endforeach
+                        </select>
+                        <span class="mute sm">{{ $isRtl ? 'تا' : 'To' }}</span>
+                        <select name="schedule[{{ $dayKey }}][end]" data-sched-end="{{ $dayKey }}" class="inp" style="width:auto;min-width:104px;padding:8px 34px 8px 12px">
+                            @foreach($hourOptions as $t)
+                                <option value="{{ $t }}" @selected(($cfg['end'] ?? '21:00') === $t)>{{ $t }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
             @endforeach
         </div>
 
-        <div style="display:flex;justify-content:flex-end;padding-top:6px">
-            <button type="submit" class="btn s tap">{{ $isRtl ? 'ذخیره برنامه کاری' : 'Save Work Schedule' }}</button>
+        <div class="flex justify-end pt-2">
+            <button type="submit" class="btn s tap">
+                {{ $isRtl ? 'ذخیره برنامه کاری' : 'Save Working Schedule' }}
+            </button>
         </div>
     </form>
 
-    <!-- Optional Specific-Date Time Off / Break (Wrapped cleanly inside card frame — zero overflow) -->
+    <!-- Optional Specific-Date Exception / Break (Wrapped Grid Inside Card Frame — Never Overflows) -->
     <div class="hr"></div>
     <details {{ $timeBlocks->isNotEmpty() ? 'open' : '' }}>
         <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none">
-            <span class="b sm">{{ $isRtl ? 'مرخصی یا استراحت در تاریخ خاص (اختیاری)' : 'Specific Date Break / Time Off (Optional)' }}</span>
-            <span class="tag">{{ $timeBlocks->count() }}</span>
+            <div>
+                <span class="b sm">{{ $isRtl ? 'ثبت مرخصی یا استراحت در تاریخ خاص (اختیاری)' : 'Specific Date Break or Holiday (Optional)' }}</span>
+                <div class="mute" style="font-size:12px">{{ $isRtl ? 'اگر در یک روز مشخص ساعاتی حضور ندارید اینجا ثبت کنید.' : 'Add a one-off break or holiday on a specific date.' }}</div>
+            </div>
+            <span class="btn ghost s">{{ $isRtl ? '+ افزودن استثنا' : '+ Add Exception' }}</span>
         </summary>
 
-        <form method="POST" action="{{ $storeRoute }}" id="visualBlockForm" class="space-y-4" style="margin-top:14px">
+        <form method="POST" action="{{ $storeRoute }}" id="visualBlockForm" class="space-y-4" style="margin-top:16px">
             @csrf
             <input type="hidden" name="starts_at" id="vb_starts_at" required>
             <input type="hidden" name="ends_at" id="vb_ends_at" required>
 
             <div>
-                <div class="mute sm" style="margin-bottom:8px">{{ $isRtl ? 'انتخاب تاریخ:' : 'Pick a date:' }}</div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-width:100%">
+                <div class="b sm" style="margin-bottom:8px">{{ $isRtl ? '۱. انتخاب روز:' : '1. Pick a day:' }}</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-width:100%;">
                     @foreach($calDays as $idx => $cd)
                         <button type="button" data-cal-day="{{ $cd['date'] }}" onclick="selectBlockDay('{{ $cd['date'] }}')"
-                                class="dchip tap {{ $idx === 0 ? 'on' : '' }}" style="width:100%">
+                                class="dchip tap {{ $idx === 0 ? 'on' : '' }}" style="width:100%;min-width:0;">
                             {{ $cd['dayName'] }}
                             <b>{{ $cd['dayNum'] }}</b>
                             <span style="font-size:10px;opacity:.75">{{ $cd['month'] }}</span>
@@ -136,16 +127,16 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                 <div>
-                    <label class="l">{{ $isRtl ? 'از ساعت' : 'Start Time' }}</label>
-                    <select id="vb_start_time" onchange="syncBlockDatetimes()" class="inp" dir="ltr">
+                    <label class="l">{{ $isRtl ? '۲. از ساعت' : '2. Start Time' }}</label>
+                    <select id="vb_start_time" onchange="syncBlockDatetimes()" class="inp">
                         @foreach($hourOptions as $t)
                             <option value="{{ $t }}" @selected($t === '13:00')>{{ $t }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="l">{{ $isRtl ? 'تا ساعت' : 'End Time' }}</label>
-                    <select id="vb_end_time" onchange="syncBlockDatetimes()" class="inp" dir="ltr">
+                    <label class="l">{{ $isRtl ? '۳. تا ساعت' : '3. End Time' }}</label>
+                    <select id="vb_end_time" onchange="syncBlockDatetimes()" class="inp">
                         @foreach($hourOptions as $t)
                             <option value="{{ $t }}" @selected($t === '15:00')>{{ $t }}</option>
                         @endforeach
@@ -156,13 +147,13 @@
                     <input type="text" name="reason" placeholder="{{ __('app.block_reason_placeholder') }}" class="inp">
                 </div>
                 <div>
-                    <button type="submit" class="btn ghost block s">{{ $isRtl ? 'ثبت مرخصی' : 'Add Time Off' }}</button>
+                    <button type="submit" class="btn block s">{{ $isRtl ? 'ثبت مرخصی' : 'Save Break' }}</button>
                 </div>
             </div>
         </form>
 
         @if($timeBlocks->isNotEmpty())
-            <div class="space-y-2" style="margin-top:14px">
+            <div class="space-y-2.5" style="margin-top:14px">
                 @foreach($timeBlocks as $block)
                     <div class="row" style="flex-wrap:wrap;margin-bottom:0">
                         <div class="grow sm">
@@ -187,29 +178,35 @@
 
 <script>
 (function () {
-    var openTxt = @json($isRtl ? 'فعال' : 'Open');
-    var closedTxt = @json($isRtl ? 'تعطیل' : 'Closed');
+    var isRtlLocale = @json($isRtl);
+    var selectedDate = @json($calDays[0]['date']);
 
-    window.toggleScheduleDayRow = function (dayKey, isOpen) {
-        var hoursBox = document.querySelector('[data-sched-hours="' + dayKey + '"]');
+    window.toggleScheduleDay = function (dayKey, enabled) {
+        var row = document.querySelector('[data-sched-row="' + dayKey + '"]');
+        var times = document.querySelector('[data-sched-times="' + dayKey + '"]');
         var badge = document.querySelector('[data-sched-badge="' + dayKey + '"]');
-        if (hoursBox) {
-            hoursBox.style.opacity = isOpen ? '1' : '.4';
-            hoursBox.style.pointerEvents = isOpen ? 'auto' : 'none';
+        if (row) row.style.opacity = enabled ? '1' : '.6';
+        if (times) {
+            times.style.pointerEvents = enabled ? '' : 'none';
+            times.style.opacity = enabled ? '1' : '.45';
         }
         if (badge) {
-            badge.textContent = isOpen ? openTxt : closedTxt;
-            badge.classList.toggle('ok', isOpen);
-            badge.classList.toggle('bad', !isOpen);
+            badge.classList.toggle('ok', enabled);
+            badge.textContent = enabled ? (isRtlLocale ? 'فعال' : 'Open') : (isRtlLocale ? 'تعطیل' : 'Closed');
         }
     };
 
-    window.applyAllScheduleHours = function (startT, endT) {
-        document.querySelectorAll('[data-sched-start]').forEach(function (s) { s.value = startT; });
-        document.querySelectorAll('[data-sched-end]').forEach(function (s) { s.value = endT; });
+    window.copyFirstDayToAll = function () {
+        var satStart = document.querySelector('[data-sched-start="sat"]');
+        var satEnd = document.querySelector('[data-sched-end="sat"]');
+        if (!satStart || !satEnd) return;
+        ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'].forEach(function (d) {
+            var s = document.querySelector('[data-sched-start="' + d + '"]');
+            var e = document.querySelector('[data-sched-end="' + d + '"]');
+            if (s) s.value = satStart.value;
+            if (e) e.value = satEnd.value;
+        });
     };
-
-    var selectedDate = @json($calDays[0]['date']);
 
     window.syncBlockDatetimes = function () {
         var st = document.getElementById('vb_start_time');
@@ -218,7 +215,8 @@
         var hEnd = document.getElementById('vb_ends_at');
         if (!st || !en || !hStart || !hEnd) return;
         if (en.value <= st.value) {
-            en.selectedIndex = Math.min(en.options.length - 1, st.selectedIndex + 2);
+            var nextIdx = Math.min(en.options.length - 1, st.selectedIndex + 2);
+            en.selectedIndex = nextIdx;
         }
         hStart.value = selectedDate + ' ' + st.value + ':00';
         hEnd.value = selectedDate + ' ' + en.value + ':00';

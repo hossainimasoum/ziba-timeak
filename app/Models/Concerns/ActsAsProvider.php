@@ -62,4 +62,32 @@ trait ActsAsProvider
     {
         return $this->status === 'approved';
     }
+
+    /**
+     * @return array<string, array{enabled: bool, start: string, end: string}>
+     */
+    public function resolvedWorkingSchedule(): array
+    {
+        $defaultStart = '09:00';
+        $defaultEnd = '21:00';
+        if (! empty($this->opening_hours) && preg_match('/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/', (string) $this->opening_hours, $m)) {
+            $defaultStart = str_pad($m[1], 5, '0', STR_PAD_LEFT);
+            $defaultEnd = str_pad($m[2], 5, '0', STR_PAD_LEFT);
+        }
+
+        $saved = is_array($this->working_schedule) ? $this->working_schedule : [];
+        $days = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
+        $result = [];
+
+        foreach ($days as $d) {
+            $row = is_array($saved[$d] ?? null) ? $saved[$d] : [];
+            $result[$d] = [
+                'enabled' => array_key_exists('enabled', $row) ? (bool) $row['enabled'] : true,
+                'start' => ! empty($row['start']) ? (string) $row['start'] : $defaultStart,
+                'end' => ! empty($row['end']) ? (string) $row['end'] : $defaultEnd,
+            ];
+        }
+
+        return $result;
+    }
 }

@@ -12,51 +12,45 @@ trait ManagesProviderTimeBlocks
 {
     abstract protected function ownedProvider(Request $request): Salon|MobileStylist|null;
 
-    public const WEEKDAY_KEYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
-
-    public function saveWorkSchedule(Request $request): RedirectResponse
+    public function saveWorkingSchedule(Request $request): RedirectResponse
     {
         $provider = $this->ownedProvider($request);
         abort_unless($provider !== null, 403);
 
-        $daysInput = (array) $request->input('days', []);
+        $days = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
+        $input = (array) $request->input('schedule', []);
         $schedule = [];
-        $firstOpenRange = null;
+        $firstActiveRange = null;
 
-        foreach (self::WEEKDAY_KEYS as $dayKey) {
-            $row = (array) ($daysInput[$dayKey] ?? []);
-            $isOpen = ! empty($row['open']);
+        foreach ($days as $d) {
+            $row = (array) ($input[$d] ?? []);
+            $enabled = ! empty($row['enabled']);
             $start = preg_match('/^\d{2}:\d{2}$/', (string) ($row['start'] ?? '')) ? (string) $row['start'] : '09:00';
             $end = preg_match('/^\d{2}:\d{2}$/', (string) ($row['end'] ?? '')) ? (string) $row['end'] : '21:00';
-
             if ($end <= $start) {
                 $end = '21:00';
                 if ($end <= $start) {
                     $start = '09:00';
                 }
             }
-
-            $schedule[$dayKey] = [
-                'open' => $isOpen,
+            $schedule[$d] = [
+                'enabled' => $enabled,
                 'start' => $start,
                 'end' => $end,
             ];
-
-            if ($isOpen && $firstOpenRange === null) {
-                $firstOpenRange = "{$start} - {$end}";
+            if ($enabled && $firstActiveRange === null) {
+                $firstActiveRange = "{$start} - {$end}";
             }
         }
 
         $updates = ['working_schedule' => $schedule];
-        if ($provider instanceof Salon && $firstOpenRange !== null) {
-            $updates['opening_hours'] = $firstOpenRange;
+        if ($provider instanceof Salon && $firstActiveRange !== null) {
+            $updates['opening_hours'] = $firstActiveRange;
         }
 
         $provider->update($updates);
 
-        return back()->with('success', app()->getLocale() === 'fa'
-            ? 'برنامه کاری هفتگی با موفقیت ذخیره شد.'
-            : 'Weekly work schedule saved successfully.');
+        return back()->with('success', app()->getLocale() === 'fa' ? 'برنامه کاری هفتگی با موفقیت ذخیره شد.' : 'Weekly working schedule saved successfully.');
     }
 
     public function storeTimeBlock(Request $request): RedirectResponse

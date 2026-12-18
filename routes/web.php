@@ -94,7 +94,7 @@ Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')
     Route::delete('/services/{service}', [SalonOwnerController::class, 'deleteService'])->name('services.delete');
     Route::post('/photos', [SalonOwnerController::class, 'storePhoto'])->name('photos.store');
     Route::delete('/photos/{photo}', [SalonOwnerController::class, 'deletePhoto'])->name('photos.delete');
-    Route::post('/work-schedule', [SalonOwnerController::class, 'saveWorkSchedule'])->name('schedule.save');
+    Route::post('/schedule', [SalonOwnerController::class, 'saveWorkingSchedule'])->name('schedule.save');
     Route::post('/time-blocks', [SalonOwnerController::class, 'storeTimeBlock'])->name('time_blocks.store');
     Route::delete('/time-blocks/{block}', [SalonOwnerController::class, 'deleteTimeBlock'])->name('time_blocks.delete');
     Route::patch('/bookings/{booking}/status', [SalonOwnerController::class, 'updateBookingStatus'])->name('bookings.status');
@@ -109,7 +109,7 @@ Route::middleware(['auth', 'role:mobile_stylist'])->prefix('stylist')->name('sty
     Route::delete('/services/{service}', [MobileStylistController::class, 'deleteService'])->name('services.delete');
     Route::post('/photos', [MobileStylistController::class, 'storePhoto'])->name('photos.store');
     Route::delete('/photos/{photo}', [MobileStylistController::class, 'deletePhoto'])->name('photos.delete');
-    Route::post('/work-schedule', [MobileStylistController::class, 'saveWorkSchedule'])->name('schedule.save');
+    Route::post('/schedule', [MobileStylistController::class, 'saveWorkingSchedule'])->name('schedule.save');
     Route::post('/time-blocks', [MobileStylistController::class, 'storeTimeBlock'])->name('time_blocks.store');
     Route::delete('/time-blocks/{block}', [MobileStylistController::class, 'deleteTimeBlock'])->name('time_blocks.delete');
     Route::patch('/bookings/{booking}/status', [MobileStylistController::class, 'updateBookingStatus'])->name('bookings.status');
