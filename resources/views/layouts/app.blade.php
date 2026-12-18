@@ -504,7 +504,7 @@ body[data-page=panel] #pnav{display:flex}
 
 <main id="main" style="{{ $showPanelNav ? 'padding-top: 132px; padding-bottom: 90px;' : ($isHomePage || $isAuthPage ? '' : 'padding-top: 76px;') }}">
   @if(session('success') || session('error') || $errors->any())
-    <div class="wrap" style="padding-top: {{ $isAuthPage ? '24px' : '18px' }};">
+    <div class="wrap" style="{{ $isHomePage ? 'position:fixed;top:84px;left:0;right:0;z-index:58;pointer-events:auto;' : 'padding-top: ' . ($isAuthPage ? '24px' : '18px') . ';' }}">
       @if(session('success'))
         <div class="row" style="border-color: var(--ok);">
           <span class="tag ok">✓</span>
