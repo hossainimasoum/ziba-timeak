@@ -14,7 +14,7 @@
     </div>
 
     <div class="auth-box">
-        <a href="{{ route('home') }}" class="logo" style="margin-bottom:24px"><i></i>{{ __('app.brand_name') }}</a>
+        <a href="{{ route('home') }}" class="logo" style="margin-bottom:24px"><img src="/images/nobatino-logo.svg" alt="{{ __('app.brand_name') }}">{{ __('app.brand_name') }}</a>
         <h1>{{ __('app.nav_login') }}</h1>
         <p class="mute">{{ __('app.login_subtitle') }}</p>
 

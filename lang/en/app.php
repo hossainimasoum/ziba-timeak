@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'brand_name' => 'ZibaTime',
+    'brand_name' => 'Nobatino',
     'brand_tagline' => 'Curated Salon & Mobile Barber Booking',
     'nav_explore' => 'Explore Salons & Stylists',
     'nav_my_bookings' => 'My Bookings',
@@ -72,7 +72,7 @@ return [
     ],
 
     // Auth
-    'login_title' => 'Sign in to ZibaTime',
+    'login_title' => 'Sign in to Nobatino',
     'login_subtitle' => 'Access your bookings, salon dashboard, mobile requests, or admin console.',
     'register_title' => 'Create Your Account',
     'register_subtitle' => 'Join as a customer, salon owner, or mobile stylist.',
@@ -226,7 +226,7 @@ return [
     // Footer
     'footer_note' => 'Bilingual EN / FA (RTL) Laravel & MySQL Platform • Customer, Salon Owner, Mobile Stylist & Admin Panels',
     'footer_manifesto_1' => 'Great grooming is never accidental. It is shaped by craft, time, and trusted professionals.',
-    'footer_manifesto_2' => 'ZibaTime connects discerning clients with verified barbershops, beauty salons, and mobile stylists.',
+    'footer_manifesto_2' => 'Nobatino connects discerning clients with verified barbershops, beauty salons, and mobile stylists.',
     'directory_title' => 'Curated Directory & Search',
     'directory_subtitle' => 'Filter verified salons and travelling stylists by city, discipline, or availability.',
     'featured_showcase_cta' => 'Explore & Reserve',
@@ -325,7 +325,7 @@ return [
     'show_review_btn' => 'Restore Review',
     'review_visibility_updated' => 'Review visibility updated.',
     'email_approved_page_title' => 'Email Approved & Verified',
-    'email_approved_page_desc' => 'Your email address has been verified successfully. Your ZibaTime account is now fully approved.',
+    'email_approved_page_desc' => 'Your email address has been verified successfully. Your Nobatino account is now fully approved.',
     'email_not_approved_page_title' => 'Email Verification Link Invalid or Expired',
     'email_not_approved_page_desc' => 'This verification link could not be confirmed or has expired. Sign in to request a new verification email or enter your 6-digit code.',
     'continue_to_dashboard_btn' => 'Continue to Dashboard',

@@ -90,8 +90,8 @@ class PlatformNotifier
         self::notifyUser(
             $user,
             'welcome',
-            'Welcome to ZibaTime',
-            'به زیباتایم خوش آمدید',
+            'Welcome to Nobatino',
+            'به نوبتینو خوش آمدید',
             $sent
                 ? 'A verification email has been sent to your inbox.'
                 : 'Account created. Add SMTP credentials in .env to deliver emails to real inboxes.',

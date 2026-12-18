@@ -15,6 +15,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="theme-color" content="#1b1115">
+<link rel="icon" type="image/svg+xml" href="/images/nobatino-logo.svg">
 <title>@yield('title', __('app.brand_name')) | {{ __('app.brand_tagline') }}</title>
 <link rel="stylesheet" href="/vendor/fonts.css">
 <script src="/vendor/tailwind.min.js"></script>
@@ -97,8 +98,8 @@ h1,h2,h3,p{margin:0}
 #top{position:fixed;top:0;left:0;right:0;z-index:60;transition:background .4s,border-color .4s,backdrop-filter .4s}
 #top.solid{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 1px 0 var(--line)}
 .tb{height:76px;display:flex;align-items:center;gap:34px;padding:0 var(--px);max-width:1400px;margin:0 auto}
-.logo{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:300;color:var(--ink)}
-.logo i{width:8px;height:8px;background:var(--acc);transform:rotate(45deg);display:block}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:500;color:var(--ink);letter-spacing:-.01em}
+.logo img,.logo .logo-mark{width:30px;height:30px;border-radius:9px;flex:none;display:block;box-shadow:0 4px 14px rgba(205,176,137,.18)}
 .lk{display:flex;gap:30px;margin-inline-start:20px}
 .lk a,.lk button{position:relative;padding:6px 0;color:var(--mute);font-size:14.5px;transition:color .3s}
 .lk a::after,.lk button::after{content:'';position:absolute;right:0;left:0;bottom:0;height:1px;background:var(--acc);transform:scaleX(0);transform-origin:{{ $isRtl ? 'right' : 'left' }};transition:transform .5s var(--ease)}
@@ -369,14 +370,14 @@ body[data-page=panel] #pnav{display:flex}
 <body data-page="{{ $isPanelPage ? 'panel' : ($isHomePage ? 'home' : 'inner') }}">
 
 @if($isHomePage)
-<div id="pre"><div class="pre-in"><div class="pre-mark">{{ __('app.brand_name') }}</div><div class="pre-line"><i></i></div></div></div>
+<div id="pre"><div class="pre-in"><img src="/images/nobatino-logo.svg" alt="{{ __('app.brand_name') }}" style="width:68px;height:68px;margin:0 auto 14px;display:block;border-radius:18px;box-shadow:0 12px 32px rgba(205,176,137,.22)"><div class="pre-mark">{{ __('app.brand_name') }}</div><div class="pre-line"><i></i></div></div></div>
 @endif
 
 @if(! $isAuthPage)
-<!-- Exact Topbar from index.html -->
+<!-- Topbar -->
 <header id="top" class="{{ $isHomePage ? '' : 'solid' }}">
   <div class="tb">
-    <a href="{{ route('home') }}" class="logo" aria-label="{{ __('app.brand_name') }}"><i></i>{{ __('app.brand_name') }}</a>
+    <a href="{{ route('home') }}" class="logo" aria-label="{{ __('app.brand_name') }}"><img src="/images/nobatino-logo.svg" alt="{{ __('app.brand_name') }}">{{ __('app.brand_name') }}</a>
     <nav class="lk">
       <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'on' : '' }}">{{ __('app.nav_home') }}</a>
       <a href="{{ route('services.index') }}" class="{{ request()->routeIs('services.index') ? 'on' : '' }}">{{ __('app.nav_services') }}</a>
@@ -537,7 +538,7 @@ body[data-page=panel] #pnav{display:flex}
   <div class="wrap">
     <div class="fg">
       <div>
-        <div class="logo" style="margin-bottom:12px"><i></i>{{ __('app.brand_name') }}</div>
+        <div class="logo" style="margin-bottom:12px"><img src="/images/nobatino-logo.svg" alt="{{ __('app.brand_name') }}">{{ __('app.brand_name') }}</div>
         <p class="mute" style="max-width:34ch">{{ __('app.footer_manifesto_2') }}</p>
       </div>
       <div>

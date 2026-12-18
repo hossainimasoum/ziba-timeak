@@ -1,6 +1,6 @@
 {
   "platform": "laravel",
-  "app": "zibatime",
+  "app": "nobatino",
   "laravel": {
     "phpVersion": "8.3"
   },

@@ -23,8 +23,8 @@ class StaffAdminCreatedMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->mailLocale === 'fa'
-            ? 'دسترسی مدیریت (ادمین) در زیباتایم برای شما ایجاد شد'
-            : 'Your ZibaTime Staff Admin Account Has Been Created';
+            ? 'دسترسی مدیریت (ادمین) در نوبتینو برای شما ایجاد شد'
+            : 'Your Nobatino Staff Admin Account Has Been Created';
 
         return new Envelope(subject: $subject);
     }

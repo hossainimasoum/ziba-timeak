@@ -1,12 +1,12 @@
 services:
   - type: web
-    name: zibatime
+    name: nobatino
     runtime: docker
     plan: free
     autoDeploy: true
     envVars:
       - key: APP_NAME
-        value: ZibaTime
+        value: Nobatino
       - key: APP_ENV
         value: production
       - key: APP_DEBUG

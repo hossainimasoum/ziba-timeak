@@ -25,8 +25,8 @@ class FailedLoginAlertMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->mailLocale === 'fa'
-            ? 'هشدار امنیتی زیباتایم — تلاش ناموفق برای ورود به حساب شما'
-            : 'ZibaTime Security Alert — Failed Sign-In Attempt on Your Account';
+            ? 'هشدار امنیتی نوبتینو — تلاش ناموفق برای ورود به حساب شما'
+            : 'Nobatino Security Alert — Failed Sign-In Attempt on Your Account';
 
         return new Envelope(subject: $subject);
     }

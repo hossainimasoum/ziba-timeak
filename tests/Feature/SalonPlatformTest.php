@@ -642,4 +642,39 @@ class SalonPlatformTest extends TestCase
         $this->actingAs($admin)->delete("/admin/users/{$tempUser->id}")->assertRedirect();
         $this->assertDatabaseMissing('users', ['id' => $tempUser->id]);
     }
+
+    public function test_nobatino_branding_logout_preserves_locale_and_registration_is_resilient(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        // 1. Nobatino branding & logo render on home page
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Nobatino')
+            ->assertSee('nobatino-logo.svg');
+
+        // 2. Switch to Persian, register a new account, and log out -> Persian stays active
+        $this->get('/locale/fa')->assertRedirect();
+
+        $this->post('/register', [
+            'name' => 'مریم کریمی',
+            'email' => 'maryam.nobatino@example.com',
+            'phone' => '09123334455',
+            'city' => 'تهران',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+        ])->assertRedirect(route('salons.index'));
+
+        $this->assertDatabaseHas('users', ['email' => 'maryam.nobatino@example.com']);
+
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->assertSame('fa', session('locale'));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('lang="fa"', false)
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('نوبتینو');
+    }
 }

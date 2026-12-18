@@ -22,8 +22,8 @@ class PasswordResetMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->mailLocale === 'fa'
-            ? 'بازیابی رمز عبور حساب کاربری — زیباتایم'
-            : 'Reset Your ZibaTime Password';
+            ? 'بازیابی رمز عبور حساب کاربری — نوبتینو'
+            : 'Reset Your Nobatino Password';
 
         return new Envelope(subject: $subject);
     }

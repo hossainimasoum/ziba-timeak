@@ -23,8 +23,8 @@ class WelcomeVerifyMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->mailLocale === 'fa'
-            ? 'خوش آمدید به زیباتایم — تأیید ایمیل حساب کاربری'
-            : 'Welcome to ZibaTime — Verify Your Email Address';
+            ? 'خوش آمدید به نوبتینو — تأیید ایمیل حساب کاربری'
+            : 'Welcome to Nobatino — Verify Your Email Address';
 
         return new Envelope(subject: $subject);
     }

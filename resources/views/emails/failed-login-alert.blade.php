@@ -4,13 +4,13 @@
 <body style="margin:0;padding:32px 16px;background:#F6F6F6;font-family:Tahoma,Arial,sans-serif;color:#0D0D0D;">
     <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E5E5E5;border-radius:3px;padding:32px;">
         <div style="font-size:14px;letter-spacing:0.4em;text-transform:uppercase;color:#0D0D0D;border-bottom:1px solid #EAEAEA;padding-bottom:16px;margin-bottom:24px;" dir="ltr">
-            Z I B A T I M E
+            N O B A T I N O
         </div>
 
         @if($isRtl)
             <h1 style="font-size:21px;font-weight:400;margin:0 0 12px;">هشدار امنیتی: تلاش ناموفق برای ورود</h1>
             <p style="font-size:14px;color:#555555;line-height:1.8;margin:0 0 18px;">
-                سلام {{ $user->name }}، فردی تلاش کرد با رمز عبور نادرست وارد حساب کاربری شما در زیباتایم شود.
+                سلام {{ $user->name }}، فردی تلاش کرد با رمز عبور نادرست وارد حساب کاربری شما در نوبتینو شود.
             </p>
             <div style="background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;padding:14px;font-size:13px;color:#333333;line-height:1.8;margin-bottom:22px;">
                 <strong>زمان:</strong> <span dir="ltr">{{ $attemptedAt }}</span><br>
@@ -26,7 +26,7 @@
         @else
             <h1 style="font-size:21px;font-weight:400;margin:0 0 12px;">Security Alert: Failed Sign-In Attempt</h1>
             <p style="font-size:14px;color:#555555;line-height:1.7;margin:0 0 18px;">
-                Hello {{ $user->name }}, there was an unsuccessful attempt to sign in to your ZibaTime account using an incorrect password.
+                Hello {{ $user->name }}, there was an unsuccessful attempt to sign in to your Nobatino account using an incorrect password.
             </p>
             <div style="background:#FAFAFA;border:1px solid #E5E5E5;border-radius:3px;padding:14px;font-size:13px;color:#333333;line-height:1.7;margin-bottom:22px;">
                 <strong>Time:</strong> <span dir="ltr">{{ $attemptedAt }}</span><br>

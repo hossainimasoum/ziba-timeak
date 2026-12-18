@@ -10,6 +10,8 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -105,54 +107,69 @@ class AuthController extends Controller
             ? User::ROLE_PLATFORM_OWNER
             : $validated['role'];
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
-            'city' => $validated['city'],
-            'role' => $assignedRole,
-            'preferred_locale' => app()->getLocale(),
-            'is_active' => true,
-            'password' => $validated['password'],
-        ]);
+        $user = DB::transaction(function () use ($validated, $assignedRole) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'city' => $validated['city'],
+                'role' => $assignedRole,
+                'preferred_locale' => app()->getLocale(),
+                'is_active' => true,
+                'password' => $validated['password'],
+            ]);
 
-        if ($user->role === User::ROLE_SALON_OWNER) {
-            Salon::create([
-                'owner_id' => $user->id,
-                'slug' => (Str::slug($user->name) ?: 'salon') . '-' . Str::lower(Str::random(4)),
-                'name_en' => $user->name,
-                'name_fa' => $user->name,
-                'category' => 'unisex',
-                'city_en' => $user->city,
-                'city_fa' => $user->city,
-                'address_en' => $user->city,
-                'address_fa' => $user->city,
-                'phone' => $user->phone,
-                'opening_hours' => '09:00 - 21:00',
-                'status' => 'pending',
-            ]);
-            $this->notifyAdminsOfPendingProvider($user->name);
-        } elseif ($user->role === User::ROLE_MOBILE_STYLIST) {
-            MobileStylist::create([
-                'user_id' => $user->id,
-                'slug' => (Str::slug($user->name) ?: 'stylist') . '-' . Str::lower(Str::random(4)),
-                'display_name_en' => $user->name,
-                'display_name_fa' => $user->name,
-                'specialty' => 'unisex',
-                'city_en' => $user->city,
-                'city_fa' => $user->city,
-                'coverage_areas_en' => $user->city,
-                'coverage_areas_fa' => $user->city,
-                'max_radius_km' => 15,
-                'travel_fee' => 0,
-                'phone' => $user->phone,
-                'is_available' => true,
-                'status' => 'pending',
-            ]);
-            $this->notifyAdminsOfPendingProvider($user->name);
+            if ($user->role === User::ROLE_SALON_OWNER) {
+                Salon::create([
+                    'owner_id' => $user->id,
+                    'slug' => (Str::slug($user->name) ?: 'salon') . '-' . Str::lower(Str::random(4)),
+                    'name_en' => $user->name,
+                    'name_fa' => $user->name,
+                    'category' => 'unisex',
+                    'city_en' => $user->city,
+                    'city_fa' => $user->city,
+                    'address_en' => $user->city,
+                    'address_fa' => $user->city,
+                    'phone' => $user->phone,
+                    'opening_hours' => '09:00 - 21:00',
+                    'status' => 'pending',
+                ]);
+            } elseif ($user->role === User::ROLE_MOBILE_STYLIST) {
+                MobileStylist::create([
+                    'user_id' => $user->id,
+                    'slug' => (Str::slug($user->name) ?: 'stylist') . '-' . Str::lower(Str::random(4)),
+                    'display_name_en' => $user->name,
+                    'display_name_fa' => $user->name,
+                    'specialty' => 'unisex',
+                    'city_en' => $user->city,
+                    'city_fa' => $user->city,
+                    'coverage_areas_en' => $user->city,
+                    'coverage_areas_fa' => $user->city,
+                    'max_radius_km' => 15,
+                    'travel_fee' => 0,
+                    'phone' => $user->phone,
+                    'is_available' => true,
+                    'status' => 'pending',
+                ]);
+            }
+
+            return $user;
+        });
+
+        if (in_array($user->role, [User::ROLE_SALON_OWNER, User::ROLE_MOBILE_STYLIST], true)) {
+            try {
+                $this->notifyAdminsOfPendingProvider($user->name);
+            } catch (\Throwable $e) {
+                Log::warning('Admin pending-provider notification failed after registration.', ['error' => $e->getMessage()]);
+            }
         }
 
-        $mailSent = PlatformNotifier::sendWelcomeAndVerification($user);
+        $mailSent = false;
+        try {
+            $mailSent = PlatformNotifier::sendWelcomeAndVerification($user);
+        } catch (\Throwable $e) {
+            Log::warning('Welcome verification dispatch failed after registration.', ['error' => $e->getMessage()]);
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -273,11 +290,17 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $preservedLocale = session('locale', Auth::user()?->preferred_locale ?? app()->getLocale());
+        if (! in_array($preservedLocale, ['en', 'fa'], true)) {
+            $preservedLocale = 'en';
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        $request->session()->put('locale', $preservedLocale);
 
-        return redirect()->route('home')->with('success', __('app.logged_out'));
+        return redirect()->route('home')->with('success', __('app.logged_out', [], $preservedLocale));
     }
 
     private function notifyAdminsOfPendingProvider(string $providerName): void

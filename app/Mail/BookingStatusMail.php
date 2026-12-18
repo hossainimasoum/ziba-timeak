@@ -23,8 +23,8 @@ class BookingStatusMail extends Mailable
     {
         $code = $this->booking->booking_code;
         $subject = $this->mailLocale === 'fa'
-            ? "به‌روزرسانی رزرو {$code} — زیباتایم"
-            : "Booking Update {$code} — ZibaTime";
+            ? "به‌روزرسانی رزرو {$code} — نوبتینو"
+            : "Booking Update {$code} — Nobatino";
 
         return new Envelope(subject: $subject);
     }
