@@ -58,8 +58,8 @@
                             • {{ __('app.waitlist_offer_expires', ['time' => $offer->offer_expires_at?->format('Y-m-d H:i')]) }}
                         </div>
                     </div>
-                    <a href="{{ route('customer.bookings.index', ['tab' => 'wl']) }}#waitlist-{{ $offer->id }}" class="btn s tap">
-                        {{ $isRtl ? 'بارگذاری رسید بیعانه' : 'Upload Advance Receipt' }}
+                    <a href="{{ route('customer.waitlist.sandbox.show', $offer) }}" class="btn s tap">
+                        {{ $isRtl ? 'پرداخت بیعانه (سندباکس)' : 'Pay Advance (Sandbox)' }}
                     </a>
                 </div>
             @endforeach
@@ -113,7 +113,7 @@
         <b>{{ number_format((float) $refundedCredit) }} {{ __('app.currency') }}</b>
     </div>
 
-    <details class="card pad" style="margin-bottom:10px" open>
+    <details class="card pad" style="margin-bottom:10px">
         <summary style="display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none">
             <svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/></svg>
             <span class="grow">{{ __('app.notifications_title') }}</span>

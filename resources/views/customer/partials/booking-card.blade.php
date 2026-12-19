@@ -54,37 +54,19 @@
         </div>
     </div>
 
-    @if(in_array($booking->status, ['pending_deposit', 'deposit_rejected', 'awaiting_confirmation'], true))
-        <div class="rounded-2xl v-surface-alt border v-border p-4">
-            @if($booking->status === 'deposit_rejected')
-                <div class="row" style="border-color:var(--bad);margin-bottom:12px">
-                    <span class="tag bad">!</span>
-                    <span class="sm" style="color:var(--bad)">{{ __('app.deposit_rejected_notice') }}</span>
+    @if(in_array($booking->status, ['pending_deposit', 'deposit_rejected'], true))
+        <div class="rounded-2xl v-surface-alt border v-border p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="text-xs font-semibold v-text">
+                    {{ app()->getLocale() === 'fa' ? 'پرداخت آنلاین بیعانه (درگاه سندباکس)' : 'Online Advance Payment (Sandbox Gateway)' }}
                 </div>
-            @endif
-            <div class="text-xs font-semibold v-text mb-2">{{ __('app.submit_deposit_title') }}</div>
-            @if($booking->bookable?->deposit_card_info)
-                <p class="text-xs v-muted mb-3">{{ $booking->bookable->deposit_card_info }}</p>
-            @endif
-            <form method="POST" action="{{ route('customer.bookings.deposit', $booking) }}" enctype="multipart/form-data"
-                  class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                @csrf
-                <div>
-                    <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_reference_label') }}</label>
-                    <input type="text" name="deposit_reference" value="{{ $booking->deposit_reference }}" required dir="ltr" class="w-full vand-input px-3 py-2 text-xs">
+                <div class="text-xs v-muted mt-1">
+                    {{ app()->getLocale() === 'fa' ? 'برای قطعی‌کردن نوبت، بیعانه را از طریق درگاه پرداخت آزمایشی پرداخت کنید.' : 'Complete the advance payment via the payment sandbox to confirm your booking.' }}
                 </div>
-                <div>
-                    <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_receipt_note_label') }}</label>
-                    <input type="text" name="deposit_receipt_note" value="{{ $booking->deposit_receipt_note }}" class="w-full vand-input px-3 py-2 text-xs">
-                </div>
-                <div>
-                    <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_receipt_file_label') }}</label>
-                    <input type="file" name="deposit_receipt" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs v-muted">
-                </div>
-                <button type="submit" class="v-btn-primary px-4 py-2.5 text-xs">
-                    {{ __('app.submit_deposit_btn') }}
-                </button>
-            </form>
+            </div>
+            <a href="{{ route('customer.sandbox.show', $booking) }}" class="btn s tap">
+                {{ app()->getLocale() === 'fa' ? 'پرداخت در درگاه سندباکس' : 'Pay via Sandbox' }}
+            </a>
         </div>
     @endif
 

@@ -433,7 +433,9 @@ body[data-page=panel] #pnav{display:flex}
     </div>
     <div class="mob-auth">
       @auth
-        <a href="{{ $panelRoute }}" class="{{ $isAdminUser ? 'btn s' : 'btn ghost s' }}">{{ $panelLabel }}</a>
+        @if($isAdminUser)
+          <a href="{{ $panelRoute }}" class="btn s">{{ $panelLabel }}</a>
+        @endif
       @else
         <a href="{{ route('login') }}" class="btn ghost s">{{ __('app.nav_login') }}</a>
         <a href="{{ route('register') }}" class="btn s">{{ __('app.nav_register') }}</a>

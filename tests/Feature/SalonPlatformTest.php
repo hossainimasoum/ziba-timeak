@@ -75,29 +75,35 @@ class SalonPlatformTest extends TestCase
         $this->actingAs($customer);
         Storage::fake('local');
 
-        // Attempting to book without advance payment receipt photo fails validation (Point 16)
+        // Booking with payment_method=sandbox redirects straight to Shaparak Payment Sandbox
         $this->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => now()->addDays(4)->format('Y-m-d H:i'),
-        ])->assertSessionHasErrors('deposit_receipt');
-
-        // Book WITH required advance payment receipt photo -> awaiting_confirmation
-        $this->post('/customer/bookings', [
-            'provider_type' => 'salon',
-            'provider_id' => $salon->id,
-            'service_id' => $service->id,
-            'appointment_at' => now()->addDays(4)->format('Y-m-d H:i'),
-            'deposit_receipt' => UploadedFile::fake()->image('receipt.jpg', 400, 300),
-            'deposit_reference' => 'TRX-55443322',
-            'deposit_receipt_note' => 'Paid from Mellat card',
-        ])->assertRedirect(route('customer.bookings.index'));
+            'payment_method' => 'sandbox',
+        ])->assertRedirect();
 
         $booking = Booking::latest('id')->firstOrFail();
-        $this->assertSame(Booking::STATUS_AWAITING_CONFIRMATION, $booking->status);
-        $this->assertSame('TRX-55443322', $booking->deposit_reference);
-        $this->assertNotNull($booking->deposit_receipt_path);
+        $this->assertSame(Booking::STATUS_PENDING_DEPOSIT, $booking->status);
+
+        // Open Sandbox gateway page and approve test payment -> booking confirmed with SBX tracking code
+        $this->get("/customer/payments/sandbox/{$booking->id}")
+            ->assertOk()
+            ->assertSee('SANDBOX');
+
+        $this->post("/customer/payments/sandbox/{$booking->id}", [
+            'action' => 'pay',
+            'card_number' => '6037-9971-0000-1234',
+            'cvv2' => '482',
+            'exp_month' => '08',
+            'exp_year' => '07',
+            'otp_code' => '123456',
+        ])->assertRedirect();
+
+        $booking->refresh();
+        $this->assertSame(Booking::STATUS_CONFIRMED, $booking->status);
+        $this->assertStringStartsWith('SBX-', (string) $booking->deposit_reference);
 
         // Cancel booking
         $this->patch("/customer/bookings/{$booking->id}/cancel")->assertRedirect();
@@ -1111,7 +1117,7 @@ class SalonPlatformTest extends TestCase
         ]);
 
         // Draft waitlist offer appears right inside C2's /profile page (in C2's preferred Persian locale)
-        $this->actingAs($c2)->get('/profile')->assertOk()->assertSee('بارگذاری رسید بیعانه');
+        $this->actingAs($c2)->get('/profile')->assertOk()->assertSee('پرداخت بیعانه (سندباکس)');
 
         // 4. While C2 holds the 10:00 offer, C4 CANNOT double-book 10:00
         $this->actingAs($c4)->post('/customer/bookings', [
@@ -1247,11 +1253,12 @@ class SalonPlatformTest extends TestCase
             str_contains($womensSalon->fallbackPhotoUrl(), 'salon-5.jpg') || str_contains($womensSalon->fallbackPhotoUrl(), 'salon-2.jpg')
         );
 
-        // 2. Footer shows Semnan, Iran and omits bottom copyright line
+        // 2. Footer shows Semnan, Iran, omits bottom copyright line, and omits lower mobile hero auth buttons
         $this->get('/')
             ->assertOk()
             ->assertSee('Semnan, Iran')
-            ->assertDontSee('class="fb"', false);
+            ->assertDontSee('class="fb"', false)
+            ->assertDontSee('class="mob-hero-auth', false);
 
         // 3. Unverified user sees Option A 6-digit in-app verification code on /profile and can verify without VPN/email
         $user = User::create([

@@ -314,30 +314,27 @@
                     </div>
                 </div>
 
-                <!-- STEP 4: Payment Gateway / Deposit Reference Sheet (Matches Screenshot 6) -->
+                <!-- STEP 4: Payment Gateway Sandbox Redirect -->
                 <div id="bstep-4" class="hidden">
+                    <input type="hidden" name="payment_method" value="sandbox">
                     <div class="cardm">
-                        <div class="sm" style="opacity:.8">{{ $isRtl ? 'مبلغ بیعانه قابل پرداخت' : 'Advance Payment Amount Due' }}</div>
-                        <div class="big" id="pay_amount" style="font-size:30px;font-weight:300">—</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <div class="sm" style="opacity:.8">{{ $isRtl ? 'مبلغ بیعانه (درگاه آنلاین سندباکس)' : 'Advance Payment (Online Sandbox)' }}</div>
+                            <span class="tag" style="border-color:var(--acc);color:var(--acc);font-weight:700">SANDBOX</span>
+                        </div>
+                        <div class="big" id="pay_amount" style="font-size:30px;font-weight:300;margin-top:6px">—</div>
                         <div class="sm" id="pay_title" style="opacity:.8;margin-top:6px">—</div>
-                        @if($provider->deposit_card_info)
-                            <div class="sm" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15)" dir="ltr">{{ $provider->deposit_card_info }}</div>
-                        @endif
                     </div>
 
-                    <label class="l">{{ $isRtl ? 'تصویر رسید پرداخت بیعانه (الزامی) *' : 'Advance Payment Receipt Photo (Required) *' }}</label>
-                    <input type="file" name="deposit_receipt" id="bf_deposit_receipt" required accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" class="inp" style="padding:10px">
-
-                    <label class="l">{{ __('app.deposit_reference_label') }} ({{ $isRtl ? 'اختیاری' : 'Optional' }})</label>
-                    <input type="text" name="deposit_reference" id="bf_deposit_ref" dir="ltr" class="inp" placeholder="TRX-6037-9971">
-
-                    <label class="l">{{ __('app.deposit_receipt_note_label') }}</label>
-                    <input type="text" name="deposit_receipt_note" class="inp" placeholder="{{ $isRtl ? 'نام واریزکننده یا ۴ رقم آخر کارت (اختیاری)' : 'Sender name or last 4 digits (optional)' }}">
-
-                    <div class="mute sm" style="margin-top:12px">
-                        {{ $isRtl
-                            ? 'تا زمانی که تصویر رسید بیعانه را بارگذاری نکنید نوبت ثبت نمی‌شود. پس از ثبت، مدیر سالن رسید شما را بررسی و تأیید می‌کند.'
-                            : 'You must upload a photo of your advance payment receipt to reserve this slot. After submission, the salon admin will review and approve it.' }}
+                    <div class="card pad" style="margin-top:14px;border-color:rgba(134,201,168,.35)">
+                        <div class="b sm" style="color:var(--ok);margin-bottom:6px">
+                            {{ $isRtl ? 'درگاه پرداخت اینترنتی شاپرک (آزمایشی / سندباکس)' : 'Shaparak Online Payment Gateway (Sandbox)' }}
+                        </div>
+                        <div class="mute sm">
+                            {{ $isRtl
+                                ? 'با کلیک روی دکمه زیر به صفحه درگاه پرداخت آزمایشی (سندباکس) هدایت می‌شوید تا بیعانه را به‌صورت آنلاین پرداخت کرده و نوبت خود را بلافاصله قطعی کنید.'
+                                : 'Click below to open the simulated Shaparak payment gateway sandbox and confirm your appointment instantly without real charges.' }}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -346,7 +343,7 @@
             <div class="sfoot">
                 <button type="button" id="sheetCancelBtn" onclick="closeBookingModal()" class="btn ghost tap hidden">{{ $isRtl ? 'انصراف' : 'Cancel' }}</button>
                 <button type="button" id="sheetNextBtn" onclick="nextBookingStep()" class="btn tap" disabled>{{ $isRtl ? 'ادامه' : 'Continue' }}</button>
-                <button type="submit" id="sheetSubmitBtn" class="btn tap hidden" style="flex:2">{{ $isRtl ? 'پرداخت و ثبت نوبت' : 'Pay & Confirm Booking' }}</button>
+                <button type="submit" id="sheetSubmitBtn" class="btn tap hidden" style="flex:2">{{ $isRtl ? 'ورود به درگاه پرداخت (سندباکس)' : 'Proceed to Payment Sandbox' }}</button>
             </div>
         </form>
 

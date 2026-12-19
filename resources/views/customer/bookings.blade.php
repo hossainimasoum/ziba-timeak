@@ -20,9 +20,6 @@
         <div>
             <h1>{{ __('app.nav_my_bookings') }}</h1>
         </div>
-        <div class="acts">
-            <a href="{{ route('salons.index') }}" class="btn ghost s">{{ __('app.all_salons_link') }}</a>
-        </div>
     </div>
 
     <div class="seg">
@@ -84,32 +81,18 @@
                 </div>
 
                 @if($entry->isOfferActive())
-                    <div class="rounded-2xl v-surface-alt border p-4 space-y-3" style="border-color:var(--acc)">
-                        <div class="sm b" style="color:var(--acc)">
-                            {{ __('app.waitlist_offer_banner', ['until' => $entry->offer_expires_at->format('Y-m-d H:i')]) }}
+                    <div class="rounded-2xl v-surface-alt border p-4 flex flex-wrap items-center justify-between gap-3" style="border-color:var(--acc)">
+                        <div>
+                            <div class="sm b" style="color:var(--acc)">
+                                {{ __('app.waitlist_offer_banner', ['until' => $entry->offer_expires_at->format('Y-m-d H:i')]) }}
+                            </div>
+                            <div class="mute sm" style="margin-top:4px">
+                                {{ $isRtl ? 'برای قطعی‌کردن نوبت لیست انتظار، بیعانه را از طریق درگاه پرداخت سندباکس بپردازید.' : 'Pay the advance via the payment sandbox to confirm your waitlist spot.' }}
+                            </div>
                         </div>
-                        @if($entry->bookable?->deposit_card_info)
-                            <div class="mute sm">{{ $entry->bookable->deposit_card_info }}</div>
-                        @endif
-                        <form method="POST" action="{{ route('customer.waitlist.confirm', $entry) }}" enctype="multipart/form-data"
-                              class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                            @csrf
-                            <div>
-                                <label class="block text-[11px] v-muted mb-1">{{ $isRtl ? 'تصویر رسید بیعانه (الزامی) *' : 'Advance Receipt Photo (Required) *' }}</label>
-                                <input type="file" name="deposit_receipt" required accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" class="w-full text-xs v-muted">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_reference_label') }} ({{ $isRtl ? 'اختیاری' : 'Optional' }})</label>
-                                <input type="text" name="deposit_reference" dir="ltr" placeholder="TRX-123456" class="w-full vand-input px-3 py-2 text-xs">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_receipt_note_label') }}</label>
-                                <input type="text" name="deposit_receipt_note" class="w-full vand-input px-3 py-2 text-xs">
-                            </div>
-                            <button type="submit" class="v-btn-primary px-4 py-2.5 text-xs">
-                                {{ __('app.waitlist_confirm_deposit_btn') }}
-                            </button>
-                        </form>
+                        <a href="{{ route('customer.waitlist.sandbox.show', $entry) }}" class="btn s tap">
+                            {{ $isRtl ? 'پرداخت بیعانه (سندباکس)' : 'Pay Advance (Sandbox)' }}
+                        </a>
                     </div>
                 @endif
             </div>

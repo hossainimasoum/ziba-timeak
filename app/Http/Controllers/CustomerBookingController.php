@@ -57,9 +57,10 @@ class CustomerBookingController extends Controller
             'appointment_at' => ['required', 'date', 'after:now'],
             'customer_address' => ['nullable', 'string', 'max:500'],
             'customer_notes' => ['nullable', 'string', 'max:500'],
+            'payment_method' => ['nullable', Rule::in(['sandbox', 'manual'])],
             'deposit_reference' => ['nullable', 'string', 'max:120'],
             'deposit_receipt_note' => ['nullable', 'string', 'max:500'],
-            'deposit_receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:15360'],
+            'deposit_receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:15360'],
         ]);
 
         $providerClass = $validated['provider_type'] === 'salon' ? Salon::class : MobileStylist::class;
@@ -137,6 +138,10 @@ class CustomerBookingController extends Controller
             PlatformNotifier::sendBookingUpdate($booking, $providerUser, 'created');
         }
         PlatformNotifier::sendBookingUpdate($booking, $request->user(), 'created');
+
+        if (($validated['payment_method'] ?? null) === 'sandbox' && ! $hasDeposit) {
+            return redirect()->route('customer.sandbox.show', $booking);
+        }
 
         $messageKey = $hasDeposit ? 'app.booking_created_awaiting' : 'app.booking_created_pending';
 

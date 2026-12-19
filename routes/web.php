@@ -8,6 +8,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\MobileStylistController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PaymentSandboxController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalonOwnerController;
@@ -90,6 +91,10 @@ Route::middleware(['auth', 'role:customer'])->prefix('customer')->name('customer
     Route::post('/waitlist', [WaitlistController::class, 'store'])->name('waitlist.store');
     Route::post('/waitlist/{waitlist}/confirm', [WaitlistController::class, 'confirm'])->name('waitlist.confirm');
     Route::delete('/waitlist/{waitlist}', [WaitlistController::class, 'destroy'])->name('waitlist.destroy');
+    Route::get('/payments/sandbox/{booking}', [PaymentSandboxController::class, 'show'])->name('sandbox.show');
+    Route::post('/payments/sandbox/{booking}', [PaymentSandboxController::class, 'process'])->name('sandbox.process');
+    Route::get('/waitlist/{waitlist}/sandbox', [PaymentSandboxController::class, 'showWaitlist'])->name('waitlist.sandbox.show');
+    Route::post('/waitlist/{waitlist}/sandbox', [PaymentSandboxController::class, 'processWaitlist'])->name('waitlist.sandbox.process');
 });
 
 // 2. Salon Owner Panel
