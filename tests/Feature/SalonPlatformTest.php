@@ -73,27 +73,31 @@ class SalonPlatformTest extends TestCase
         $service = $salon->activeServices()->firstOrFail();
 
         $this->actingAs($customer);
+        Storage::fake('local');
 
-        // Book without deposit first -> pending_deposit
+        // Attempting to book without advance payment receipt photo fails validation (Point 16)
         $this->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => now()->addDays(4)->format('Y-m-d H:i'),
+        ])->assertSessionHasErrors('deposit_receipt');
+
+        // Book WITH required advance payment receipt photo -> awaiting_confirmation
+        $this->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => now()->addDays(4)->format('Y-m-d H:i'),
+            'deposit_receipt' => UploadedFile::fake()->image('receipt.jpg', 400, 300),
+            'deposit_reference' => 'TRX-55443322',
+            'deposit_receipt_note' => 'Paid from Mellat card',
         ])->assertRedirect(route('customer.bookings.index'));
 
         $booking = Booking::latest('id')->firstOrFail();
-        $this->assertSame(Booking::STATUS_PENDING_DEPOSIT, $booking->status);
-
-        // Submit manual deposit reference -> awaiting_confirmation
-        $this->post("/customer/bookings/{$booking->id}/deposit", [
-            'deposit_reference' => 'TRX-55443322',
-            'deposit_receipt_note' => 'Paid from Mellat card',
-        ])->assertRedirect();
-
-        $booking->refresh();
         $this->assertSame(Booking::STATUS_AWAITING_CONFIRMATION, $booking->status);
         $this->assertSame('TRX-55443322', $booking->deposit_reference);
+        $this->assertNotNull($booking->deposit_receipt_path);
 
         // Cancel booking
         $this->patch("/customer/bookings/{$booking->id}/cancel")->assertRedirect();
@@ -166,12 +170,14 @@ class SalonPlatformTest extends TestCase
         $service = $stylist->activeServices()->firstOrFail();
 
         // Booking mobile stylist without address fails validation
+        Storage::fake('local');
         $this->actingAs($customer)
             ->post('/customer/bookings', [
                 'provider_type' => 'mobile_stylist',
                 'provider_id' => $stylist->id,
                 'service_id' => $service->id,
                 'appointment_at' => now()->addDays(2)->format('Y-m-d H:i'),
+                'deposit_receipt' => UploadedFile::fake()->image('receipt.jpg'),
             ])
             ->assertSessionHasErrors('customer_address');
 
@@ -258,7 +264,7 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
-        ])->assertRedirect(route('salons.index'));
+        ])->assertRedirect(route('profile.edit'));
 
         $user = User::where('email', 'newclient@zibatime.test')->firstOrFail();
         $this->assertNull($user->email_verified_at);
@@ -319,13 +325,18 @@ class SalonPlatformTest extends TestCase
 
         $targetDate = now()->addDays(5)->format('Y-m-d');
         $slotTime = "{$targetDate}T14:00";
+        Storage::fake('local');
 
         $this->actingAs($customer)->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => $slotTime,
+            'deposit_receipt' => UploadedFile::fake()->image('r1.jpg'),
         ])->assertRedirect(route('customer.bookings.index'));
+
+        // Confirm first booking so customer isn't blocked by deposit review guard when testing double-booking
+        Booking::where('customer_id', $customer->id)->latest('id')->first()->update(['status' => Booking::STATUS_CONFIRMED]);
 
         // Slot endpoint marks 14:00 unavailable
         $slotsResp = $this->getJson("/providers/salon/{$salon->id}/slots?date={$targetDate}&service_id={$service->id}");
@@ -339,6 +350,7 @@ class SalonPlatformTest extends TestCase
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => $slotTime,
+            'deposit_receipt' => UploadedFile::fake()->image('r2.jpg'),
         ])->assertSessionHasErrors('appointment_at');
     }
 
@@ -425,6 +437,7 @@ class SalonPlatformTest extends TestCase
         $this->post('/login/demo/admin')->assertForbidden();
 
         // 3. Unavailable mobile stylist rejects new bookings
+        Storage::fake('local');
         $stylist->update(['is_available' => false]);
         $this->actingAs($customer)->post('/customer/bookings', [
             'provider_type' => 'mobile_stylist',
@@ -432,6 +445,7 @@ class SalonPlatformTest extends TestCase
             'service_id' => $stylist->activeServices()->firstOrFail()->id,
             'appointment_at' => now()->addDays(4)->setTime(12, 0)->format('Y-m-d\TH:i'),
             'customer_address' => 'Tehran, Vanak Sq',
+            'deposit_receipt' => UploadedFile::fake()->image('r1.jpg'),
         ])->assertSessionHasErrors('appointment_at');
 
         // 4. Provider blackout time block prevents booking
@@ -447,6 +461,7 @@ class SalonPlatformTest extends TestCase
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => "{$blockDate}T13:30",
+            'deposit_receipt' => UploadedFile::fake()->image('r2.jpg'),
         ])->assertSessionHasErrors('appointment_at');
 
         // 5. Confirmed (not yet completed) booking cannot be reviewed
@@ -524,7 +539,7 @@ class SalonPlatformTest extends TestCase
         $this->post('/login', [
             'email' => 'customer@zibatime.test',
             'password' => 'brandNewPass99',
-        ])->assertRedirect(route('salons.index'));
+        ])->assertRedirect(route('profile.edit'));
     }
 
     public function test_platform_owner_can_create_staff_admins_and_is_protected_from_regular_admins(): void
@@ -683,7 +698,7 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
-        ])->assertRedirect(route('salons.index'));
+        ])->assertRedirect(route('profile.edit'));
 
         $this->assertDatabaseHas('users', ['email' => 'maryam.nobatino@example.com']);
 
@@ -849,17 +864,19 @@ class SalonPlatformTest extends TestCase
         $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
         $stylistUser = User::where('email', 'stylist@zibatime.test')->firstOrFail();
 
-        // Customer /profile is read-only (no PUT form or editable name input); /profile/edit has form
+        // Customer /profile is read-only (no PUT form, no delete button); /profile/edit has edit + delete
         $this->actingAs($customer)
             ->get('/profile')
             ->assertOk()
             ->assertSee(route('profile.edit_form'))
-            ->assertDontSee('name="preferred_locale"', false);
+            ->assertDontSee('name="preferred_locale"', false)
+            ->assertDontSee('Delete My Profile');
 
         $this->actingAs($customer)
             ->get('/profile/edit')
             ->assertOk()
-            ->assertSee('name="preferred_locale"', false);
+            ->assertSee('name="preferred_locale"', false)
+            ->assertSee('Delete My Profile');
 
         // Salon Owner /salon/dashboard is read-only in profile tab; /salon/profile/edit has inputs
         $this->actingAs($owner)
@@ -978,6 +995,7 @@ class SalonPlatformTest extends TestCase
     public function test_task8_waitlist_join_notify_prevent_double_booking_expire_advance_confirm_and_leave(): void
     {
         Mail::fake();
+        Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
 
         $salon = Salon::where('status', 'approved')->firstOrFail();
@@ -987,7 +1005,16 @@ class SalonPlatformTest extends TestCase
             'name' => 'First Booked Client',
             'email' => 'wait1@nobatino.test',
             'phone' => '09120001111',
-            'city' => 'Tehran',
+            'city' => 'Semnan',
+            'role' => User::ROLE_CUSTOMER,
+            'preferred_locale' => 'en',
+            'password' => 'secret1234',
+        ]);
+        $c1b = User::create([
+            'name' => 'Second Booked Client',
+            'email' => 'wait1b@nobatino.test',
+            'phone' => '09120001112',
+            'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
             'password' => 'secret1234',
@@ -996,7 +1023,7 @@ class SalonPlatformTest extends TestCase
             'name' => 'Waitlist First',
             'email' => 'wait2@nobatino.test',
             'phone' => '09120002222',
-            'city' => 'Tehran',
+            'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'fa',
             'password' => 'secret1234',
@@ -1005,7 +1032,7 @@ class SalonPlatformTest extends TestCase
             'name' => 'Waitlist Second',
             'email' => 'wait3@nobatino.test',
             'phone' => '09120003333',
-            'city' => 'Tehran',
+            'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
             'password' => 'secret1234',
@@ -1014,49 +1041,67 @@ class SalonPlatformTest extends TestCase
             'name' => 'Outsider Client',
             'email' => 'wait4@nobatino.test',
             'phone' => '09120004444',
-            'city' => 'Tehran',
+            'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
             'password' => 'secret1234',
         ]);
 
-        $slotTime = now()->addDays(6)->setTime(15, 0)->format('Y-m-d\TH:i');
+        $day = now()->addDays(6)->format('Y-m-d');
+        $slot09 = "{$day}T09:00";
+        $slot10 = "{$day}T10:00";
 
-        // 1. C1 books 15:00
+        // 1. C1 books 09:00 and C1b books 10:00 (with required advance payment receipt photos)
         $this->actingAs($c1)->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
-            'appointment_at' => $slotTime,
+            'appointment_at' => $slot09,
+            'deposit_receipt' => UploadedFile::fake()->image('c1.jpg'),
+        ])->assertRedirect(route('customer.bookings.index'));
+
+        $this->actingAs($c1b)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slot10,
+            'deposit_receipt' => UploadedFile::fake()->image('c1b.jpg'),
         ])->assertRedirect(route('customer.bookings.index'));
 
         $booking1 = Booking::where('customer_id', $c1->id)->latest('id')->firstOrFail();
+        $booking1b = Booking::where('customer_id', $c1b->id)->latest('id')->firstOrFail();
 
-        // 2. C2 and C3 join the waitlist for that booked slot
+        // 2. C2 and C3 join the waitlist for that day
         $this->actingAs($c2)->post('/customer/waitlist', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
-            'appointment_at' => $slotTime,
+            'appointment_at' => $slot09,
         ])->assertRedirect(route('customer.bookings.index', ['tab' => 'wl']));
 
         $this->actingAs($c3)->post('/customer/waitlist', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
-            'appointment_at' => $slotTime,
+            'appointment_at' => $slot10,
         ])->assertRedirect(route('customer.bookings.index', ['tab' => 'wl']));
 
         $entry2 = BookingWaitlist::where('customer_id', $c2->id)->firstOrFail();
         $entry3 = BookingWaitlist::where('customer_id', $c3->id)->firstOrFail();
-        $this->assertSame(BookingWaitlist::STATUS_WAITING, $entry2->status);
-        $this->assertSame(BookingWaitlist::STATUS_WAITING, $entry3->status);
 
-        // 3. C1 cancels -> C2 is offered the slot via email + in-app notification; C3 stays waiting
+        // 3. C1 cancels 09:00 -> C1b shifts down from 10:00 to 09:00, and freed end slot 10:00 is offered to C2 (5h hold)
         $this->actingAs($c1)->patch("/customer/bookings/{$booking1->id}/cancel")->assertRedirect();
 
-        $this->assertSame(BookingWaitlist::STATUS_OFFERED, $entry2->fresh()->status);
-        $this->assertNotNull($entry2->fresh()->offer_expires_at);
+        $this->assertSame("{$day} 09:00", $booking1b->fresh()->appointment_at->format('Y-m-d H:i'));
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $c1b->id,
+            'type' => 'booking_shifted',
+        ]);
+
+        $entry2->refresh();
+        $this->assertSame(BookingWaitlist::STATUS_OFFERED, $entry2->status);
+        $this->assertSame("{$day} 10:00", $entry2->appointment_at->format('Y-m-d H:i'));
+        $this->assertGreaterThanOrEqual(4, now()->diffInHours($entry2->offer_expires_at));
         $this->assertSame(BookingWaitlist::STATUS_WAITING, $entry3->fresh()->status);
 
         Mail::assertSent(WaitlistSlotOfferedMail::class, fn ($m) => $m->hasTo($c2->email));
@@ -1065,15 +1110,19 @@ class SalonPlatformTest extends TestCase
             'type' => 'waitlist_offered',
         ]);
 
-        // 4. While C2 holds the offer, C4 CANNOT double-book the slot
+        // Draft waitlist offer appears right inside C2's /profile page (in C2's preferred Persian locale)
+        $this->actingAs($c2)->get('/profile')->assertOk()->assertSee('بارگذاری رسید بیعانه');
+
+        // 4. While C2 holds the 10:00 offer, C4 CANNOT double-book 10:00
         $this->actingAs($c4)->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
-            'appointment_at' => $slotTime,
+            'appointment_at' => $slot10,
+            'deposit_receipt' => UploadedFile::fake()->image('c4.jpg'),
         ])->assertSessionHasErrors('appointment_at');
 
-        // 5. C2's offer expires -> Artisan command expires C2 and offers slot to C3
+        // 5. After 5 hours, C2's offer expires -> Artisan command expires C2 and offers 10:00 to C3
         $entry2->update(['offer_expires_at' => now()->subMinute()]);
         $this->artisan('nobatino:expire-waitlist')->assertSuccessful();
 
@@ -1081,8 +1130,9 @@ class SalonPlatformTest extends TestCase
         $this->assertSame(BookingWaitlist::STATUS_OFFERED, $entry3->fresh()->status);
         Mail::assertSent(WaitlistSlotOfferedMail::class, fn ($m) => $m->hasTo($c3->email));
 
-        // 6. C3 confirms offer with deposit reference -> converted to booking awaiting confirmation
+        // 6. C3 confirms offer WITH required receipt photo -> converted to booking awaiting confirmation
         $this->actingAs($c3)->post("/customer/waitlist/{$entry3->id}/confirm", [
+            'deposit_receipt' => UploadedFile::fake()->image('wl-receipt.jpg'),
             'deposit_reference' => 'WL-REF-9988',
         ])->assertRedirect();
 
@@ -1101,7 +1151,7 @@ class SalonPlatformTest extends TestCase
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
-            'appointment_at' => $slotTime,
+            'appointment_at' => $slot10,
         ])->assertRedirect();
 
         $entry4 = BookingWaitlist::where('customer_id', $c4->id)->firstOrFail();
@@ -1111,6 +1161,7 @@ class SalonPlatformTest extends TestCase
 
     public function test_task9_pending_deposit_receipt_blocks_new_booking_until_confirmed_or_rejected(): void
     {
+        Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
         $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
         $salon = $owner->salon;
@@ -1120,18 +1171,19 @@ class SalonPlatformTest extends TestCase
             'name' => 'Deposit Guard Customer',
             'email' => 'depositguard@nobatino.test',
             'phone' => '09125551122',
-            'city' => 'Tehran',
+            'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
             'password' => 'secret1234',
         ]);
 
-        // 1. Customer books with a deposit receipt -> awaiting_confirmation
+        // 1. Customer books with required receipt photo -> awaiting_confirmation
         $this->actingAs($customer)->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => now()->addDays(4)->setTime(11, 0)->format('Y-m-d\TH:i'),
+            'deposit_receipt' => UploadedFile::fake()->image('rec1.jpg'),
             'deposit_reference' => 'RECEIPT-1001',
         ])->assertRedirect(route('customer.bookings.index'));
 
@@ -1144,6 +1196,7 @@ class SalonPlatformTest extends TestCase
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => now()->addDays(5)->setTime(12, 0)->format('Y-m-d\TH:i'),
+            'deposit_receipt' => UploadedFile::fake()->image('rec2.jpg'),
         ])->assertSessionHas('error')
             ->assertSessionHas('pending_booking_url', route('customer.bookings.index') . '#booking-' . $firstBooking->id);
 
@@ -1169,14 +1222,64 @@ class SalonPlatformTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(Booking::STATUS_CONFIRMED, $firstBooking->fresh()->status);
 
-        // Now second booking succeeds!
+        // Now second booking succeeds with receipt photo!
         $this->actingAs($customer)->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
             'service_id' => $service->id,
             'appointment_at' => now()->addDays(5)->setTime(12, 0)->format('Y-m-d\TH:i'),
+            'deposit_receipt' => UploadedFile::fake()->image('rec3.jpg'),
         ])->assertRedirect(route('customer.bookings.index'));
 
         $this->assertSame(2, Booking::where('customer_id', $customer->id)->count());
+    }
+
+    public function test_category_matched_photos_semnan_footer_inapp_verification_and_account_delete(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        // 1. Men's barbershop uses men's photo (salon-1.jpg), Women's salon uses women's photo (salon-5.jpg or salon-2.jpg)
+        $mensSalon = Salon::where('category', 'men')->firstOrFail();
+        $womensSalon = Salon::where('category', 'women')->firstOrFail();
+        $this->assertStringContainsString('salon-1.jpg', $mensSalon->fallbackPhotoUrl());
+        $this->assertStringNotContainsString('salon-4.jpg', $womensSalon->fallbackPhotoUrl());
+        $this->assertTrue(
+            str_contains($womensSalon->fallbackPhotoUrl(), 'salon-5.jpg') || str_contains($womensSalon->fallbackPhotoUrl(), 'salon-2.jpg')
+        );
+
+        // 2. Footer shows Semnan, Iran and omits bottom copyright line
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Semnan, Iran')
+            ->assertDontSee('class="fb"', false);
+
+        // 3. Unverified user sees Option A 6-digit in-app verification code on /profile and can verify without VPN/email
+        $user = User::create([
+            'name' => 'Iran User',
+            'email' => 'iranuser@nobatino.test',
+            'phone' => '09127778899',
+            'city' => 'Semnan',
+            'role' => User::ROLE_CUSTOMER,
+            'preferred_locale' => 'en',
+            'password' => 'secret1234',
+        ]);
+        $code = \App\Services\PlatformNotifier::generateVerificationCode($user);
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee($code);
+
+        $this->actingAs($user)
+            ->post('/email/verify-code', ['code' => $code])
+            ->assertOk()
+            ->assertSee('Email Approved & Verified');
+        $this->assertNotNull($user->fresh()->email_verified_at);
+
+        // 4. User can delete their own account from /profile/edit
+        $this->actingAs($user)
+            ->delete('/profile')
+            ->assertRedirect(route('home'));
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
     }
 }

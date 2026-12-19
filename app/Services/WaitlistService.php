@@ -19,7 +19,7 @@ class WaitlistService
 {
     public static function offerHoldHours(): int
     {
-        return max(1, (int) config('app.waitlist_offer_hours', 2));
+        return max(1, (int) config('app.waitlist_offer_hours', 5));
     }
 
     public static function join(
@@ -54,6 +54,71 @@ class WaitlistService
         ]);
     }
 
+    /**
+     * When a booking is cancelled, shift later same-day active bookings earlier by one slot
+     * so the freed spot opens at the end of the reserved list, then offer that spot to waitlist #1.
+     */
+    public static function handleCancellationAndShift(Salon|MobileStylist $provider, Carbon $cancelledSlotAt): ?BookingWaitlist
+    {
+        $shiftedNotifications = [];
+
+        $freedSlotAt = DB::transaction(function () use ($provider, $cancelledSlotAt, &$shiftedNotifications) {
+            $providerClass = $provider::class;
+            $lockedProvider = $providerClass::where('id', $provider->id)->lockForUpdate()->first();
+            if (! $lockedProvider) {
+                return $cancelledSlotAt;
+            }
+
+            $laterBookings = Booking::query()
+                ->with('customer')
+                ->where('bookable_type', $providerClass)
+                ->where('bookable_id', $lockedProvider->id)
+                ->whereDate('appointment_at', $cancelledSlotAt->toDateString())
+                ->where('appointment_at', '>', $cancelledSlotAt)
+                ->whereNotIn('status', [Booking::STATUS_CANCELLED, Booking::STATUS_COMPLETED])
+                ->orderBy('appointment_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $targetSlot = $cancelledSlotAt->copy();
+
+            foreach ($laterBookings as $later) {
+                $previousSlot = $later->appointment_at->copy();
+                $later->update(['appointment_at' => $targetSlot]);
+                $shiftedNotifications[] = [
+                    'booking' => $later->fresh(),
+                    'customer' => $later->customer,
+                    'old_time' => $previousSlot->format('Y-m-d H:i'),
+                    'new_time' => $targetSlot->format('Y-m-d H:i'),
+                ];
+                $targetSlot = $previousSlot;
+            }
+
+            return $targetSlot;
+        });
+
+        foreach ($shiftedNotifications as $item) {
+            if ($item['customer']) {
+                try {
+                    PlatformNotifier::notifyUser(
+                        $item['customer'],
+                        'booking_shifted',
+                        "Your appointment moved earlier to {$item['new_time']}",
+                        "نوبت شما به ساعت زودتر ({$item['new_time']}) منتقل شد",
+                        "An earlier slot opened up, so your appointment shifted from {$item['old_time']} to {$item['new_time']}.",
+                        "با لغو یک نوبت زودتر، زمان رزرو شما از {$item['old_time']} به {$item['new_time']} تغییر یافت.",
+                        route('customer.bookings.index') . '#booking-' . $item['booking']->id
+                    );
+                } catch (Throwable $e) {
+                    Log::warning('Failed to notify shifted booking customer.', ['error' => $e->getMessage()]);
+                }
+            }
+        }
+
+        return self::offerNextForSlot($provider, $freedSlotAt);
+    }
+
     public static function offerNextForSlot(Salon|MobileStylist $provider, Carbon $appointmentAt): ?BookingWaitlist
     {
         $offered = DB::transaction(function () use ($provider, $appointmentAt) {
@@ -84,12 +149,12 @@ class WaitlistService
                 return null;
             }
 
-            // Pick the earliest waiting candidate whose slot is now genuinely free
+            // Pick the earliest waiting candidate on this day (strict FIFO: first person who waited gets the freed end spot)
             $candidates = BookingWaitlist::query()
                 ->with(['customer', 'service', 'bookable'])
                 ->where('bookable_type', $providerClass)
                 ->where('bookable_id', $lockedProvider->id)
-                ->where('appointment_at', $appointmentAt)
+                ->whereDate('appointment_at', $appointmentAt->toDateString())
                 ->where('status', BookingWaitlist::STATUS_WAITING)
                 ->where('appointment_at', '>', now())
                 ->orderBy('created_at')
@@ -98,12 +163,13 @@ class WaitlistService
 
             foreach ($candidates as $candidate) {
                 $duration = (int) ($candidate->service?->duration_minutes ?? 45);
-                if (SlotAvailabilityService::hasConflict($lockedProvider, $candidate->appointment_at, $duration, $candidate->id)) {
+                if (SlotAvailabilityService::hasConflict($lockedProvider, $appointmentAt, $duration, $candidate->id)) {
                     continue;
                 }
 
                 $expiresAt = now()->addHours(self::offerHoldHours());
                 $candidate->update([
+                    'appointment_at' => $appointmentAt,
                     'status' => BookingWaitlist::STATUS_OFFERED,
                     'offered_at' => now(),
                     'offer_expires_at' => $expiresAt,

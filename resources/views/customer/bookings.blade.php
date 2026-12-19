@@ -95,16 +95,16 @@
                               class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                             @csrf
                             <div>
-                                <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_reference_label') }}</label>
-                                <input type="text" name="deposit_reference" required dir="ltr" placeholder="TRX-123456" class="w-full vand-input px-3 py-2 text-xs">
+                                <label class="block text-[11px] v-muted mb-1">{{ $isRtl ? 'تصویر رسید بیعانه (الزامی) *' : 'Advance Receipt Photo (Required) *' }}</label>
+                                <input type="file" name="deposit_receipt" required accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" class="w-full text-xs v-muted">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_reference_label') }} ({{ $isRtl ? 'اختیاری' : 'Optional' }})</label>
+                                <input type="text" name="deposit_reference" dir="ltr" placeholder="TRX-123456" class="w-full vand-input px-3 py-2 text-xs">
                             </div>
                             <div>
                                 <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_receipt_note_label') }}</label>
                                 <input type="text" name="deposit_receipt_note" class="w-full vand-input px-3 py-2 text-xs">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] v-muted mb-1">{{ __('app.deposit_receipt_file_label') }}</label>
-                                <input type="file" name="deposit_receipt" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs v-muted">
                             </div>
                             <button type="submit" class="v-btn-primary px-4 py-2.5 text-xs">
                                 {{ __('app.waitlist_confirm_deposit_btn') }}

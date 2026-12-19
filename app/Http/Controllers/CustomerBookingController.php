@@ -59,7 +59,7 @@ class CustomerBookingController extends Controller
             'customer_notes' => ['nullable', 'string', 'max:500'],
             'deposit_reference' => ['nullable', 'string', 'max:120'],
             'deposit_receipt_note' => ['nullable', 'string', 'max:500'],
-            'deposit_receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:15360'],
+            'deposit_receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:15360'],
         ]);
 
         $providerClass = $validated['provider_type'] === 'salon' ? Salon::class : MobileStylist::class;
@@ -201,7 +201,7 @@ class CustomerBookingController extends Controller
         }
 
         if ($booking->bookable) {
-            WaitlistService::offerNextForSlot($booking->bookable, $booking->appointment_at);
+            WaitlistService::handleCancellationAndShift($booking->bookable, $booking->appointment_at);
         }
 
         return back()->with('success', __('app.booking_cancelled_success'));

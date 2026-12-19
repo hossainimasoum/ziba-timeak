@@ -8,6 +8,8 @@
     $initial = mb_substr(trim($user->name), 0, 1) ?: '؟';
     $refundedCredit = $refundedCredit ?? 0;
     $recentNotifications = $recentNotifications ?? collect();
+    $offeredWaitlist = $offeredWaitlist ?? collect();
+    $inAppVerificationCode = $inAppVerificationCode ?? null;
 @endphp
 
 <div class="pwrap" style="padding-top:24px">
@@ -20,6 +22,49 @@
             <a href="{{ route('profile.edit_form') }}" class="btn s tap">{{ __('app.edit_profile_btn') }}</a>
         </div>
     </div>
+
+    @if(! $user->hasVerifiedEmail() && $inAppVerificationCode)
+        <div class="card pad" style="margin-bottom:16px;border-color:rgba(205,176,137,.5)">
+            <div class="b sm" style="color:var(--acc);margin-bottom:6px">
+                {{ $isRtl ? 'تأیید سریع حساب کاربری (بدون نیاز به VPN یا جیمیل)' : 'Instant Account Verification (No VPN or Gmail Needed)' }}
+            </div>
+            <p class="mute sm" style="margin-bottom:12px">
+                {{ $isRtl
+                    ? 'اگر در ایران به ایمیل دسترسی ندارید، کد ۶ رقمی زیر را وارد کنید تا حساب شما بلافاصله تأیید شود:'
+                    : 'If you cannot access email right now, enter your 6-digit verification code below to verify instantly:' }}
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                <span class="tag" dir="ltr" style="font-size:17px;letter-spacing:4px;padding:8px 14px;font-weight:700;border-color:var(--acc);color:var(--acc)">{{ $inAppVerificationCode }}</span>
+                <form method="POST" action="{{ route('verification.code') }}" style="display:inline-flex;gap:8px;align-items:center">
+                    @csrf
+                    <input type="text" name="code" value="{{ $inAppVerificationCode }}" maxlength="6" dir="ltr" class="inp" style="width:130px;padding:8px 10px;text-align:center">
+                    <button type="submit" class="btn s tap">{{ __('app.verify_code_btn') }}</button>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    @if($offeredWaitlist->isNotEmpty())
+        <div class="card pad" style="margin-bottom:16px;border-color:var(--acc)">
+            <div class="b sm" style="color:var(--acc);margin-bottom:10px">
+                {{ $isRtl ? 'پیش‌نویس رزرو از لیست انتظار (نوبت آزاد شده برای شما!)' : 'Draft Waitlist Reservation (A Spot Opened for You!)' }}
+            </div>
+            @foreach($offeredWaitlist as $offer)
+                <div class="row" style="margin-bottom:8px;flex-wrap:wrap;align-items:center">
+                    <div class="grow">
+                        <div class="b sm">{{ $offer->bookable?->displayName() }} — {{ $offer->service?->displayName() }}</div>
+                        <div class="mute sm" dir="ltr">
+                            {{ $offer->appointment_at->format('Y-m-d H:i') }}
+                            • {{ __('app.waitlist_offer_expires', ['time' => $offer->offer_expires_at?->format('Y-m-d H:i')]) }}
+                        </div>
+                    </div>
+                    <a href="{{ route('customer.bookings.index', ['tab' => 'wl']) }}#waitlist-{{ $offer->id }}" class="btn s tap">
+                        {{ $isRtl ? 'بارگذاری رسید بیعانه' : 'Upload Advance Receipt' }}
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    @endif
 
     <!-- Strictly Read-Only Profile Card (No Editable Inputs) -->
     <div class="card pad center" style="padding:30px">

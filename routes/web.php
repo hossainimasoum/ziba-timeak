@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::get('/profile/edit', [ProfileController::class, 'editForm'])->name('profile.edit_form');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroyAccount'])->name('profile.destroy');
     Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
     Route::post('/profile/switch-role/{role}', [ProfileController::class, 'switchDemoRole'])->name('profile.switch_role');
     Route::post('/email/verify-code', [ProfileController::class, 'verifyCode'])

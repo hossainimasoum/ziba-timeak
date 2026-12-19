@@ -60,15 +60,7 @@
                 @foreach($stylists as $idx => $stylist)
                     @php
                         $firstPhoto = $stylist->photos()->first();
-                        $stylistPool = [
-                            asset('images/real/stylist-1.jpg'),
-                            asset('images/real/stylist-2.jpg'),
-                            asset('images/real/stylist-3.jpg'),
-                            asset('images/real/stylist-4.jpg'),
-                        ];
-                        $portraitUrl = $firstPhoto
-                            ? route('photos.show', $firstPhoto)
-                            : $stylistPool[((int) $stylist->id + $idx) % count($stylistPool)];
+                        $portraitUrl = $firstPhoto ? route('photos.show', $firstPhoto) : $stylist->fallbackPhotoUrl();
                     @endphp
                     <div>
                         <a href="{{ route('stylists.show', $stylist->slug) }}" class="bcd tap">
@@ -144,15 +136,7 @@
             @foreach($stylists as $idx => $stylist)
                 @php
                     $firstPhoto = $stylist->photos()->first();
-                    $stylistPool = [
-                        asset('images/real/stylist-1.jpg'),
-                        asset('images/real/stylist-2.jpg'),
-                        asset('images/real/stylist-3.jpg'),
-                        asset('images/real/stylist-4.jpg'),
-                    ];
-                    $portraitUrl = $firstPhoto
-                        ? route('photos.show', $firstPhoto)
-                        : $stylistPool[((int) $stylist->id + $idx) % count($stylistPool)];
+                    $portraitUrl = $firstPhoto ? route('photos.show', $firstPhoto) : $stylist->fallbackPhotoUrl();
                 @endphp
                 <a href="{{ route('stylists.show', $stylist->slug) }}" class="bcd tap">
                     <div class="bcm" style="background-image:url('{{ $portraitUrl }}');">

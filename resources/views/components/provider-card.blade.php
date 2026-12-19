@@ -6,22 +6,7 @@
     $rating = $provider->averageRating();
     $minPrice = $provider->activeServices()->min('price');
     $firstPhoto = $provider->photos()->first();
-    $salonPool = [
-        asset('images/real/salon-1.jpg'),
-        asset('images/real/salon-2.jpg'),
-        asset('images/real/salon-3.jpg'),
-        asset('images/real/salon-4.jpg'),
-        asset('images/real/salon-5.jpg'),
-    ];
-    $stylistPool = [
-        asset('images/real/stylist-1.jpg'),
-        asset('images/real/stylist-2.jpg'),
-        asset('images/real/stylist-3.jpg'),
-        asset('images/real/stylist-4.jpg'),
-    ];
-    $slotIndex = ((int) $provider->id + (int) $index) % ($isSalon ? count($salonPool) : count($stylistPool));
-    $fallbackImg = $isSalon ? $salonPool[$slotIndex] : $stylistPool[$slotIndex];
-    $photoUrl = $firstPhoto ? route('photos.show', $firstPhoto) : $fallbackImg;
+    $photoUrl = $firstPhoto ? route('photos.show', $firstPhoto) : $provider->fallbackPhotoUrl();
     $bgStyle = "background-image:url('{$photoUrl}')";
     $isMen = $isSalon ? in_array($provider->category, ['men', 'mens_barbershop'], true) : ($provider->specialty === 'mens_barber');
 @endphp

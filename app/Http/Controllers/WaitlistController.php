@@ -79,9 +79,9 @@ class WaitlistController extends Controller
         }
 
         $validated = $request->validate([
-            'deposit_reference' => ['required', 'string', 'max:120'],
+            'deposit_reference' => ['nullable', 'string', 'max:120'],
             'deposit_receipt_note' => ['nullable', 'string', 'max:500'],
-            'deposit_receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:15360'],
+            'deposit_receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:15360'],
         ]);
 
         $receiptPath = null;

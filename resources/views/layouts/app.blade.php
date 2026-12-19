@@ -584,12 +584,8 @@ body[data-page=panel] #pnav{display:flex}
           <a href="{{ route('login') }}">{{ __('app.nav_login') }}</a>
           <a href="{{ route('register', ['role' => 'salon_owner']) }}">{{ __('app.register_salon_btn') }}</a>
         @endauth
-        <div class="fl">{{ $isRtl ? 'تهران، ایران' : 'Tehran, Iran' }}</div>
+        <div class="fl">{{ $isRtl ? 'سمنان، ایران' : 'Semnan, Iran' }}</div>
       </div>
-    </div>
-    <div class="fb">
-      <span>© {{ date('Y') }} {{ __('app.brand_name') }}</span>
-      <span>{{ __('app.footer_note') }}</span>
     </div>
   </div>
 </footer>

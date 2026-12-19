@@ -11,24 +11,9 @@
     $reviews = $provider->visibleReviews;
     $services = $provider->activeServices;
     $photos = $provider->photos;
-    $salonPool = [
-        asset('images/real/salon-1.jpg'),
-        asset('images/real/salon-2.jpg'),
-        asset('images/real/salon-3.jpg'),
-        asset('images/real/salon-4.jpg'),
-        asset('images/real/salon-5.jpg'),
-    ];
-    $stylistPool = [
-        asset('images/real/stylist-1.jpg'),
-        asset('images/real/stylist-2.jpg'),
-        asset('images/real/stylist-3.jpg'),
-        asset('images/real/stylist-4.jpg'),
-    ];
     $bgImage = $photos->first()
         ? route('photos.show', $photos->first())
-        : ($isSalon
-            ? $salonPool[((int) $provider->id) % count($salonPool)]
-            : $stylistPool[((int) $provider->id) % count($stylistPool)]);
+        : $provider->fallbackPhotoUrl();
 
     $isCustomer = auth()->check() && auth()->user()->role === 'customer';
     $pendingDepositBooking = $isCustomer ? \App\Models\Booking::pendingDepositReviewFor(auth()->user()) : null;
@@ -188,6 +173,13 @@
 
             <!-- TAB 3: Reviews -->
             <div id="detail-pane-rev" class="hidden">
+                <div class="card pad" style="margin-bottom:14px;border-color:rgba(205,176,137,.25)">
+                    <div class="mute sm">
+                        {{ $isRtl
+                            ? 'ثبت نظر و امتیاز فقط برای مشتریانی امکان‌پذیر است که نوبت خود را تکمیل کرده‌اند (از بخش «نوبت‌های من»).'
+                            : 'Only customers who have completed their appointment can submit a rating and review (from My Bookings).' }}
+                    </div>
+                </div>
                 @forelse($reviews as $review)
                     <div class="row" style="align-items:flex-start">
                         <span class="av" style="background:#7a4a66">{{ mb_substr(trim($review->customer->name), 0, 1) ?: '؟' }}</span>
@@ -325,33 +317,27 @@
                 <!-- STEP 4: Payment Gateway / Deposit Reference Sheet (Matches Screenshot 6) -->
                 <div id="bstep-4" class="hidden">
                     <div class="cardm">
-                        <div class="sm" style="opacity:.8">{{ $isRtl ? 'مبلغ قابل پرداخت' : 'Deposit Amount Due' }}</div>
+                        <div class="sm" style="opacity:.8">{{ $isRtl ? 'مبلغ بیعانه قابل پرداخت' : 'Advance Payment Amount Due' }}</div>
                         <div class="big" id="pay_amount" style="font-size:30px;font-weight:300">—</div>
                         <div class="sm" id="pay_title" style="opacity:.8;margin-top:6px">—</div>
+                        @if($provider->deposit_card_info)
+                            <div class="sm" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15)" dir="ltr">{{ $provider->deposit_card_info }}</div>
+                        @endif
                     </div>
 
-                    <label class="l">{{ __('app.deposit_reference_label') }}</label>
+                    <label class="l">{{ $isRtl ? 'تصویر رسید پرداخت بیعانه (الزامی) *' : 'Advance Payment Receipt Photo (Required) *' }}</label>
+                    <input type="file" name="deposit_receipt" id="bf_deposit_receipt" required accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" class="inp" style="padding:10px">
+
+                    <label class="l">{{ __('app.deposit_reference_label') }} ({{ $isRtl ? 'اختیاری' : 'Optional' }})</label>
                     <input type="text" name="deposit_reference" id="bf_deposit_ref" dir="ltr" class="inp" placeholder="TRX-6037-9971">
-
-                    <div style="display:flex;gap:10px">
-                        <div class="grow">
-                            <label class="l">{{ $isRtl ? 'تاریخ انقضا' : 'Expiry' }}</label>
-                            <input type="text" class="inp" value="05/04" readonly dir="ltr">
-                        </div>
-                        <div class="grow">
-                            <label class="l">{{ $isRtl ? 'رمز دوم' : 'CVV2 / PIN' }}</label>
-                            <input type="text" class="inp" value="••••••" readonly dir="ltr">
-                        </div>
-                    </div>
 
                     <label class="l">{{ __('app.deposit_receipt_note_label') }}</label>
                     <input type="text" name="deposit_receipt_note" class="inp" placeholder="{{ $isRtl ? 'نام واریزکننده یا ۴ رقم آخر کارت (اختیاری)' : 'Sender name or last 4 digits (optional)' }}">
 
-                    <label class="l">{{ __('app.deposit_receipt_file_label') }}</label>
-                    <input type="file" name="deposit_receipt" accept=".jpg,.jpeg,.png,.webp,.pdf" class="inp" style="padding:10px">
-
                     <div class="mute sm" style="margin-top:12px">
-                        {{ $isRtl ? 'کد پیگیری واریز یا تصویر رسید را ثبت کنید تا نوبت شما با وضعیت «در انتظار تأیید بیعانه» ثبت شود.' : 'Submit your transfer reference or receipt to finalize and send your booking for confirmation.' }}
+                        {{ $isRtl
+                            ? 'تا زمانی که تصویر رسید بیعانه را بارگذاری نکنید نوبت ثبت نمی‌شود. پس از ثبت، مدیر سالن رسید شما را بررسی و تأیید می‌کند.'
+                            : 'You must upload a photo of your advance payment receipt to reserve this slot. After submission, the salon admin will review and approve it.' }}
                     </div>
                 </div>
             </div>

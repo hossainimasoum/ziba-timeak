@@ -76,4 +76,28 @@ class MobileStylist extends Model
     {
         return $this->displayBio();
     }
+
+    public function fallbackPhotoUrl(): string
+    {
+        $pool = match ($this->specialty) {
+            'mens_barber' => [
+                'images/real/stylist-3.jpg',
+                'images/real/stylist-1.jpg',
+                'images/real/salon-1.jpg',
+            ],
+            'womens_stylist' => [
+                'images/real/stylist-4.jpg',
+                'images/real/salon-5.jpg',
+                'images/real/salon-2.jpg',
+            ],
+            default => [
+                'images/real/stylist-2.jpg',
+                'images/real/salon-3.jpg',
+            ],
+        };
+
+        $idx = max(0, ((int) $this->id) - 1) % count($pool);
+
+        return asset($pool[$idx]);
+    }
 }

@@ -213,7 +213,7 @@ class AdminController extends Controller
         }
 
         if ($validated['action'] === 'cancel' && $booking->bookable) {
-            WaitlistService::offerNextForSlot($booking->bookable, $booking->appointment_at);
+            WaitlistService::handleCancellationAndShift($booking->bookable, $booking->appointment_at);
         }
 
         return back()->with('success', __($flashKey));
