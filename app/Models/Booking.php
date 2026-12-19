@@ -16,6 +16,7 @@ class Booking extends Model
 
     public const STATUS_PENDING_DEPOSIT = 'pending_deposit';
     public const STATUS_AWAITING_CONFIRMATION = 'awaiting_confirmation';
+    public const STATUS_DEPOSIT_REJECTED = 'deposit_rejected';
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
@@ -23,10 +24,22 @@ class Booking extends Model
     public const STATUSES = [
         self::STATUS_PENDING_DEPOSIT,
         self::STATUS_AWAITING_CONFIRMATION,
+        self::STATUS_DEPOSIT_REJECTED,
         self::STATUS_CONFIRMED,
         self::STATUS_COMPLETED,
         self::STATUS_CANCELLED,
     ];
+
+    public static function pendingDepositReviewFor(int|User $customer): ?self
+    {
+        $customerId = $customer instanceof User ? $customer->id : $customer;
+
+        return self::query()
+            ->where('customer_id', $customerId)
+            ->where('status', self::STATUS_AWAITING_CONFIRMATION)
+            ->latest('id')
+            ->first();
+    }
 
     protected $fillable = [
         'booking_code',
@@ -123,6 +136,7 @@ class Booking extends Model
         return in_array($this->status, [
             self::STATUS_PENDING_DEPOSIT,
             self::STATUS_AWAITING_CONFIRMATION,
+            self::STATUS_DEPOSIT_REJECTED,
             self::STATUS_CONFIRMED,
         ], true);
     }

@@ -54,11 +54,21 @@ trait ManagesProviderServices
 
     private function validateService(Request $request): array
     {
+        // Support single name/description (primary) and gracefully accept legacy name_fa/name_en payloads
+        if (! $request->filled('name')) {
+            $fallbackName = trim((string) ($request->input('name_fa') ?: $request->input('name_en') ?: ''));
+            if ($fallbackName !== '') {
+                $request->merge(['name' => $fallbackName]);
+            }
+        }
+        if (! $request->has('description') && ($request->has('description_fa') || $request->has('description_en'))) {
+            $fallbackDesc = trim((string) ($request->input('description_fa') ?: $request->input('description_en') ?: ''));
+            $request->merge(['description' => $fallbackDesc !== '' ? $fallbackDesc : null]);
+        }
+
         $validated = $request->validate([
-            'name_en' => ['required', 'string', 'max:150'],
-            'name_fa' => ['required', 'string', 'max:150'],
-            'description_en' => ['nullable', 'string', 'max:500'],
-            'description_fa' => ['nullable', 'string', 'max:500'],
+            'name' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:500'],
             'duration_minutes' => ['required', 'integer', 'min:10', 'max:480'],
             'price' => ['required', 'numeric', 'min:0'],
             'deposit_amount' => ['required', 'numeric', 'min:0', 'lte:price'],
@@ -66,6 +76,10 @@ trait ManagesProviderServices
         ]);
 
         $validated['is_active'] = $request->boolean('is_active');
+        $validated['name_en'] = $validated['name'];
+        $validated['name_fa'] = $validated['name'];
+        $validated['description_en'] = $validated['description'] ?? null;
+        $validated['description_fa'] = $validated['description'] ?? null;
 
         return $validated;
     }

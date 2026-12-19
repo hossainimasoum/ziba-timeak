@@ -27,6 +27,7 @@ if not exist ".env" (
   "%PHP%" artisan migrate --force --seed
 ) else (
   powershell -NoProfile -Command "$c = Get-Content .env; if ($c -match '^APP_URL=https?://[^\s]*trycloudflare\.com') { $c -replace '^APP_URL=.*','APP_URL=http://127.0.0.1:8000' | Set-Content .env }"
+  "%PHP%" artisan migrate --force >nul 2>nul
 )
 
 rem ---- 3) Start the site and open the browser ----

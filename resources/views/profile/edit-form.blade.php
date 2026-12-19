@@ -1,0 +1,95 @@
+@extends('layouts.app')
+
+@section('title', __('app.edit_profile_btn'))
+
+@section('content')
+@php
+    $isRtl = app()->getLocale() === 'fa';
+@endphp
+
+<div class="pwrap" style="padding-top:24px">
+    <div class="hdr">
+        <h1>{{ __('app.edit_profile_section') }}</h1>
+        <a href="{{ route('profile.edit') }}" class="btn ghost s tap">{{ __('app.back_to_profile_btn') }}</a>
+    </div>
+
+    <div class="card pad">
+        @if($user->avatar_path)
+            <div class="flex flex-wrap items-center gap-4" style="margin-bottom:16px">
+                <img src="{{ route('avatars.show', $user) }}" alt="{{ $user->name }}"
+                     style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:2px solid var(--acc)">
+                <form method="POST" action="{{ route('profile.avatar.delete') }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn ghost s" style="color:var(--bad);border-color:rgba(232,131,127,.4)">
+                        {{ $isRtl ? 'حذف تصویر پروفایل' : 'Delete Profile Photo' }}
+                    </button>
+                </form>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                    <label class="l">{{ $isRtl ? 'تصویر پروفایل (JPG, PNG, WEBP — تا ۱۵ مگابایت)' : 'Profile Photo (JPG, PNG, WEBP — up to 15 MB)' }}</label>
+                    <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif" class="inp" style="padding:10px">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.full_name') }}</label>
+                    <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="inp">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.phone') }}</label>
+                    <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" required dir="ltr" class="inp">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.email') }}</label>
+                    <input type="email" name="email" value="{{ old('email', $user->email) }}" dir="ltr" class="inp">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.city') }}</label>
+                    <input type="text" name="city" value="{{ old('city', $user->city) }}" required class="inp">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.preferred_language') }}</label>
+                    <select name="preferred_locale" class="inp">
+                        <option value="fa" @selected(old('preferred_locale', $user->preferred_locale) === 'fa')>فارسی (RTL)</option>
+                        <option value="en" @selected(old('preferred_locale', $user->preferred_locale) === 'en')>English (LTR)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="l">{{ __('app.new_password_optional') }}</label>
+                    <input type="password" name="password" class="inp" placeholder="••••••••">
+                </div>
+                <div>
+                    <label class="l">{{ __('app.confirm_password') }}</label>
+                    <input type="password" name="password_confirmation" class="inp" placeholder="••••••••">
+                </div>
+            </div>
+            <div style="margin-top:20px;display:flex;justify-content:flex-end;gap:10px">
+                <a href="{{ route('profile.edit') }}" class="btn ghost s">{{ $isRtl ? 'انصراف' : 'Cancel' }}</a>
+                <button type="submit" class="btn s tap">{{ __('app.save_account_changes_btn') }}</button>
+            </div>
+        </form>
+    </div>
+
+    @if(! $user->hasVerifiedEmail())
+        <div id="verify-email" class="card pad" style="margin-top:16px">
+            <div class="b sm" style="margin-bottom:10px">{{ $isRtl ? 'تأیید آدرس ایمیل' : 'Verify Email Address' }}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                <form method="POST" action="{{ route('verification.code') }}" style="display:inline-flex;gap:8px;align-items:center">
+                    @csrf
+                    <input type="text" name="code" maxlength="6" placeholder="6-digit code" dir="ltr" class="inp" style="width:150px;padding:9px 12px;text-align:center">
+                    <button type="submit" class="btn s tap">{{ __('app.verify_code_btn') }}</button>
+                </form>
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="btn ghost s tap">{{ __('app.resend_verification_btn') }}</button>
+                </form>
+            </div>
+        </div>
+    @endif
+</div>
+@endsection

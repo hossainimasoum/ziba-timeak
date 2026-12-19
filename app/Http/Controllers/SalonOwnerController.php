@@ -52,8 +52,19 @@ class SalonOwnerController extends Controller
         return view('salon.dashboard', compact('salon', 'services', 'photos', 'timeBlocks', 'bookings', 'customers', 'stats'));
     }
 
+    public function editProfile(Request $request): View
+    {
+        $salon = $request->user()->salon;
+
+        return view('salon.edit-profile', compact('salon'));
+    }
+
     public function saveProfile(Request $request): RedirectResponse
     {
+        if ($request->filled('category')) {
+            $request->merge(['category' => Salon::normalizeCategory($request->input('category'))]);
+        }
+
         $validated = $request->validate([
             'name_en' => ['required', 'string', 'max:150'],
             'name_fa' => ['required', 'string', 'max:150'],
@@ -79,6 +90,6 @@ class SalonOwnerController extends Controller
             Salon::create($validated);
         }
 
-        return back()->with('success', __('app.salon_saved_success'));
+        return redirect()->route('salon.dashboard')->with('success', __('app.salon_saved_success'));
     }
 }

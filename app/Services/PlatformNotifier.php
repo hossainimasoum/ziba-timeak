@@ -87,6 +87,13 @@ class PlatformNotifier
             new WelcomeVerifyMail($user, $verificationUrl, $locale, $verificationCode)
         );
 
+        $welcomeLink = match ($user->role) {
+            User::ROLE_SALON_OWNER => route('salon.dashboard'),
+            User::ROLE_MOBILE_STYLIST => route('stylist.dashboard'),
+            User::ROLE_ADMIN, User::ROLE_PLATFORM_OWNER => route('admin.dashboard'),
+            default => route('salons.index'),
+        };
+
         self::notifyUser(
             $user,
             'welcome',
@@ -98,7 +105,7 @@ class PlatformNotifier
             $sent
                 ? 'ایمیل خوش‌آمدگویی و تأیید حساب به ایمیل شما ارسال شد.'
                 : 'حساب ایجاد شد. برای ارسال واقعی ایمیل، تنظیمات SMTP را در فایل .env وارد کنید.',
-            route('profile.edit')
+            $welcomeLink
         );
 
         return $sent;
@@ -175,14 +182,17 @@ class PlatformNotifier
         $titles = [
             'created' => ['New booking ' . $booking->booking_code, 'رزرو جدید ' . $booking->booking_code],
             'deposit_submitted' => ['Deposit submitted for ' . $booking->booking_code, 'بیعانه برای ' . $booking->booking_code . ' ثبت شد'],
+            'deposit_rejected' => ['Deposit receipt rejected for ' . $booking->booking_code, 'فیش بیعانه رزرو ' . $booking->booking_code . ' رد شد'],
             'confirmed' => ['Booking confirmed: ' . $booking->booking_code, 'نوبت شما تأیید شد: ' . $booking->booking_code],
             'completed' => ['Booking completed: ' . $booking->booking_code, 'نوبت انجام شد: ' . $booking->booking_code],
             'cancelled' => ['Booking cancelled: ' . $booking->booking_code, 'رزرو لغو شد: ' . $booking->booking_code],
         ][$eventKey] ?? ['Booking update: ' . $booking->booking_code, 'به‌روزرسانی رزرو: ' . $booking->booking_code];
 
         $link = $recipient->role === User::ROLE_CUSTOMER
-            ? route('customer.bookings.index')
-            : ($recipient->role === User::ROLE_MOBILE_STYLIST ? route('stylist.dashboard') : route('salon.dashboard'));
+            ? route('customer.bookings.index') . '#booking-' . $booking->id
+            : ($recipient->role === User::ROLE_MOBILE_STYLIST
+                ? route('stylist.dashboard') . '?tab=requests#booking-' . $booking->id
+                : route('salon.dashboard') . '?tab=appointments#booking-' . $booking->id);
 
         self::notifyUser($recipient, 'booking_' . $eventKey, $titles[0], $titles[1], null, null, $link);
     }

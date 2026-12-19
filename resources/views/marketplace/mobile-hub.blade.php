@@ -18,7 +18,7 @@
 <div class="wrap pgs">
     <div class="pgh">
         <h1 class="h1">{{ __('app.nav_stylists') }}</h1>
-        <p class="lead">{{ $isRtl ? 'آرایشگران سیار به محل تو می‌آیند. برای درخواست، وارد حساب مشتری شو.' : __('app.stylist_comes_desc') }}</p>
+        <p class="lead">{{ __('app.stylist_comes_desc') }}</p>
     </div>
 
     <div class="bgrid">

@@ -37,6 +37,13 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function editForm(Request $request): View
+    {
+        return view('profile.edit-form', [
+            'user' => $request->user(),
+        ]);
+    }
+
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -77,7 +84,7 @@ class ProfileController extends Controller
         $user->update($updates);
         session(['locale' => $validated['preferred_locale']]);
 
-        return back()->with('success', __('app.profile_updated_success'));
+        return redirect()->route('profile.edit')->with('success', __('app.profile_updated_success'));
     }
 
     public function deleteAvatar(Request $request): RedirectResponse

@@ -112,7 +112,7 @@ class DatabaseSeeder extends Seeder
             'slug' => 'royal-blade-barbershop',
             'name_en' => 'Royal Blade Barbershop',
             'name_fa' => 'آرایشگاه مردانه رویال بلید',
-            'category' => 'mens_barbershop',
+            'category' => 'men',
             'city_en' => 'Tehran',
             'city_fa' => 'تهران',
             'address_en' => 'Jordan Blvd, No. 42, Floor 1',
@@ -130,7 +130,7 @@ class DatabaseSeeder extends Seeder
             'slug' => 'negin-beauty-lounge',
             'name_en' => 'Negin Beauty Lounge',
             'name_fa' => 'سالن زیبایی نگین',
-            'category' => 'womens_salon',
+            'category' => 'women',
             'city_en' => 'Shiraz',
             'city_fa' => 'شیراز',
             'address_en' => 'Eram Blvd, Alley 8, Villa 14',
@@ -202,8 +202,10 @@ class DatabaseSeeder extends Seeder
             'status' => 'approved',
         ]);
 
-        // Services
+        // Services (single name & single description, while keeping legacy columns synced)
         $s1 = $mensSalon->services()->create([
+            'name' => 'اصلاح مو و استایل ریش ویژه',
+            'description' => 'کوتاهی تخصصی، مرتب‌سازی ریش، شست‌وشو و حالت‌دهی.',
             'name_en' => 'Executive Haircut & Beard Styling',
             'name_fa' => 'اصلاح مو و استایل ریش ویژه',
             'description_en' => 'Fade or scissor cut, beard trim, wash, and styling.',
@@ -215,6 +217,8 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $s2 = $mensSalon->services()->create([
+            'name' => 'اصلاح کلاسیک با حوله داغ',
+            'description' => 'اصلاح سنتی با حوله داغ و فوم مراقبتی پوست.',
             'name_en' => 'Classic Hot Towel Shave',
             'name_fa' => 'اصلاح کلاسیک با حوله داغ',
             'duration_minutes' => 35,
@@ -224,6 +228,8 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $s3 = $womensSalon->services()->create([
+            'name' => 'بالیاژ و براق‌کننده مو',
+            'description' => 'رنگ و بالیاژ تخصصی با مواد بدون آمونیاک و احیای مو.',
             'name_en' => 'Balayage & Gloss Treatment',
             'name_fa' => 'بالیاژ و براق‌کننده مو',
             'duration_minutes' => 150,
@@ -233,6 +239,8 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $s4 = $mobileBarber->services()->create([
+            'name' => 'اصلاح و فید مردانه در منزل',
+            'description' => 'پیرایش کامل مردانه در منزل یا محل کار با ابزار استریل.',
             'name_en' => 'At-Home Men Haircut & Fade',
             'name_fa' => 'اصلاح و فید مردانه در منزل',
             'duration_minutes' => 45,
@@ -242,6 +250,8 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $mobileStylist->services()->create([
+            'name' => 'براشینگ و شینیون مجلسی در منزل',
+            'description' => 'شینیون و براشینگ حرفه‌ای ویژه مهمانی و مراسم.',
             'name_en' => 'Home Blowout & Event Styling',
             'name_fa' => 'براشینگ و شینیون مجلسی در منزل',
             'duration_minutes' => 75,

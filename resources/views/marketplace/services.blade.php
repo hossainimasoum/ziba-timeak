@@ -11,7 +11,12 @@
     </div>
 
     <div class="chips" style="margin-bottom:26px">
-        @foreach([['all', $isRtl ? 'همه' : 'All'], ['men', $isRtl ? 'آقایان' : 'Men'], ['women', $isRtl ? 'بانوان' : 'Women']] as $chip)
+        @foreach([
+            ['all', __('app.all_categories')],
+            ['women', __('app.categories.women')],
+            ['men', __('app.categories.men')],
+            ['unisex', __('app.categories.unisex')],
+        ] as $chip)
             <a href="{{ route('services.index', ['sf' => $chip[0]]) }}" class="chp tap {{ $sf === $chip[0] ? 'on' : '' }}">
                 {{ $chip[1] }}
             </a>
@@ -28,7 +33,7 @@
             @endphp
             <a href="{{ $url }}" class="srow">
                 <span class="sn">{{ $svc->displayName() }}</span>
-                <span class="sd">{{ $owner?->displayName() }} • {{ __('app.duration_mins', ['mins' => $svc->duration_minutes]) }}</span>
+                <span class="sd">{{ $svc->displayDescription() ?: ($owner?->displayName() . ' • ' . __('app.duration_mins', ['mins' => $svc->duration_minutes])) }}</span>
                 <span class="sp">{{ number_format((float) $svc->price) }} {{ __('app.currency') }}</span>
             </a>
         @empty

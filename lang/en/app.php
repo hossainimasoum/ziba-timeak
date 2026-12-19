@@ -37,9 +37,11 @@ return [
 
     // Categories & Specialties
     'categories' => [
+        'women' => "Women's Salon",
+        'men' => "Men's Barbershop",
+        'unisex' => 'Unisex Salon',
         'mens_barbershop' => "Men's Barbershop",
         'womens_salon' => "Women's Beauty Salon",
-        'unisex' => 'Unisex Salon',
         'mens_barber' => "Men's Mobile Barber",
         'womens_stylist' => "Women's Mobile Stylist",
     ],
@@ -59,10 +61,15 @@ return [
         'approved' => 'Approved',
         'rejected' => 'Rejected',
         'pending_deposit' => 'Pending Deposit',
-        'awaiting_confirmation' => 'Deposit Submitted (Awaiting Confirmation)',
+        'awaiting_confirmation' => 'Deposit Pending Review',
+        'deposit_rejected' => 'Deposit Receipt Rejected',
         'confirmed' => 'Confirmed',
         'completed' => 'Completed',
         'cancelled' => 'Cancelled',
+        'waiting' => 'Waiting in Queue',
+        'offered' => 'Slot Offered (Action Required)',
+        'expired' => 'Offer Expired',
+        'converted' => 'Booked from Waitlist',
         'open' => 'Open',
         'investigating' => 'Investigating',
         'resolved' => 'Resolved',
@@ -224,7 +231,7 @@ return [
     'total_users_count' => 'Total Users',
 
     // Footer
-    'footer_note' => 'Bilingual EN / FA (RTL) Laravel & MySQL Platform • Customer, Salon Owner, Mobile Stylist & Admin Panels',
+    'footer_note' => 'Online Booking Platform for Beauty Salons, Barbershops & Mobile Stylists',
     'footer_manifesto_1' => 'Great grooming is never accidental. It is shaped by craft, time, and trusted professionals.',
     'footer_manifesto_2' => 'Nobatino connects discerning clients with verified barbershops, beauty salons, and mobile stylists.',
     'directory_title' => 'Curated Directory & Search',
@@ -399,4 +406,41 @@ return [
     'switch_role_demo' => 'Switch Role (Demo)',
     'auth_visual_quote_1' => 'Choose your own appointment,',
     'auth_visual_quote_2' => 'no phone calls, no waiting.',
+
+    // Service single-field labels (Task 6)
+    'service_name_label' => 'Service Name',
+    'service_name_placeholder' => 'e.g. Haircut & Styling / کوتاهی مو',
+    'service_description_label' => 'Description (optional)',
+    'service_description_placeholder' => 'Brief description in Persian or English...',
+
+    // Notifications (Task 4)
+    'view_notification_btn' => 'View',
+
+    // Profile Read-Only & Edit Page (Task 5)
+    'edit_profile_btn' => 'Edit Profile',
+    'back_to_profile_btn' => 'Back to Profile',
+    'save_account_changes_btn' => 'Save Changes',
+
+    // Deposit Review Block & Receipt Rejection (Task 9)
+    'pending_deposit_review_block' => 'You already have booking :code with a deposit receipt pending confirmation. Please wait until the provider verifies or rejects it before creating a new booking.',
+    'view_pending_booking_link' => 'View pending booking',
+    'reject_deposit_btn' => 'Reject Receipt',
+    'deposit_rejected_notice' => 'Your previous deposit receipt was rejected. Please upload a valid receipt or tracking code below to resubmit.',
+    'deposit_rejected_success' => 'Deposit receipt rejected. The customer has been notified and unblocked to re-upload.',
+
+    // Waitlist (Task 8)
+    'waitlist_tab_title' => 'Waitlist',
+    'waitlist_join_btn' => 'Join Waitlist for :time',
+    'waitlist_joined_success' => 'You are #:position on the waitlist for :time. We will email and notify you if this slot opens up.',
+    'waitlist_already_joined' => 'You are already on the waitlist for this time slot.',
+    'waitlist_left_success' => 'You have left the waitlist.',
+    'waitlist_leave_btn' => 'Leave Waitlist',
+    'waitlist_slot_booked_hint' => 'Tap any full slot to join its waitlist, or pick an available time.',
+    'waitlist_offer_banner' => 'Good news! This slot is reserved exclusively for you until :until. Submit your deposit now to confirm it.',
+    'waitlist_confirm_deposit_btn' => 'Confirm Slot & Submit Deposit',
+    'waitlist_offer_confirmed_success' => 'Slot confirmed from waitlist! Your booking :code has been created and sent for deposit review.',
+    'waitlist_offer_expired_error' => 'This waitlist offer has expired or is no longer available.',
+    'waitlist_empty' => 'You are not on any waitlist yet. If a time slot is booked, tap it on the salon booking sheet to join its waitlist.',
+    'waitlist_position_label' => 'Queue Position: #:position',
+    'dismiss_label' => 'Dismiss',
 ];

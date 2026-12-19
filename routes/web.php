@@ -11,6 +11,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalonOwnerController;
+use App\Http\Controllers\WaitlistController;
 use App\Http\Controllers\WebRtcCallController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 // Shared Authenticated Endpoints
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile/edit', [ProfileController::class, 'editForm'])->name('profile.edit_form');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
     Route::post('/profile/switch-role/{role}', [ProfileController::class, 'switchDemoRole'])->name('profile.switch_role');
@@ -62,6 +64,7 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
 
     Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
+    Route::get('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
 
     Route::get('/bookings/{booking}/receipt', [CustomerBookingController::class, 'downloadReceipt'])->name('bookings.receipt');
@@ -83,11 +86,15 @@ Route::middleware(['auth', 'role:customer'])->prefix('customer')->name('customer
     Route::post('/bookings/{booking}/deposit', [CustomerBookingController::class, 'submitDeposit'])->name('bookings.deposit');
     Route::patch('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel'])->name('bookings.cancel');
     Route::post('/bookings/{booking}/review', [CustomerBookingController::class, 'storeReview'])->name('bookings.review');
+    Route::post('/waitlist', [WaitlistController::class, 'store'])->name('waitlist.store');
+    Route::post('/waitlist/{waitlist}/confirm', [WaitlistController::class, 'confirm'])->name('waitlist.confirm');
+    Route::delete('/waitlist/{waitlist}', [WaitlistController::class, 'destroy'])->name('waitlist.destroy');
 });
 
 // 2. Salon Owner Panel
 Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')->group(function () {
     Route::get('/dashboard', [SalonOwnerController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profile/edit', [SalonOwnerController::class, 'editProfile'])->name('profile.edit');
     Route::post('/profile', [SalonOwnerController::class, 'saveProfile'])->name('profile.save');
     Route::post('/services', [SalonOwnerController::class, 'storeService'])->name('services.store');
     Route::put('/services/{service}', [SalonOwnerController::class, 'updateService'])->name('services.update');
@@ -103,6 +110,7 @@ Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')
 // 3. Mobile Stylist Panel
 Route::middleware(['auth', 'role:mobile_stylist'])->prefix('stylist')->name('stylist.')->group(function () {
     Route::get('/dashboard', [MobileStylistController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profile/edit', [MobileStylistController::class, 'editProfile'])->name('profile.edit');
     Route::post('/profile', [MobileStylistController::class, 'saveProfile'])->name('profile.save');
     Route::post('/services', [MobileStylistController::class, 'storeService'])->name('services.store');
     Route::put('/services/{service}', [MobileStylistController::class, 'updateService'])->name('services.update');

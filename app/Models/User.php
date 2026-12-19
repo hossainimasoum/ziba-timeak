@@ -44,6 +44,12 @@ class User extends Authenticatable implements MustVerifyEmail
         self::ROLE_PLATFORM_OWNER,
     ];
 
+    protected $attributes = [
+        'is_active' => true,
+        'preferred_locale' => 'en',
+        'role' => self::ROLE_CUSTOMER,
+    ];
+
     protected function casts(): array
     {
         return [
@@ -66,6 +72,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'customer_id');
+    }
+
+    public function waitlistEntries(): HasMany
+    {
+        return $this->hasMany(BookingWaitlist::class, 'customer_id')->latest('id');
     }
 
     public function reviews(): HasMany

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\BookingWaitlist;
 use App\Models\MobileStylist;
 use App\Models\Salon;
 use Illuminate\Support\Carbon;
@@ -12,14 +13,17 @@ class SlotAvailabilityService
     private const BLOCKING_STATUSES = [
         Booking::STATUS_PENDING_DEPOSIT,
         Booking::STATUS_AWAITING_CONFIRMATION,
+        Booking::STATUS_DEPOSIT_REJECTED,
         Booking::STATUS_CONFIRMED,
     ];
 
     /**
-     * @return array<int, array{time: string, datetime: string, available: bool}>
+     * @return array<int, array{time: string, datetime: string, available: bool, booked: bool}>
      */
     public static function getSlotsForDate(Salon|MobileStylist $provider, string $date, int $durationMinutes = 45): array
     {
+        WaitlistService::expireOffersIfAny();
+
         if ($provider instanceof MobileStylist && ! $provider->is_available) {
             return [];
         }
@@ -57,20 +61,30 @@ class SlotAvailabilityService
             ->where('ends_at', '>', $day)
             ->get();
 
+        $activeOffers = $provider->waitlistEntries()
+            ->with('service')
+            ->where('status', BookingWaitlist::STATUS_OFFERED)
+            ->where('offer_expires_at', '>', now())
+            ->whereDate('appointment_at', $day->toDateString())
+            ->get();
+
         $slots = [];
         $cursor = $windowStart->copy();
         $now = now();
 
         while ($cursor->copy()->addMinutes($durationMinutes)->lte($windowEnd)) {
             $slotEnd = $cursor->copy()->addMinutes($durationMinutes);
-            $isAvailable = $cursor->gt($now)
-                && ! self::overlapsExisting($cursor, $slotEnd, $existingBookings)
-                && ! self::overlapsTimeBlocks($cursor, $slotEnd, $timeBlocks);
+            $isFuture = $cursor->gt($now);
+            $isBooked = self::overlapsExisting($cursor, $slotEnd, $existingBookings)
+                || self::overlapsActiveOffers($cursor, $slotEnd, $activeOffers);
+            $isBlocked = self::overlapsTimeBlocks($cursor, $slotEnd, $timeBlocks);
+            $isAvailable = $isFuture && ! $isBooked && ! $isBlocked;
 
             $slots[] = [
                 'time' => $cursor->format('H:i'),
                 'datetime' => $cursor->format('Y-m-d\TH:i'),
                 'available' => $isAvailable,
+                'booked' => $isFuture && $isBooked && ! $isBlocked,
             ];
 
             $cursor->addMinutes(30);
@@ -79,7 +93,7 @@ class SlotAvailabilityService
         return $slots;
     }
 
-    public static function hasConflict(Salon|MobileStylist $provider, Carbon $startAt, int $durationMinutes): bool
+    public static function hasConflict(Salon|MobileStylist $provider, Carbon $startAt, int $durationMinutes, ?int $ignoreWaitlistId = null): bool
     {
         $endAt = $startAt->copy()->addMinutes($durationMinutes);
 
@@ -106,12 +120,39 @@ class SlotAvailabilityService
             return true;
         }
 
+        $activeOffers = $provider->waitlistEntries()
+            ->with('service')
+            ->where('status', BookingWaitlist::STATUS_OFFERED)
+            ->where('offer_expires_at', '>', now())
+            ->whereDate('appointment_at', $startAt->toDateString())
+            ->when($ignoreWaitlistId !== null, fn ($q) => $q->where('id', '!=', $ignoreWaitlistId))
+            ->get();
+
+        if (self::overlapsActiveOffers($startAt, $endAt, $activeOffers)) {
+            return true;
+        }
+
         $timeBlocks = $provider->timeBlocks()
             ->where('starts_at', '<', $endAt)
             ->where('ends_at', '>', $startAt)
             ->get();
 
         return self::overlapsTimeBlocks($startAt, $endAt, $timeBlocks);
+    }
+
+    private static function overlapsActiveOffers(Carbon $start, Carbon $end, $offers): bool
+    {
+        foreach ($offers as $offer) {
+            $oStart = $offer->appointment_at->copy();
+            $oDuration = (int) ($offer->service?->duration_minutes ?? 45);
+            $oEnd = $oStart->copy()->addMinutes($oDuration);
+
+            if ($start->lt($oEnd) && $end->gt($oStart)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function overlapsExisting(Carbon $start, Carbon $end, $bookings): bool

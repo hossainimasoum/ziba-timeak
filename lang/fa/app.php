@@ -37,9 +37,11 @@ return [
 
     // Categories & Specialties
     'categories' => [
+        'women' => 'سالن زنانه',
+        'men' => 'آرایشگاه مردانه',
+        'unisex' => 'مختلط / مشترک',
         'mens_barbershop' => 'آرایشگاه مردانه',
         'womens_salon' => 'سالن زیبایی زنانه',
-        'unisex' => 'سالن مشترک / عمومی',
         'mens_barber' => 'آرایشگر سیار مردانه',
         'womens_stylist' => 'آرایشگر سیار زنانه',
     ],
@@ -59,10 +61,15 @@ return [
         'approved' => 'تأییدشده',
         'rejected' => 'ردشده',
         'pending_deposit' => 'در انتظار ثبت بیعانه',
-        'awaiting_confirmation' => 'بیعانه ثبت شد (در انتظار تأیید سالن)',
+        'awaiting_confirmation' => 'فیش بیعانه در انتظار بررسی',
+        'deposit_rejected' => 'فیش بیعانه رد شد',
         'confirmed' => 'تأییدشده',
         'completed' => 'انجام‌شده',
         'cancelled' => 'لغوشده',
+        'waiting' => 'در صف انتظار',
+        'offered' => 'نوبت آزاد شد (منتظر تأیید شما)',
+        'expired' => 'منقضی‌شده',
+        'converted' => 'تبدیل به رزرو',
         'open' => 'باز',
         'investigating' => 'در حال بررسی',
         'resolved' => 'رسیدگی‌شده',
@@ -224,7 +231,7 @@ return [
     'total_users_count' => 'تعداد کل کاربران',
 
     // Footer
-    'footer_note' => 'پلتفرم دوزبانه فارسی (RTL) و انگلیسی (LTR) با بک‌اند PHP / Laravel و دیتابیس MySQL',
+    'footer_note' => 'سامانه هوشمند نوبت‌دهی آنلاین سالن‌های زیبایی، آرایشگاه‌ها و آرایشگران سیار',
     'footer_manifesto_1' => 'آراستگی ماندگار اتفاقی نیست؛ حاصل مهارت، زمان‌شناسی و انتخاب آگاهانه است.',
     'footer_manifesto_2' => 'نوبتینو پلی است میان شما و برترین سالن‌های زیبایی، آرایشگاه‌های مردانه و آرایشگران سیار تأییدشده.',
     'directory_title' => 'فهرست جامع و جست‌وجو',
@@ -399,4 +406,41 @@ return [
     'switch_role_demo' => 'تغییر نقش (دمو)',
     'auth_visual_quote_1' => 'نوبتت را خودت انتخاب کن،',
     'auth_visual_quote_2' => 'بی تماس و بی انتظار.',
+
+    // Service single-field labels (Task 6)
+    'service_name_label' => 'نام خدمت',
+    'service_name_placeholder' => 'مثلاً: کوتاهی مو و استایل یا Haircut',
+    'service_description_label' => 'توضیحات (اختیاری)',
+    'service_description_placeholder' => 'توضیح کوتاه به فارسی یا انگلیسی...',
+
+    // Notifications (Task 4)
+    'view_notification_btn' => 'مشاهده',
+
+    // Profile Read-Only & Edit Page (Task 5)
+    'edit_profile_btn' => 'ویرایش پروفایل',
+    'back_to_profile_btn' => 'بازگشت به پروفایل',
+    'save_account_changes_btn' => 'ذخیره تغییرات',
+
+    // Deposit Review Block & Receipt Rejection (Task 9)
+    'pending_deposit_review_block' => 'شما یک رزرو (:code) دارید که فیش بیعانه آن هنوز در انتظار تأیید است. تا زمان تأیید یا رد این فیش امکان ثبت نوبت جدید وجود ندارد.',
+    'view_pending_booking_link' => 'مشاهده رزرو در انتظار تأیید',
+    'reject_deposit_btn' => 'رد فیش بیعانه',
+    'deposit_rejected_notice' => 'فیش بیعانه قبلی شما رد شد. می‌توانید فیش جدید یا کد پیگیری معتبر را مجدداً در فرم زیر ارسال کنید.',
+    'deposit_rejected_success' => 'فیش بیعانه رد شد. به مشتری اطلاع داده شد و امکان ارسال مجدد یا رزرو جدید برای او باز شد.',
+
+    // Waitlist (Task 8)
+    'waitlist_tab_title' => 'لیست انتظار',
+    'waitlist_join_btn' => 'عضویت در لیست انتظار ساعت :time',
+    'waitlist_joined_success' => 'شما با جایگاه #:position در لیست انتظار ساعت :time ثبت شدید. در صورت آزاد شدن این ساعت از طریق ایمیل و اعلان به شما خبر می‌دهیم.',
+    'waitlist_already_joined' => 'شما از قبل در لیست انتظار این ساعت ثبت‌نام کرده‌اید.',
+    'waitlist_left_success' => 'از لیست انتظار خارج شدید.',
+    'waitlist_leave_btn' => 'خروج از لیست انتظار',
+    'waitlist_slot_booked_hint' => 'برای رزرو یک ساعت آزاد را انتخاب کنید، یا روی ساعت‌های پر کلیک کنید تا وارد لیست انتظار شوید.',
+    'waitlist_offer_banner' => 'خبر خوب! این ساعت به‌صورت اختصاصی تا :until برای شما نگه داشته شده است. برای قطعی شدن نوبت همین حالا بیعانه را ثبت کنید.',
+    'waitlist_confirm_deposit_btn' => 'قطعی‌کردن نوبت و ثبت بیعانه',
+    'waitlist_offer_confirmed_success' => 'نوبت شما از لیست انتظار قطعی شد! کد رزرو :code ثبت و برای تأیید بیعانه ارسال گردید.',
+    'waitlist_offer_expired_error' => 'مهلت این پیشنهاد لیست انتظار به پایان رسیده یا دیگر در دسترس نیست.',
+    'waitlist_empty' => 'هنوز در لیست انتظاری عضو نیستید. اگر ساعت دلخواهتان پر بود، در صفحه رزرو روی آن ساعت کلیک کرده و وارد لیست انتظار شوید.',
+    'waitlist_position_label' => 'جایگاه در صف: #:position',
+    'dismiss_label' => 'بستن',
 ];

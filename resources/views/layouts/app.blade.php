@@ -275,7 +275,7 @@ footer.ft{border-top:1px solid var(--line);padding:clamp(48px,7vw,90px) 0 36px}
 .fb{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 
 /* ===== صفحه‌های داخلی ===== */
-.pgh{padding:clamp(110px,15vw,170px) 0 clamp(22px,3vw,36px)}
+.pgh{padding:clamp(22px,3vw,42px) 0 clamp(18px,2.5vw,28px)}
 .pgs{padding-bottom:90px;min-height:70vh}
 .empty{text-align:center;color:var(--mute);padding:44px 10px}
 .empty .ic{opacity:.45;margin-bottom:8px}
@@ -367,13 +367,20 @@ body[data-page=panel] #pnav{display:flex}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ln>span,.rvl{transform:none;opacity:1}.rv .pcm{clip-path:none}}
 </style>
 </head>
-<body data-page="{{ $isPanelPage ? 'panel' : ($isHomePage ? 'home' : 'inner') }}">
+<body data-page="{{ $showPanelNav ? 'panel' : ($isHomePage ? 'home' : 'inner') }}">
 
-@if($isHomePage)
+@if($isHomePage && ! session('success') && ! session('error'))
 <div id="pre"><div class="pre-in"><img src="/images/nobatino-logo.svg" alt="{{ __('app.brand_name') }}" style="width:68px;height:68px;margin:0 auto 14px;display:block;border-radius:18px;box-shadow:0 12px 32px rgba(205,176,137,.22)"><div class="pre-mark">{{ __('app.brand_name') }}</div><div class="pre-line"><i></i></div></div></div>
 @endif
 
 @if(! $isAuthPage)
+@php
+    $isCustomerLoggedIn = $user && $user->role === 'customer';
+    $isAdminUser = $user && $user->isAdminOrOwner();
+    $panelLabel = $isAdminUser
+        ? ($user->isPlatformOwner() ? __('app.nav_owner_panel') : __('app.nav_admin_panel'))
+        : ($isRtl ? 'پنل من' : 'My Panel');
+@endphp
 <!-- Topbar -->
 <header id="top" class="{{ $isHomePage ? '' : 'solid' }}">
   <div class="tb">
@@ -381,11 +388,12 @@ body[data-page=panel] #pnav{display:flex}
     <nav class="lk">
       <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'on' : '' }}">{{ __('app.nav_home') }}</a>
       <a href="{{ route('services.index') }}" class="{{ request()->routeIs('services.index') ? 'on' : '' }}">{{ __('app.nav_services') }}</a>
-      <a href="{{ route('salons.index') }}" class="{{ request()->routeIs('salons.index', 'salons.show') ? 'on' : '' }}">{{ __('app.nav_salons') }}</a>
-      <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub', 'stylists.show') ? 'on' : '' }}">{{ __('app.nav_stylists') }}</a>
+      @if(! ($showPanelNav && $isCustomerLoggedIn))
+        <a href="{{ route('salons.index') }}" class="{{ request()->routeIs('salons.index', 'salons.show') ? 'on' : '' }}">{{ __('app.nav_salons') }}</a>
+        <a href="{{ route('mobile.hub') }}" class="{{ request()->routeIs('mobile.hub', 'stylists.show') ? 'on' : '' }}">{{ __('app.nav_stylists') }}</a>
+      @endif
     </nav>
     <div class="tac">
-      <!-- Subtle locale link -->
       <a href="{{ route('locale.switch', $isRtl ? 'en' : 'fa') }}" class="tl" style="color:var(--mute);font-size:12.5px;">{{ $isRtl ? 'EN' : 'فارسی' }}</a>
 
       @auth
@@ -406,7 +414,14 @@ body[data-page=panel] #pnav{display:flex}
           </div>
         </div>
 
-        <a href="{{ $panelRoute }}" class="tl">{{ $isRtl ? 'پنل من' : 'My Panel' }}</a>
+        @if($isAdminUser)
+          <a href="{{ route('admin.dashboard') }}" class="btn s tap" style="gap:6px">
+            <svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg>
+            <span>{{ $panelLabel }}</span>
+          </a>
+        @else
+          <a href="{{ $panelRoute }}" class="tl">{{ $panelLabel }}</a>
+        @endif
         <form method="POST" action="{{ route('logout') }}" style="display:inline">
           @csrf
           <button type="submit" class="btn ghost s">{{ __('app.nav_logout') }}</button>
@@ -418,7 +433,7 @@ body[data-page=panel] #pnav{display:flex}
     </div>
     <div class="mob-auth">
       @auth
-        <a href="{{ $panelRoute }}" class="btn ghost s">{{ $isRtl ? 'پنل من' : 'My Panel' }}</a>
+        <a href="{{ $panelRoute }}" class="{{ $isAdminUser ? 'btn s' : 'btn ghost s' }}">{{ $panelLabel }}</a>
       @else
         <a href="{{ route('login') }}" class="btn ghost s">{{ __('app.nav_login') }}</a>
         <a href="{{ route('register') }}" class="btn s">{{ __('app.nav_register') }}</a>
@@ -428,7 +443,7 @@ body[data-page=panel] #pnav{display:flex}
   </div>
 </header>
 
-<!-- Exact Mobile Fullscreen Menu (#menu) from index.html -->
+<!-- Mobile Fullscreen Menu (#menu) -->
 <div id="menu">
   <a href="{{ route('home') }}" class="ml" style="transition-delay:.08s">{{ __('app.nav_home') }}</a>
   <a href="{{ route('services.index') }}" class="ml" style="transition-delay:.15s">{{ __('app.nav_services') }}</a>
@@ -437,7 +452,7 @@ body[data-page=panel] #pnav{display:flex}
   <a href="{{ route('locale.switch', $isRtl ? 'en' : 'fa') }}" class="ml" style="transition-delay:.36s;font-size:20px;color:var(--acc)">{{ $isRtl ? 'English' : 'فارسی' }}</a>
   <div class="mb">
     @auth
-      <a href="{{ $panelRoute }}" class="btn block">{{ $isRtl ? 'پنل من' : 'My Panel' }}</a>
+      <a href="{{ $panelRoute }}" class="btn block">{{ $panelLabel }}</a>
       <a href="{{ route('profile.edit') }}" class="btn ghost block">{{ __('app.nav_profile_short') }}</a>
       <form method="POST" action="{{ route('logout') }}">
         @csrf
@@ -504,24 +519,37 @@ body[data-page=panel] #pnav{display:flex}
 
 <main id="main" style="{{ $showPanelNav ? 'padding-top: 132px; padding-bottom: 90px;' : ($isHomePage || $isAuthPage ? '' : 'padding-top: 76px;') }}">
   @if(session('success') || session('error') || $errors->any())
-    <div class="wrap" style="{{ $isHomePage ? 'position:fixed;top:84px;left:0;right:0;z-index:58;pointer-events:auto;' : 'padding-top: ' . ($isAuthPage ? '24px' : '18px') . ';' }}">
+    <div id="flash-toast-wrap" class="wrap" role="status" aria-live="polite" style="{{ $isHomePage ? 'position:fixed;top:86px;left:0;right:0;z-index:58;pointer-events:auto;max-width:780px;' : 'padding-top: ' . ($isAuthPage ? '24px' : '18px') . ';' }}">
       @if(session('success'))
-        <div class="row" style="border-color: var(--ok);">
+        <div class="row" data-flash-toast data-autohide="6000" style="border-color: var(--ok); box-shadow: 0 14px 36px rgba(0,0,0,.45);">
           <span class="tag ok">✓</span>
-          <span class="sm">{{ session('success') }}</span>
+          <span class="sm grow">{{ session('success') }}</span>
+          <button type="button" onclick="this.closest('[data-flash-toast]').remove()" class="mute sm" style="padding:4px 8px" aria-label="{{ __('app.dismiss_label') }}">✕</button>
         </div>
       @endif
       @if(session('error'))
-        <div class="row" style="border-color: var(--bad);">
+        <div class="row" data-flash-toast style="border-color: var(--bad); box-shadow: 0 14px 36px rgba(0,0,0,.45);">
           <span class="tag bad">!</span>
-          <span class="sm">{{ session('error') }}</span>
+          <span class="sm grow">
+            {{ session('error') }}
+            @if(session('pending_booking_url'))
+              <a href="{{ session('pending_booking_url') }}" class="lnk" style="margin-inline-start:8px">{{ __('app.view_pending_booking_link') }}</a>
+            @endif
+          </span>
+          <button type="button" onclick="this.closest('[data-flash-toast]').remove()" class="mute sm" style="padding:4px 8px" aria-label="{{ __('app.dismiss_label') }}">✕</button>
         </div>
       @endif
       @if($errors->any())
-        <div class="row" style="border-color: var(--bad); align-items:flex-start; flex-direction:column; gap:6px;">
-          @foreach($errors->all() as $error)
-            <div class="sm" style="color:var(--bad);">• {{ $error }}</div>
-          @endforeach
+        <div class="row" data-flash-toast style="border-color: var(--bad); align-items:flex-start; justify-content:space-between; gap:10px; box-shadow: 0 14px 36px rgba(0,0,0,.45);">
+          <div style="display:flex;flex-direction:column;gap:6px" class="grow">
+            @foreach($errors->all() as $error)
+              <div class="sm" style="color:var(--bad);">• {{ $error }}</div>
+            @endforeach
+            @if(session('pending_booking_url'))
+              <div><a href="{{ session('pending_booking_url') }}" class="lnk">{{ __('app.view_pending_booking_link') }}</a></div>
+            @endif
+          </div>
+          <button type="button" onclick="this.closest('[data-flash-toast]').remove()" class="mute sm" style="padding:4px 8px" aria-label="{{ __('app.dismiss_label') }}">✕</button>
         </div>
       @endif
     </div>
@@ -532,9 +560,8 @@ body[data-page=panel] #pnav{display:flex}
   </div>
 </main>
 
-@if(! $isAuthPage && ! $showPanelNav)
-<!-- Exact Footer from index.html -->
-<footer class="ft">
+@if(! $isAuthPage)
+<footer class="ft" style="{{ $showPanelNav ? 'padding-bottom: 108px;' : '' }}">
   <div class="wrap">
     <div class="fg">
       <div>
@@ -542,15 +569,21 @@ body[data-page=panel] #pnav{display:flex}
         <p class="mute" style="max-width:34ch">{{ __('app.footer_manifesto_2') }}</p>
       </div>
       <div>
-        <h4>{{ $isRtl ? 'بخش‌ها' : 'Sections' }}</h4>
+        <h4>{{ $isRtl ? 'بخش‌های سایت' : 'Explore' }}</h4>
+        <a href="{{ route('home') }}">{{ __('app.nav_home') }}</a>
         <a href="{{ route('services.index') }}">{{ __('app.nav_services') }}</a>
         <a href="{{ route('salons.index') }}">{{ __('app.nav_salons') }}</a>
         <a href="{{ route('mobile.hub') }}">{{ __('app.nav_stylists') }}</a>
       </div>
       <div>
-        <h4>{{ $isRtl ? 'همکاری و تماس' : 'Partner & Contact' }}</h4>
-        <a href="{{ route('register', ['role' => 'salon_owner']) }}">{{ __('app.register_salon_btn') }}</a>
-        <div class="fl" dir="ltr">zibatimeak@gmail.com</div>
+        <h4>{{ $isRtl ? 'حساب کاربری و همکاری' : 'Account & Partner' }}</h4>
+        @auth
+          <a href="{{ $panelRoute }}">{{ $panelLabel }}</a>
+          <a href="{{ route('profile.edit') }}">{{ __('app.nav_profile_short') }}</a>
+        @else
+          <a href="{{ route('login') }}">{{ __('app.nav_login') }}</a>
+          <a href="{{ route('register', ['role' => 'salon_owner']) }}">{{ __('app.register_salon_btn') }}</a>
+        @endauth
         <div class="fl">{{ $isRtl ? 'تهران، ایران' : 'Tehran, Iran' }}</div>
       </div>
     </div>
@@ -668,6 +701,23 @@ body[data-page=panel] #pnav{display:flex}
     input.addEventListener('blur', checkPersianField);
     checkPersianField();
   });
+  // Auto-dismiss success flash toasts after ~6 seconds (pause while hovering)
+  document.querySelectorAll('[data-flash-toast][data-autohide]').forEach(function (toast) {
+    var ms = parseInt(toast.getAttribute('data-autohide'), 10) || 6000;
+    var timer = setTimeout(function () {
+      toast.style.transition = 'opacity .4s';
+      toast.style.opacity = '0';
+      setTimeout(function () { toast.remove(); }, 420);
+    }, ms);
+    toast.addEventListener('mouseenter', function () { clearTimeout(timer); });
+    toast.addEventListener('mouseleave', function () {
+      timer = setTimeout(function () {
+        toast.style.transition = 'opacity .4s';
+        toast.style.opacity = '0';
+        setTimeout(function () { toast.remove(); }, 420);
+      }, 2500);
+    });
+  });
 })();
 
 @auth
@@ -680,6 +730,7 @@ body[data-page=panel] #pnav{display:flex}
 
   var pollUrl = @json(route('notifications.poll'));
   var readUrl = @json(route('notifications.read_all'));
+  var viewLabel = @json(__('app.view_notification_btn'));
   var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
   async function refreshNotifications() {
@@ -699,20 +750,28 @@ body[data-page=panel] #pnav{display:flex}
       }
       listEl.innerHTML = '';
       data.items.forEach(function (item) {
-        var row = document.createElement('a');
-        row.href = item.link || '#';
-        row.className = 'block pad';
+        var row = document.createElement('div');
+        row.className = 'flex items-start justify-between gap-2';
         row.style.cssText = 'padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:' + (item.unread ? 'var(--s2)' : 'var(--bg)');
+        var info = document.createElement('div');
+        info.className = 'grow';
         var t = document.createElement('div');
         t.className = 'b';
         t.textContent = item.title;
-        row.appendChild(t);
+        info.appendChild(t);
         if (item.body) {
           var b = document.createElement('div');
           b.className = 'mute';
           b.textContent = item.body;
-          row.appendChild(b);
+          info.appendChild(b);
         }
+        var btn = document.createElement('a');
+        btn.href = item.link || '#';
+        btn.className = 'tag tap';
+        btn.style.cssText = 'flex:none;margin-top:2px';
+        btn.textContent = viewLabel;
+        row.appendChild(info);
+        row.appendChild(btn);
         listEl.appendChild(row);
       });
     } catch (e) {}

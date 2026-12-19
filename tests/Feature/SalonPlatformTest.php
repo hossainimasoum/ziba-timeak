@@ -5,14 +5,17 @@ namespace Tests\Feature;
 use App\Mail\FailedLoginAlertMail;
 use App\Mail\PasswordResetMail;
 use App\Mail\StaffAdminCreatedMail;
+use App\Mail\WaitlistSlotOfferedMail;
 use App\Mail\WelcomeVerifyMail;
 use App\Models\Booking;
+use App\Models\BookingWaitlist;
 use App\Models\MobileStylist;
 use App\Models\ProviderPhoto;
 use App\Models\Report;
 use App\Models\Salon;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\UserNotification;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -62,6 +65,10 @@ class SalonPlatformTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        // Clear seeded awaiting_confirmation bookings so customer starts unblocked
+        Booking::where('customer_id', $customer->id)
+            ->where('status', Booking::STATUS_AWAITING_CONFIRMATION)
+            ->update(['status' => Booking::STATUS_CONFIRMED]);
         $salon = Salon::where('status', 'approved')->firstOrFail();
         $service = $salon->activeServices()->firstOrFail();
 
@@ -127,15 +134,18 @@ class SalonPlatformTest extends TestCase
         $this->get('/salon/dashboard')->assertOk()->assertSee($salon->name_en);
 
         $this->post('/salon/services', [
-            'name_en' => 'Keratin Mask',
-            'name_fa' => 'ماسک کراتینه',
+            'name' => 'Keratin Mask',
+            'description' => 'Deep repair keratin mask for healthy hair',
             'duration_minutes' => 30,
             'price' => 300000,
             'deposit_amount' => 50000,
             'is_active' => '1',
         ])->assertRedirect();
 
-        $this->assertDatabaseHas('services', ['name_en' => 'Keratin Mask']);
+        $this->assertDatabaseHas('services', [
+            'name' => 'Keratin Mask',
+            'description' => 'Deep repair keratin mask for healthy hair',
+        ]);
 
         $this->patch("/salon/bookings/{$booking->id}/status", [
             'action' => 'confirm',
@@ -149,6 +159,9 @@ class SalonPlatformTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        Booking::where('customer_id', $customer->id)
+            ->where('status', Booking::STATUS_AWAITING_CONFIRMATION)
+            ->update(['status' => Booking::STATUS_PENDING_DEPOSIT]);
         $stylist = MobileStylist::where('status', 'approved')->firstOrFail();
         $service = $stylist->activeServices()->firstOrFail();
 
@@ -298,6 +311,9 @@ class SalonPlatformTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        Booking::where('customer_id', $customer->id)
+            ->where('status', Booking::STATUS_AWAITING_CONFIRMATION)
+            ->update(['status' => Booking::STATUS_CONFIRMED]);
         $salon = Salon::where('status', 'approved')->firstOrFail();
         $service = $salon->activeServices()->firstOrFail();
 
@@ -389,6 +405,9 @@ class SalonPlatformTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        Booking::where('customer_id', $customer->id)
+            ->where('status', Booking::STATUS_AWAITING_CONFIRMATION)
+            ->update(['status' => Booking::STATUS_CONFIRMED]);
         $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
         $admin = User::where('role', User::ROLE_ADMIN)->firstOrFail();
         $salon = $owner->salon;
@@ -676,5 +695,488 @@ class SalonPlatformTest extends TestCase
             ->assertSee('lang="fa"', false)
             ->assertSee('dir="rtl"', false)
             ->assertSee('نوبتینو');
+    }
+
+    public function test_task1_salon_categories_owner_update_and_filtering_in_en_and_fa(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $salon = $owner->salon;
+
+        // Owner updates category to unisex via dedicated profile save endpoint
+        $this->actingAs($owner)->post('/salon/profile', [
+            'name_en' => $salon->name_en,
+            'name_fa' => $salon->name_fa,
+            'category' => 'unisex',
+            'city_en' => $salon->city_en,
+            'city_fa' => $salon->city_fa,
+            'address_en' => $salon->address_en,
+            'address_fa' => $salon->address_fa,
+            'phone' => $salon->phone,
+            'opening_hours' => $salon->opening_hours,
+        ])->assertRedirect();
+
+        $this->assertSame('unisex', $salon->fresh()->category);
+
+        // Filter in English
+        $this->get('/salons?cat=women')
+            ->assertOk()
+            ->assertSee('Negin Beauty Lounge')
+            ->assertDontSee('Royal Blade Barbershop');
+
+        $this->get('/salons?cat=unisex')
+            ->assertOk()
+            ->assertSee('Royal Blade Barbershop')
+            ->assertDontSee('Negin Beauty Lounge');
+
+        // Filter combined with search in Persian
+        $this->get('/locale/fa');
+        $this->get('/salons?cat=women&q=' . urlencode('نگین'))
+            ->assertOk()
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('سالن زیبایی نگین')
+            ->assertDontSee('آرایشگاه مردانه رویال بلید');
+    }
+
+    public function test_task2_clean_listing_pages_without_home_hero_for_logged_in_customer(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+
+        // /salons for logged-in customer shows navbar + panel nav + listings, NO homepage hero/canvas
+        $this->actingAs($customer)
+            ->get('/salons')
+            ->assertOk()
+            ->assertSee('id="pnav"', false)
+            ->assertSee('data-page="panel"', false)
+            ->assertDontSee('id="heroCv"', false)
+            ->assertDontSee('class="hero"', false);
+
+        // /mobile-stylists for logged-in customer shows navbar + panel nav + stylists, NO homepage hero/canvas
+        $this->actingAs($customer)
+            ->get('/mobile-stylists')
+            ->assertOk()
+            ->assertSee('id="pnav"', false)
+            ->assertSee('data-page="panel"', false)
+            ->assertDontSee('id="heroCv"', false)
+            ->assertDontSee('class="hero"', false);
+
+        // Homepage still has hero
+        $this->actingAs($customer)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('id="heroCv"', false);
+    }
+
+    public function test_task3_logout_redirects_home_preserves_locale_and_flashes_message(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+
+        $this->get('/locale/fa');
+        $this->actingAs($customer);
+
+        $response = $this->post('/logout');
+        $response->assertRedirect(route('home'))
+            ->assertSessionHas('success', __('app.logged_out', [], 'fa'));
+
+        $this->assertGuest();
+        $this->assertSame('fa', session('locale'));
+
+        // Destination page renders dismissible toast, skips preloader, and shows guest login/register links
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('id="flash-toast-wrap"', false)
+            ->assertSee('data-flash-toast', false)
+            ->assertSee(__('app.logged_out', [], 'fa'))
+            ->assertDontSee('id="pre"', false)
+            ->assertSee('ورود')
+            ->assertSee('ثبت‌نام');
+    }
+
+    public function test_task4_notification_view_button_marks_read_and_redirects_to_relevant_target(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $booking = Booking::where('customer_id', $customer->id)->firstOrFail();
+
+        // 1. Booking notification links to booking anchor, not /profile
+        $bookingNotif = UserNotification::create([
+            'user_id' => $customer->id,
+            'type' => 'booking_confirmed',
+            'title_en' => 'Confirmed',
+            'title_fa' => 'تأیید شد',
+            'link' => route('customer.bookings.index') . '#booking-' . $booking->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->get("/notifications/{$bookingNotif->id}/open")
+            ->assertRedirect(route('customer.bookings.index') . '#booking-' . $booking->id);
+        $this->assertNotNull($bookingNotif->fresh()->read_at);
+
+        // 2. Notification with stale /profile link falls back to bookings, never /profile
+        $staleNotif = UserNotification::create([
+            'user_id' => $customer->id,
+            'type' => 'booking_status',
+            'title_en' => 'Booking update',
+            'title_fa' => 'به‌روزرسانی نوبت',
+            'link' => '/profile',
+        ]);
+
+        $this->actingAs($customer)
+            ->get("/notifications/{$staleNotif->id}/open")
+            ->assertRedirect(route('customer.bookings.index'));
+
+        // 3. Waitlist notification redirects to waitlist tab
+        $waitNotif = UserNotification::create([
+            'user_id' => $customer->id,
+            'type' => 'waitlist_offer',
+            'title_en' => 'Slot open',
+            'title_fa' => 'نوبت آزاد شد',
+            'link' => null,
+        ]);
+
+        $this->actingAs($customer)
+            ->get("/notifications/{$waitNotif->id}/open")
+            ->assertRedirect(route('customer.bookings.index', ['tab' => 'wl']));
+    }
+
+    public function test_task5_profile_pages_are_readonly_and_dedicated_edit_pages_save(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $stylistUser = User::where('email', 'stylist@zibatime.test')->firstOrFail();
+
+        // Customer /profile is read-only (no PUT form or editable name input); /profile/edit has form
+        $this->actingAs($customer)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee(route('profile.edit_form'))
+            ->assertDontSee('name="preferred_locale"', false);
+
+        $this->actingAs($customer)
+            ->get('/profile/edit')
+            ->assertOk()
+            ->assertSee('name="preferred_locale"', false);
+
+        // Salon Owner /salon/dashboard is read-only in profile tab; /salon/profile/edit has inputs
+        $this->actingAs($owner)
+            ->get('/salon/dashboard')
+            ->assertOk()
+            ->assertSee(route('salon.profile.edit'))
+            ->assertDontSee('name="address_en"', false);
+
+        $this->actingAs($owner)
+            ->get('/salon/profile/edit')
+            ->assertOk()
+            ->assertSee('name="address_en"', false);
+
+        // Mobile Stylist /stylist/dashboard is read-only in profile tab; /stylist/profile/edit has inputs
+        $this->actingAs($stylistUser)
+            ->get('/stylist/dashboard')
+            ->assertOk()
+            ->assertSee(route('stylist.profile.edit'))
+            ->assertDontSee('name="coverage_areas_en"', false);
+
+        $this->actingAs($stylistUser)
+            ->get('/stylist/profile/edit')
+            ->assertOk()
+            ->assertSee('name="coverage_areas_en"', false);
+    }
+
+    public function test_task6_single_name_and_description_for_salon_and_mobile_services(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $stylistUser = User::where('email', 'stylist@zibatime.test')->firstOrFail();
+
+        // Dashboard service form shows single name & description inputs (no dual name_en/name_fa)
+        $this->actingAs($owner)
+            ->get('/salon/dashboard')
+            ->assertOk()
+            ->assertSee('name="name"', false)
+            ->assertSee('name="description"', false)
+            ->assertDontSee('name="name_en"', false)
+            ->assertDontSee('name="name_fa"', false);
+
+        // Create salon service in Persian only -> shown identically in EN and FA
+        $this->actingAs($owner)->post('/salon/services', [
+            'name' => 'کوتاهی مدرن VIP',
+            'description' => 'شستشو و حالت‌دهی کامل',
+            'duration_minutes' => 45,
+            'price' => 420000,
+            'deposit_amount' => 100000,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        // Create mobile stylist service in English only
+        $this->actingAs($stylistUser)->post('/stylist/services', [
+            'name' => 'Bridal Express Styling',
+            'description' => 'On-location hair styling package',
+            'duration_minutes' => 60,
+            'price' => 950000,
+            'deposit_amount' => 200000,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        // Both appear as entered in English locale
+        $this->get('/locale/en');
+        $this->get('/salons/' . $owner->salon->slug)
+            ->assertOk()
+            ->assertSee('کوتاهی مدرن VIP')
+            ->assertSee('شستشو و حالت‌دهی کامل');
+
+        // And in Persian locale
+        $this->get('/locale/fa');
+        $this->get('/stylists/' . $stylistUser->mobileStylist->slug)
+            ->assertOk()
+            ->assertSee('Bridal Express Styling')
+            ->assertSee('On-location hair styling package');
+    }
+
+    public function test_task7_admin_panel_discoverable_only_for_admin_and_owner_roles(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $platformOwner = User::where('role', User::ROLE_PLATFORM_OWNER)->firstOrFail();
+        $staffAdmin = User::where('role', User::ROLE_ADMIN)->firstOrFail();
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $salonOwner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+
+        // Login redirects admin directly to /admin/dashboard
+        $this->post('/login', [
+            'email' => $staffAdmin->email,
+            'password' => 'password',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        // Platform owner & admin see Admin Panel link in navbar on homepage
+        $this->actingAs($platformOwner)
+            ->get('/')
+            ->assertOk()
+            ->assertSee(route('admin.dashboard'));
+
+        $this->actingAs($staffAdmin)
+            ->get('/')
+            ->assertOk()
+            ->assertSee(route('admin.dashboard'));
+
+        // Customer & salon owner do NOT see Admin Panel link and get 403
+        $this->actingAs($customer)
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee(route('admin.dashboard'));
+
+        $this->actingAs($salonOwner)
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee(route('admin.dashboard'));
+
+        $this->actingAs($salonOwner)->get('/admin/dashboard')->assertForbidden();
+    }
+
+    public function test_task8_waitlist_join_notify_prevent_double_booking_expire_advance_confirm_and_leave(): void
+    {
+        Mail::fake();
+        $this->seed(DatabaseSeeder::class);
+
+        $salon = Salon::where('status', 'approved')->firstOrFail();
+        $service = $salon->activeServices()->firstOrFail();
+
+        $c1 = User::create([
+            'name' => 'First Booked Client',
+            'email' => 'wait1@nobatino.test',
+            'phone' => '09120001111',
+            'city' => 'Tehran',
+            'role' => User::ROLE_CUSTOMER,
+            'preferred_locale' => 'en',
+            'password' => 'secret1234',
+        ]);
+        $c2 = User::create([
+            'name' => 'Waitlist First',
+            'email' => 'wait2@nobatino.test',
+            'phone' => '09120002222',
+            'city' => 'Tehran',
+            'role' => User::ROLE_CUSTOMER,
+            'preferred_locale' => 'fa',
+            'password' => 'secret1234',
+        ]);
+        $c3 = User::create([
+            'name' => 'Waitlist Second',
+            'email' => 'wait3@nobatino.test',
+            'phone' => '09120003333',
+            'city' => 'Tehran',
+            'role' => User::ROLE_CUSTOMER,
+            'preferred_locale' => 'en',
+            'password' => 'secret1234',
+        ]);
+        $c4 = User::create([
+            'name' => 'Outsider Client',
+            'email' => 'wait4@nobatino.test',
+            'phone' => '09120004444',
+            'city' => 'Tehran',
+            'role' => User::ROLE_CUSTOMER,
+            'preferred_locale' => 'en',
+            'password' => 'secret1234',
+        ]);
+
+        $slotTime = now()->addDays(6)->setTime(15, 0)->format('Y-m-d\TH:i');
+
+        // 1. C1 books 15:00
+        $this->actingAs($c1)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slotTime,
+        ])->assertRedirect(route('customer.bookings.index'));
+
+        $booking1 = Booking::where('customer_id', $c1->id)->latest('id')->firstOrFail();
+
+        // 2. C2 and C3 join the waitlist for that booked slot
+        $this->actingAs($c2)->post('/customer/waitlist', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slotTime,
+        ])->assertRedirect(route('customer.bookings.index', ['tab' => 'wl']));
+
+        $this->actingAs($c3)->post('/customer/waitlist', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slotTime,
+        ])->assertRedirect(route('customer.bookings.index', ['tab' => 'wl']));
+
+        $entry2 = BookingWaitlist::where('customer_id', $c2->id)->firstOrFail();
+        $entry3 = BookingWaitlist::where('customer_id', $c3->id)->firstOrFail();
+        $this->assertSame(BookingWaitlist::STATUS_WAITING, $entry2->status);
+        $this->assertSame(BookingWaitlist::STATUS_WAITING, $entry3->status);
+
+        // 3. C1 cancels -> C2 is offered the slot via email + in-app notification; C3 stays waiting
+        $this->actingAs($c1)->patch("/customer/bookings/{$booking1->id}/cancel")->assertRedirect();
+
+        $this->assertSame(BookingWaitlist::STATUS_OFFERED, $entry2->fresh()->status);
+        $this->assertNotNull($entry2->fresh()->offer_expires_at);
+        $this->assertSame(BookingWaitlist::STATUS_WAITING, $entry3->fresh()->status);
+
+        Mail::assertSent(WaitlistSlotOfferedMail::class, fn ($m) => $m->hasTo($c2->email));
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $c2->id,
+            'type' => 'waitlist_offered',
+        ]);
+
+        // 4. While C2 holds the offer, C4 CANNOT double-book the slot
+        $this->actingAs($c4)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slotTime,
+        ])->assertSessionHasErrors('appointment_at');
+
+        // 5. C2's offer expires -> Artisan command expires C2 and offers slot to C3
+        $entry2->update(['offer_expires_at' => now()->subMinute()]);
+        $this->artisan('nobatino:expire-waitlist')->assertSuccessful();
+
+        $this->assertSame(BookingWaitlist::STATUS_EXPIRED, $entry2->fresh()->status);
+        $this->assertSame(BookingWaitlist::STATUS_OFFERED, $entry3->fresh()->status);
+        Mail::assertSent(WaitlistSlotOfferedMail::class, fn ($m) => $m->hasTo($c3->email));
+
+        // 6. C3 confirms offer with deposit reference -> converted to booking awaiting confirmation
+        $this->actingAs($c3)->post("/customer/waitlist/{$entry3->id}/confirm", [
+            'deposit_reference' => 'WL-REF-9988',
+        ])->assertRedirect();
+
+        $entry3->refresh();
+        $this->assertSame(BookingWaitlist::STATUS_CONVERTED, $entry3->status);
+        $this->assertNotNull($entry3->converted_booking_id);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $entry3->converted_booking_id,
+            'customer_id' => $c3->id,
+            'status' => Booking::STATUS_AWAITING_CONFIRMATION,
+            'deposit_reference' => 'WL-REF-9988',
+        ]);
+
+        // 7. Customer can leave waitlist
+        $this->actingAs($c4)->post('/customer/waitlist', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $slotTime,
+        ])->assertRedirect();
+
+        $entry4 = BookingWaitlist::where('customer_id', $c4->id)->firstOrFail();
+        $this->actingAs($c4)->delete("/customer/waitlist/{$entry4->id}")->assertRedirect();
+        $this->assertSame(BookingWaitlist::STATUS_CANCELLED, $entry4->fresh()->status);
+    }
+
+    public function test_task9_pending_deposit_receipt_blocks_new_booking_until_confirmed_or_rejected(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $salon = $owner->salon;
+        $service = $salon->activeServices()->firstOrFail();
+
+        $customer = User::create([
+            'name' => 'Deposit Guard Customer',
+            'email' => 'depositguard@nobatino.test',
+            'phone' => '09125551122',
+            'city' => 'Tehran',
+            'role' => User::ROLE_CUSTOMER,
+            'preferred_locale' => 'en',
+            'password' => 'secret1234',
+        ]);
+
+        // 1. Customer books with a deposit receipt -> awaiting_confirmation
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => now()->addDays(4)->setTime(11, 0)->format('Y-m-d\TH:i'),
+            'deposit_reference' => 'RECEIPT-1001',
+        ])->assertRedirect(route('customer.bookings.index'));
+
+        $firstBooking = Booking::where('customer_id', $customer->id)->firstOrFail();
+        $this->assertSame(Booking::STATUS_AWAITING_CONFIRMATION, $firstBooking->status);
+
+        // 2. Trying to book a second appointment while first deposit is unconfirmed is BLOCKED with link
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => now()->addDays(5)->setTime(12, 0)->format('Y-m-d\TH:i'),
+        ])->assertSessionHas('error')
+            ->assertSessionHas('pending_booking_url', route('customer.bookings.index') . '#booking-' . $firstBooking->id);
+
+        $this->assertSame(1, Booking::where('customer_id', $customer->id)->count());
+
+        // 3. Salon owner rejects deposit receipt -> status becomes deposit_rejected, unblocking customer
+        $this->actingAs($owner)->patch("/salon/bookings/{$firstBooking->id}/status", [
+            'action' => 'reject_deposit',
+            'provider_note' => 'Blurry receipt image, please re-upload.',
+        ])->assertRedirect();
+
+        $this->assertSame(Booking::STATUS_DEPOSIT_REJECTED, $firstBooking->fresh()->status);
+
+        // Customer can now re-upload receipt on the rejected booking
+        $this->actingAs($customer)->post("/customer/bookings/{$firstBooking->id}/deposit", [
+            'deposit_reference' => 'RECEIPT-1002-CLEAR',
+        ])->assertRedirect();
+        $this->assertSame(Booking::STATUS_AWAITING_CONFIRMATION, $firstBooking->fresh()->status);
+
+        // 4. Salon owner confirms receipt -> status becomes confirmed, unblocking customer for new bookings
+        $this->actingAs($owner)->patch("/salon/bookings/{$firstBooking->id}/status", [
+            'action' => 'confirm',
+        ])->assertRedirect();
+        $this->assertSame(Booking::STATUS_CONFIRMED, $firstBooking->fresh()->status);
+
+        // Now second booking succeeds!
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => now()->addDays(5)->setTime(12, 0)->format('Y-m-d\TH:i'),
+        ])->assertRedirect(route('customer.bookings.index'));
+
+        $this->assertSame(2, Booking::where('customer_id', $customer->id)->count());
     }
 }

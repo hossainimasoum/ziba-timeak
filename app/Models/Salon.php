@@ -12,8 +12,17 @@ class Salon extends Model
 {
     use ActsAsProvider, HasFactory, HasLocalizedAttributes;
 
-    public const CATEGORIES = ['mens_barbershop', 'womens_salon', 'unisex'];
+    public const CATEGORIES = ['women', 'men', 'unisex'];
     public const STATUSES = ['pending', 'approved', 'rejected'];
+
+    public static function normalizeCategory(?string $category): string
+    {
+        return match (strtolower(trim((string) $category))) {
+            'women', 'womens_salon' => 'women',
+            'men', 'mens_barbershop' => 'men',
+            default => 'unisex',
+        };
+    }
 
     protected $fillable = [
         'owner_id',

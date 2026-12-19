@@ -42,6 +42,13 @@ class MobileStylistController extends Controller
         return view('stylist.dashboard', compact('stylist', 'services', 'photos', 'timeBlocks', 'bookings', 'stats'));
     }
 
+    public function editProfile(Request $request): View
+    {
+        $stylist = $request->user()->mobileStylist;
+
+        return view('stylist.edit-profile', compact('stylist'));
+    }
+
     public function saveProfile(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -73,6 +80,6 @@ class MobileStylistController extends Controller
             MobileStylist::create($validated);
         }
 
-        return back()->with('success', __('app.stylist_saved_success'));
+        return redirect()->route('stylist.dashboard')->with('success', __('app.stylist_saved_success'));
     }
 }

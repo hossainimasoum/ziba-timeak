@@ -31,6 +31,7 @@
             : $stylistPool[((int) $provider->id) % count($stylistPool)]);
 
     $isCustomer = auth()->check() && auth()->user()->role === 'customer';
+    $pendingDepositBooking = $isCustomer ? \App\Models\Booking::pendingDepositReviewFor(auth()->user()) : null;
     $ctaLabel = $isCustomer
         ? ($isRtl ? 'رزرو' : 'Book')
         : ($isRtl ? 'ورود برای رزرو' : 'Sign in to Book');
@@ -98,6 +99,16 @@
                 <p class="mute" style="margin-top:10px">{{ $summary }}</p>
             @endif
 
+            @if($pendingDepositBooking)
+                <div class="row" style="border-color:var(--warn);margin-top:14px;flex-wrap:wrap">
+                    <span class="tag warn">!</span>
+                    <span class="sm grow">{{ __('app.pending_deposit_review_block', ['code' => $pendingDepositBooking->booking_code]) }}</span>
+                    <a href="{{ route('customer.bookings.index') }}#booking-{{ $pendingDepositBooking->id }}" class="btn alt s tap">
+                        {{ __('app.view_pending_booking_link') }}
+                    </a>
+                </div>
+            @endif
+
             <!-- Exact 3-Tab Segmented Control (خدمات | گالری / اطلاعات | نظرات) -->
             <div class="seg" style="margin-top:18px">
                 <button type="button" data-stab="svc" onclick="switchDetailTab('svc')" class="tap on">{{ __('app.nav_services') }}</button>
@@ -111,7 +122,10 @@
                     <div class="row" style="flex-wrap:wrap">
                         <div class="grow">
                             <div class="b">{{ $service->displayName() }}</div>
-                            <div class="mute sm">{{ __('app.duration_mins', ['mins' => $service->duration_minutes]) }}</div>
+                            @if($service->displayDescription())
+                                <div class="mute sm" style="margin-top:2px">{{ $service->displayDescription() }}</div>
+                            @endif
+                            <div class="faint sm">{{ __('app.duration_mins', ['mins' => $service->duration_minutes]) }}</div>
                         </div>
                         <b>{{ number_format((float) $service->price) }} {{ __('app.currency') }}</b>
                         @if($isCustomer)
@@ -262,7 +276,8 @@
                         @endforeach
                     </div>
 
-                    <div class="b" style="margin:8px 0 12px">{{ $isRtl ? 'چه ساعتی؟' : __('app.available_slots_label') }}</div>
+                    <div class="b" style="margin:8px 0 4px">{{ $isRtl ? 'چه ساعتی؟' : __('app.available_slots_label') }}</div>
+                    <div class="mute sm" style="margin-bottom:10px">{{ __('app.waitlist_slot_booked_hint') }}</div>
                     <div id="sheetSlotsGrid" class="slots"></div>
                     <div id="sheetSlotsEmpty" class="hidden empty" style="padding:20px 10px">{{ __('app.no_slots_available') }}</div>
 
@@ -272,17 +287,17 @@
                     @endif
 
                     <label class="l">{{ __('app.notes_optional') }}</label>
-                    <input type="text" name="customer_notes" class="inp" placeholder="{{ $isRtl ? 'توضیح اختیاری برای آرایشگر...' : 'Optional notes...' }}">
+                    <input type="text" name="customer_notes" id="bf_notes" class="inp" placeholder="{{ $isRtl ? 'توضیح اختیاری برای آرایشگر...' : 'Optional notes...' }}">
 
-                    <!-- Waiting List Callout Box matching Screenshot 4 -->
-                    <div class="card pad center" style="margin-top:16px">
-                        <div class="mute sm" style="margin-bottom:10px">{{ $isRtl ? 'ساعت دلخواهت پر است؟' : 'Preferred time slot is full?' }}</div>
-                        <button type="button" onclick="joinWaitlistNotice()" class="btn alt s tap">
-                            {{ $isRtl ? 'ورود به لیست انتظار این روز' : 'Join Waiting List for This Day' }}
-                        </button>
-                        <div id="waitlistNote" class="hidden sm" style="color:var(--warn);margin-top:8px">
-                            {{ $isRtl ? 'درخواست شما برای لیست انتظار ثبت شد — در صورت لغو نوبت به شما اطلاع داده می‌شود.' : 'Added to waiting list — you will be notified if a slot opens.' }}
+                    <!-- Real Waitlist Join Callout (Activates when clicking a booked/full slot) -->
+                    <div id="waitlistBox" class="card pad center hidden" style="margin-top:16px;border-color:var(--acc)">
+                        <div class="sm b" id="waitlistBoxTitle" style="color:var(--acc);margin-bottom:6px"></div>
+                        <div class="mute sm" style="margin-bottom:10px">
+                            {{ $isRtl ? 'اگر این نوبت لغو شود، بلافاصله از طریق ایمیل و اعلان به نفر اول لیست انتظار پیشنهاد می‌شود.' : 'If this slot is cancelled, the first person in the waitlist is emailed and notified immediately.' }}
                         </div>
+                        <button type="button" onclick="submitRealWaitlist()" id="waitlistJoinBtn" class="btn alt s tap">
+                            {{ $isRtl ? 'عضویت در لیست انتظار این ساعت' : 'Join Waitlist for This Slot' }}
+                        </button>
                     </div>
                 </div>
 
@@ -348,6 +363,17 @@
                 <button type="submit" id="sheetSubmitBtn" class="btn tap hidden" style="flex:2">{{ $isRtl ? 'پرداخت و ثبت نوبت' : 'Pay & Confirm Booking' }}</button>
             </div>
         </form>
+
+        <!-- Hidden real Waitlist submission form (Task 8) -->
+        <form id="realWaitlistForm" method="POST" action="{{ route('customer.waitlist.store') }}" class="hidden">
+            @csrf
+            <input type="hidden" name="provider_type" value="{{ $providerType }}">
+            <input type="hidden" name="provider_id" value="{{ $provider->id }}">
+            <input type="hidden" name="service_id" id="wl_service_id" value="">
+            <input type="hidden" name="appointment_at" id="wl_appointment_at" value="">
+            <input type="hidden" name="customer_address" id="wl_address" value="">
+            <input type="hidden" name="customer_notes" id="wl_notes" value="">
+        </form>
     </div>
 </div>
 @endif
@@ -377,7 +403,9 @@ function switchDetailTab(tab) {
         serviceId: null,
         date: @json($upcomingDays[0]['date']),
         dayLabel: @json($upcomingDays[0]['label']),
-        time: null
+        time: null,
+        waitlistDatetime: null,
+        waitlistTime: null
     };
 
     function fmt(n) {
@@ -455,7 +483,11 @@ function switchDetailTab(tab) {
         grid.innerHTML = '<div class="mute sm" style="grid-column:1/-1;text-align:center;padding:14px">' + (isRtl ? 'در حال بارگذاری...' : 'Loading slots...') + '</div>';
         emptyEl.classList.add('hidden');
         state.time = null;
+        state.waitlistDatetime = null;
+        state.waitlistTime = null;
         document.getElementById('bf_appointment_at').value = '';
+        var wlBox = document.getElementById('waitlistBox');
+        if (wlBox) wlBox.classList.add('hidden');
         renderModalStep();
 
         try {
@@ -471,16 +503,44 @@ function switchDetailTab(tab) {
             slots.forEach(function (sl) {
                 var btn = document.createElement('button');
                 btn.type = 'button';
-                btn.textContent = sl.time;
-                btn.className = 'slot tap' + (sl.available ? '' : ' full');
                 if (sl.available) {
+                    btn.textContent = sl.time;
+                    btn.className = 'slot tap';
                     btn.addEventListener('click', function () {
                         state.time = sl.time;
+                        state.waitlistDatetime = null;
+                        state.waitlistTime = null;
                         document.getElementById('bf_appointment_at').value = sl.datetime;
                         grid.querySelectorAll('.slot').forEach(function (b) { b.classList.remove('on'); });
                         btn.classList.add('on');
+                        if (wlBox) wlBox.classList.add('hidden');
                         renderModalStep();
                     });
+                } else if (sl.booked) {
+                    btn.innerHTML = '<span>' + sl.time + '</span><span style="display:block;font-size:10px;opacity:.8">' + (isRtl ? 'لیست انتظار' : 'Waitlist') + '</span>';
+                    btn.className = 'slot tap';
+                    btn.style.cssText = 'border-style:dashed;color:var(--mute);opacity:.88';
+                    btn.addEventListener('click', function () {
+                        state.time = null;
+                        state.waitlistDatetime = sl.datetime;
+                        state.waitlistTime = sl.time;
+                        document.getElementById('bf_appointment_at').value = '';
+                        grid.querySelectorAll('.slot').forEach(function (b) { b.classList.remove('on'); });
+                        btn.classList.add('on');
+                        if (wlBox) {
+                            wlBox.classList.remove('hidden');
+                            var wlTitle = document.getElementById('waitlistBoxTitle');
+                            if (wlTitle) {
+                                wlTitle.textContent = isRtl
+                                    ? ('ساعت ' + sl.time + ' رزرو شده است — عضویت در لیست انتظار')
+                                    : ('Slot ' + sl.time + ' is booked — Join Waitlist');
+                            }
+                        }
+                        renderModalStep();
+                    });
+                } else {
+                    btn.textContent = sl.time;
+                    btn.className = 'slot full';
                 }
                 grid.appendChild(btn);
             });
@@ -557,9 +617,21 @@ function switchDetailTab(tab) {
         renderModalStep();
     };
 
-    window.joinWaitlistNotice = function () {
-        var el = document.getElementById('waitlistNote');
-        if (el) el.classList.remove('hidden');
+    window.submitRealWaitlist = function () {
+        if (!state.serviceId || !state.waitlistDatetime) return;
+        if (!isSalon) {
+            var addr = document.getElementById('bf_address');
+            if (addr && !addr.value.trim()) {
+                addr.focus();
+                return;
+            }
+            document.getElementById('wl_address').value = addr ? addr.value.trim() : '';
+        }
+        var notesEl = document.getElementById('bf_notes');
+        document.getElementById('wl_service_id').value = state.serviceId;
+        document.getElementById('wl_appointment_at').value = state.waitlistDatetime;
+        document.getElementById('wl_notes').value = notesEl ? notesEl.value.trim() : '';
+        document.getElementById('realWaitlistForm').submit();
     };
 })();
 @endif

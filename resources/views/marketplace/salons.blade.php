@@ -7,15 +7,15 @@
     $isRtl = app()->getLocale() === 'fa';
     $cats = [
         ['all', $isRtl ? 'همه' : 'All'],
-        ['men', $isRtl ? 'آقایان' : 'Men'],
-        ['women', $isRtl ? 'بانوان' : 'Women'],
-        ['top', $isRtl ? 'پرامتیاز' : 'Top Rated'],
+        ['women', __('app.categories.women')],
+        ['men', __('app.categories.men')],
+        ['unisex', __('app.categories.unisex')],
     ];
 @endphp
 <div class="wrap pgs">
     <div class="pgh">
         <h1 class="h1">{{ __('app.nav_salons') }}</h1>
-        <p class="lead">{{ $isRtl ? 'قیمت و خدمات هر آرایشگاه را ببین و مقایسه کن.' : __('app.directory_subtitle') }}</p>
+        <p class="lead">{{ $isRtl ? 'قیمت و خدمات هر آرایشگاه را ببین و بر اساس دسته‌بندی مقایسه کن.' : __('app.directory_subtitle') }}</p>
     </div>
 
     <form method="GET" action="{{ route('salons.index') }}" class="srch">
@@ -25,9 +25,10 @@
         <button type="submit" class="btn s">{{ __('app.search_button') }}</button>
     </form>
 
-    <div class="hs" data-keep="cats2" style="margin-bottom:10px">
+    <div class="chips" style="margin-bottom:22px">
         @foreach($cats as $c)
-            <a href="{{ route('salons.index', ['cat' => $c[0], 'q' => $q]) }}" class="chp tap {{ $cat === $c[0] ? 'on' : '' }}">
+            <a href="{{ route('salons.index', array_filter(['cat' => $c[0] === 'all' ? null : $c[0], 'q' => $q !== '' ? $q : null])) }}"
+               class="chp tap {{ $cat === $c[0] ? 'on' : '' }}">
                 {{ $c[1] }}
             </a>
         @endforeach

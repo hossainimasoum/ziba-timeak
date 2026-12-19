@@ -127,4 +127,6 @@ return [
 
     'platform_owner_email' => env('PLATFORM_OWNER_EMAIL', 'masoumahossaini2022@gmail.com'),
 
+    'waitlist_offer_hours' => (int) env('WAITLIST_OFFER_HOURS', 2),
+
 ];

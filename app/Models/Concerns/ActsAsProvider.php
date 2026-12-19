@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Models\Booking;
+use App\Models\BookingWaitlist;
 use App\Models\ProviderPhoto;
 use App\Models\ProviderTimeBlock;
 use App\Models\Report;
@@ -34,6 +35,11 @@ trait ActsAsProvider
     public function bookings(): MorphMany
     {
         return $this->morphMany(Booking::class, 'bookable');
+    }
+
+    public function waitlistEntries(): MorphMany
+    {
+        return $this->morphMany(BookingWaitlist::class, 'bookable');
     }
 
     public function reviews(): MorphMany

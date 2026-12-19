@@ -273,12 +273,15 @@
                                 <span dir="ltr">{{ $booking->appointment_at->format('Y-m-d H:i') }}</span> • {{ number_format((float) $booking->total_price) }} {{ __('app.currency') }}
                             </div>
                         </div>
-                        @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation', 'confirmed'], true))
+                        @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation', 'deposit_rejected', 'confirmed'], true))
                             <form method="POST" action="{{ route('admin.bookings.status', $booking) }}" class="flex flex-wrap items-center gap-2">
                                 @csrf
                                 @method('PATCH')
                                 @if($booking->status !== 'confirmed')
                                     <button type="submit" name="action" value="confirm" class="btn s">{{ __('app.confirm_deposit_btn') }}</button>
+                                @endif
+                                @if($booking->status === 'awaiting_confirmation')
+                                    <button type="submit" name="action" value="reject_deposit" class="btn ghost s" style="color:var(--warn);border-color:rgba(226,182,99,.45)">{{ __('app.reject_deposit_btn') }}</button>
                                 @endif
                                 <button type="submit" name="action" value="complete" class="btn alt s">{{ __('app.mark_completed_btn') }}</button>
                                 <button type="submit" name="action" value="cancel" class="btn ghost s">{{ __('app.reject_cancel_btn') }}</button>

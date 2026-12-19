@@ -1,4 +1,4 @@
-<div class="v-card p-5 sm:p-6 space-y-4">
+<div id="booking-{{ $booking->id }}" class="v-card p-5 sm:p-6 space-y-4">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -54,8 +54,14 @@
         </div>
     </div>
 
-    @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation'], true))
+    @if(in_array($booking->status, ['pending_deposit', 'deposit_rejected', 'awaiting_confirmation'], true))
         <div class="rounded-2xl v-surface-alt border v-border p-4">
+            @if($booking->status === 'deposit_rejected')
+                <div class="row" style="border-color:var(--bad);margin-bottom:12px">
+                    <span class="tag bad">!</span>
+                    <span class="sm" style="color:var(--bad)">{{ __('app.deposit_rejected_notice') }}</span>
+                </div>
+            @endif
             <div class="text-xs font-semibold v-text mb-2">{{ __('app.submit_deposit_title') }}</div>
             @if($booking->bookable?->deposit_card_info)
                 <p class="text-xs v-muted mb-3">{{ $booking->bookable->deposit_card_info }}</p>

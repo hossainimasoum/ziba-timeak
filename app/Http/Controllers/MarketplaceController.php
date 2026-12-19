@@ -49,7 +49,10 @@ class MarketplaceController extends Controller
                         $sub->where('city_en', $city)->orWhere('city_fa', $city);
                     });
                 })
-                ->when($category !== '', fn ($query) => $query->where('category', $category))
+                ->when($category !== '', function ($query) use ($category) {
+                    $normalized = Salon::normalizeCategory($category);
+                    $query->where('category', $normalized);
+                })
                 ->with(['activeServices', 'visibleReviews'])
                 ->withCount(['activeServices', 'visibleReviews'])
                 ->latest()
@@ -155,17 +158,23 @@ class MarketplaceController extends Controller
                 $owner = $svc->serviceable;
                 if ($owner instanceof Salon) {
                     if ($sf === 'men') {
-                        return in_array($owner->category, ['mens_barbershop', 'unisex'], true);
+                        return in_array($owner->category, ['men', 'mens_barbershop'], true);
                     }
                     if ($sf === 'women') {
-                        return in_array($owner->category, ['womens_salon', 'unisex'], true);
+                        return in_array($owner->category, ['women', 'womens_salon'], true);
+                    }
+                    if ($sf === 'unisex') {
+                        return $owner->category === 'unisex';
                     }
                 } elseif ($owner instanceof MobileStylist) {
                     if ($sf === 'men') {
-                        return in_array($owner->specialty, ['mens_barber', 'unisex'], true);
+                        return $owner->specialty === 'mens_barber';
                     }
                     if ($sf === 'women') {
-                        return in_array($owner->specialty, ['womens_stylist', 'unisex'], true);
+                        return $owner->specialty === 'womens_stylist';
+                    }
+                    if ($sf === 'unisex') {
+                        return $owner->specialty === 'unisex';
                     }
                 }
 
@@ -179,7 +188,12 @@ class MarketplaceController extends Controller
     public function salonsPage(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $cat = trim((string) $request->query('cat', 'all'));
+        $cat = strtolower(trim((string) $request->query('cat', $request->query('category', 'all'))));
+        if ($cat === 'womens_salon') {
+            $cat = 'women';
+        } elseif ($cat === 'mens_barbershop') {
+            $cat = 'men';
+        }
 
         $salons = Salon::query()
             ->where('status', 'approved')
@@ -193,13 +207,13 @@ class MarketplaceController extends Controller
                         ->orWhere('address_en', 'like', "%{$q}%")
                         ->orWhere('address_fa', 'like', "%{$q}%")
                         ->orWhereHas('activeServices', function ($sq) use ($q) {
-                            $sq->where('name_en', 'like', "%{$q}%")
+                            $sq->where('name', 'like', "%{$q}%")
+                                ->orWhere('name_en', 'like', "%{$q}%")
                                 ->orWhere('name_fa', 'like', "%{$q}%");
                         });
                 });
             })
-            ->when($cat === 'men', fn ($query) => $query->whereIn('category', ['mens_barbershop', 'unisex']))
-            ->when($cat === 'women', fn ($query) => $query->whereIn('category', ['womens_salon', 'unisex']))
+            ->when(in_array($cat, Salon::CATEGORIES, true), fn ($query) => $query->where('category', $cat))
             ->with(['activeServices', 'visibleReviews', 'photos'])
             ->latest()
             ->get();

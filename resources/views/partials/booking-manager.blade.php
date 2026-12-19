@@ -2,7 +2,7 @@
 
 <div class="space-y-4">
     @forelse($bookings as $booking)
-        <div class="v-card p-5 space-y-3">
+        <div id="booking-{{ $booking->id }}" class="v-card p-5 space-y-3">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <div class="flex flex-wrap items-center gap-2.5">
@@ -51,9 +51,14 @@
                             @method('PATCH')
                             <input type="text" name="provider_note" value="{{ $booking->provider_note }}" placeholder="{{ __('app.provider_note_placeholder') }}"
                                    class="vand-input px-3 py-1.5 text-xs">
-                            @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation'], true))
+                            @if(in_array($booking->status, ['pending_deposit', 'awaiting_confirmation', 'deposit_rejected'], true))
                                 <button type="submit" name="action" value="confirm" class="v-btn-primary px-3.5 py-1.5 text-xs font-normal">
                                     {{ __('app.confirm_deposit_btn') }}
+                                </button>
+                            @endif
+                            @if($booking->status === 'awaiting_confirmation')
+                                <button type="submit" name="action" value="reject_deposit" class="v-btn-outline px-3 py-1.5 text-xs" style="color:var(--warn);border-color:rgba(226,182,99,.45)">
+                                    {{ __('app.reject_deposit_btn') }}
                                 </button>
                             @endif
                             @if($booking->status === 'confirmed')

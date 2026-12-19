@@ -9,6 +9,7 @@ use App\Models\Salon;
 use App\Models\Service;
 use App\Services\PlatformNotifier;
 use App\Services\SlotAvailabilityService;
+use App\Services\WaitlistService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,17 +24,32 @@ class CustomerBookingController extends Controller
 {
     public function index(Request $request): View
     {
+        WaitlistService::expireOffersIfAny();
+
         $bookings = $request->user()
             ->bookings()
             ->with(['bookable', 'service', 'review', 'messages'])
             ->latest()
             ->get();
 
-        return view('customer.bookings', compact('bookings'));
+        $waitlistEntries = $request->user()
+            ->waitlistEntries()
+            ->with(['bookable', 'service', 'convertedBooking'])
+            ->get();
+
+        return view('customer.bookings', compact('bookings', 'waitlistEntries'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        // Task 9: Block new bookings while customer has a deposit receipt awaiting review
+        if ($pendingReview = Booking::pendingDepositReviewFor($request->user())) {
+            return back()
+                ->withInput()
+                ->with('pending_booking_url', route('customer.bookings.index') . '#booking-' . $pendingReview->id)
+                ->with('error', __('app.pending_deposit_review_block', ['code' => $pendingReview->booking_code]));
+        }
+
         $validated = $request->validate([
             'provider_type' => ['required', Rule::in(['salon', 'mobile_stylist'])],
             'provider_id' => ['required', 'integer'],
@@ -132,7 +148,7 @@ class CustomerBookingController extends Controller
     {
         abort_unless((int) $booking->customer_id === (int) $request->user()->id, 403);
 
-        if (! in_array($booking->status, [Booking::STATUS_PENDING_DEPOSIT, Booking::STATUS_AWAITING_CONFIRMATION], true)) {
+        if (! in_array($booking->status, [Booking::STATUS_PENDING_DEPOSIT, Booking::STATUS_DEPOSIT_REJECTED, Booking::STATUS_AWAITING_CONFIRMATION], true)) {
             abort(422);
         }
 
@@ -177,7 +193,15 @@ class CustomerBookingController extends Controller
         ]);
 
         if ($providerUser = $booking->providerUser()) {
-            PlatformNotifier::sendBookingUpdate($booking->fresh(), $providerUser, 'cancelled');
+            try {
+                PlatformNotifier::sendBookingUpdate($booking->fresh(), $providerUser, 'cancelled');
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Cancellation provider email failed.', ['error' => $e->getMessage()]);
+            }
+        }
+
+        if ($booking->bookable) {
+            WaitlistService::offerNextForSlot($booking->bookable, $booking->appointment_at);
         }
 
         return back()->with('success', __('app.booking_cancelled_success'));

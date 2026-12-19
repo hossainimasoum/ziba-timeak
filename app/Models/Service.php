@@ -15,6 +15,8 @@ class Service extends Model
     protected $fillable = [
         'serviceable_type',
         'serviceable_id',
+        'name',
+        'description',
         'name_en',
         'name_fa',
         'description_en',
@@ -47,11 +49,33 @@ class Service extends Model
 
     public function displayName(): string
     {
-        return (string) $this->localized('name');
+        $single = trim((string) ($this->name ?? ''));
+        if ($single !== '') {
+            return $single;
+        }
+
+        $fa = trim((string) ($this->name_fa ?? ''));
+        if ($fa !== '') {
+            return $fa;
+        }
+
+        return trim((string) ($this->name_en ?? ''));
     }
 
     public function displayDescription(): ?string
     {
-        return $this->localized('description');
+        $single = trim((string) ($this->description ?? ''));
+        if ($single !== '') {
+            return $single;
+        }
+
+        $fa = trim((string) ($this->description_fa ?? ''));
+        if ($fa !== '') {
+            return $fa;
+        }
+
+        $en = trim((string) ($this->description_en ?? ''));
+
+        return $en !== '' ? $en : null;
     }
 }

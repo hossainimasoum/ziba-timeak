@@ -52,15 +52,13 @@
         @endif
     </div>
 
-    <!-- TAB 1: Salon Profile (Compact Summary + Edit Profile Toggle) -->
+    <!-- TAB 1: Salon Profile (Strictly Read-Only Summary -> Separate Edit Page) -->
     <div id="salon-pane-profile" class="card pad">
         <div class="flex flex-wrap items-center justify-between gap-3" style="margin-bottom:12px">
             <h2 class="big">{{ __('app.salon_info_tab') }}</h2>
-            @if($salon)
-                <button type="button" onclick="toggleSalonEditBox()" id="salonEditToggleBtn" class="btn s tap">
-                    {{ $isRtl ? 'ویرایش اطلاعات سالن' : 'Edit Salon Profile' }}
-                </button>
-            @endif
+            <a href="{{ route('salon.profile.edit') }}" class="btn s tap">
+                {{ $salon ? ($isRtl ? 'ویرایش اطلاعات سالن' : 'Edit Salon Profile') : ($isRtl ? 'تکمیل اطلاعات سالن' : 'Set Up Salon Profile') }}
+            </a>
         </div>
 
         @if($salon)
@@ -89,77 +87,18 @@
                         <div class="b" dir="ltr">{{ $salon->phone }} • {{ $salon->opening_hours }}</div>
                     </div>
                 </div>
+                @if($salon->deposit_card_info)
+                    <div class="row sm:col-span-2" style="margin-bottom:0">
+                        <div class="grow">
+                            <div class="mute sm">{{ __('app.deposit_card_info_label') }}</div>
+                            <div class="sm">{{ $salon->deposit_card_info }}</div>
+                        </div>
+                    </div>
+                @endif
             </div>
         @else
-            <p class="mute sm" style="margin-bottom:14px">{{ __('app.create_salon_prompt') }}</p>
+            <p class="mute sm">{{ __('app.create_salon_prompt') }}</p>
         @endif
-
-        <div id="salonEditFormBox" class="{{ (! $salon || $errors->any()) ? '' : 'hidden' }}" style="margin-top:16px">
-            @if($salon)
-                <div class="hr" style="margin-bottom:16px"></div>
-            @endif
-            <form method="POST" action="{{ route('salon.profile.save') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            @csrf
-            <div>
-                <label class="l">{{ __('app.name_en') }}</label>
-                <input type="text" name="name_en" value="{{ old('name_en', $salon?->name_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.name_fa') }}</label>
-                <input type="text" name="name_fa" value="{{ old('name_fa', $salon?->name_fa) }}" required dir="rtl" data-persian-field class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.category_label') }}</label>
-                <select name="category" required class="inp">
-                    @foreach(\App\Models\Salon::CATEGORIES as $cat)
-                        <option value="{{ $cat }}" @selected(old('category', $salon?->category) === $cat)>{{ __('app.categories.' . $cat) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="l">{{ __('app.phone') }}</label>
-                <input type="text" name="phone" value="{{ old('phone', $salon?->phone ?? auth()->user()->phone) }}" required dir="ltr" class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.city_en') }}</label>
-                <input type="text" name="city_en" value="{{ old('city_en', $salon?->city_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.city_fa') }}</label>
-                <input type="text" name="city_fa" value="{{ old('city_fa', $salon?->city_fa) }}" required dir="rtl" data-persian-field class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.address_en') }}</label>
-                <input type="text" name="address_en" value="{{ old('address_en', $salon?->address_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.address_fa') }}</label>
-                <input type="text" name="address_fa" value="{{ old('address_fa', $salon?->address_fa) }}" required dir="rtl" data-persian-field class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.opening_hours') }}</label>
-                <input type="text" name="opening_hours" value="{{ old('opening_hours', $salon?->opening_hours ?? '09:00 - 21:00') }}" required dir="ltr" class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.deposit_card_info_label') }}</label>
-                <input type="text" name="deposit_card_info" value="{{ old('deposit_card_info', $salon?->deposit_card_info) }}" class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.description_en') }}</label>
-                <textarea name="description_en" rows="2" class="inp">{{ old('description_en', $salon?->description_en) }}</textarea>
-            </div>
-            <div>
-                <label class="l">{{ __('app.description_fa') }}</label>
-                <textarea name="description_fa" rows="2" dir="rtl" data-persian-field class="inp">{{ old('description_fa', $salon?->description_fa) }}</textarea>
-            </div>
-            <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
-                @if($salon)
-                    <button type="button" onclick="toggleSalonEditBox()" class="btn ghost s">{{ $isRtl ? 'بستن' : 'Cancel' }}</button>
-                @endif
-                <button type="submit" class="btn s">{{ __('app.save_profile') }}</button>
-            </div>
-        </form>
-        </div>
     </div>
 
     @if($salon)
@@ -230,13 +169,6 @@
 </div>
 
 <script>
-function toggleSalonEditBox() {
-    var box = document.getElementById('salonEditFormBox');
-    if (!box) return;
-    var opening = box.classList.contains('hidden');
-    box.classList.toggle('hidden');
-    if (opening) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
 function switchSalonTab(tab) {
     ['profile', 'services', 'gallery', 'blocks', 'appointments', 'customers'].forEach(function (k) {
         var pane = document.getElementById('salon-pane-' + k);
@@ -244,11 +176,13 @@ function switchSalonTab(tab) {
         if (pane) pane.classList.toggle('hidden', k !== tab);
         if (btn) btn.classList.toggle('on', k === tab);
     });
-    try { sessionStorage.setItem('ziba_salon_tab', tab); } catch (e) {}
+    try { sessionStorage.setItem('nobatino_salon_tab', tab); } catch (e) {}
 }
 (function () {
     try {
-        var saved = sessionStorage.getItem('ziba_salon_tab');
+        var params = new URLSearchParams(window.location.search);
+        var qTab = params.get('tab');
+        var saved = qTab || sessionStorage.getItem('nobatino_salon_tab');
         if (saved && document.getElementById('salon-pane-' + saved)) switchSalonTab(saved);
     } catch (e) {}
 })();
