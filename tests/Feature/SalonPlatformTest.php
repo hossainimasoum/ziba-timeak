@@ -1587,8 +1587,18 @@ class SalonPlatformTest extends TestCase
             ->post('/verify-account/check-email')
             ->assertSessionHasErrors('email_check');
 
-        // Entering 5 wrong OTPs triggers lockout with "Please try later"
-        for ($a = 1; $a <= 4; $a++) {
+        // Even if 3+ minutes passed, submitting a wrong OTP resets the 2-minute resend cooldown
+        $user->refresh()->update(['otp_sent_at' => now()->subMinutes(3)]);
+        $this->actingAs($user->fresh())
+            ->post('/verify-account/otp', ['otp' => '000000'])
+            ->assertSessionHasErrors('otp');
+        $this->assertSame(1, $user->fresh()->otp_attempts);
+        $this->actingAs($user->fresh())
+            ->post('/verify-account/resend')
+            ->assertSessionHasErrors('otp');
+
+        // Entering 4 more wrong OTPs (total 5) triggers lockout with "Please try later"
+        for ($a = 2; $a <= 4; $a++) {
             $this->actingAs($user)
                 ->post('/verify-account/otp', ['otp' => '000000'])
                 ->assertSessionHasErrors('otp');

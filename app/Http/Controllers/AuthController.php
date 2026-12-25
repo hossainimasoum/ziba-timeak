@@ -293,7 +293,11 @@ class AuthController extends Controller
                 ->withErrors(['otp' => __('app.otp_try_later_popup')]);
         }
 
-        $user->forceFill(['otp_attempts' => $attempts])->save();
+        // Reset the 2-minute resend cooldown after every wrong OTP attempt
+        $user->forceFill([
+            'otp_attempts' => $attempts,
+            'otp_sent_at' => now(),
+        ])->save();
 
         return back()->withErrors([
             'otp' => __('app.otp_wrong_attempt', ['attempt' => $attempts]),
