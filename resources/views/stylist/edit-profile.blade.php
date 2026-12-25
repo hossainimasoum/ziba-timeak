@@ -19,12 +19,8 @@
         <form method="POST" action="{{ route('stylist.profile.save') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @csrf
             <div>
-                <label class="l">{{ __('app.name_en') }}</label>
-                <input type="text" name="display_name_en" value="{{ old('display_name_en', $stylist?->display_name_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.name_fa') }}</label>
-                <input type="text" name="display_name_fa" value="{{ old('display_name_fa', $stylist?->display_name_fa) }}" required dir="rtl" data-persian-field class="inp">
+                <label class="l">{{ $isRtl ? 'نام نمایشی *' : 'Display Name *' }}</label>
+                <input type="text" name="display_name" value="{{ old('display_name', $stylist?->displayName()) }}" required class="inp" placeholder="{{ $isRtl ? 'نام آرایشگر (فارسی یا انگلیسی)' : 'Stylist name (English or Persian)' }}">
             </div>
             <div>
                 <label class="l">{{ __('app.specialty_label') }}</label>
@@ -35,24 +31,16 @@
                 </select>
             </div>
             <div>
+                <label class="l">{{ $isRtl ? 'شهر *' : 'City *' }}</label>
+                <input type="text" name="city" value="{{ old('city', $stylist?->displayCity()) }}" required class="inp" placeholder="{{ $isRtl ? 'مثلاً سمنان یا تهران' : 'e.g. Semnan or Tehran' }}">
+            </div>
+            <div>
                 <label class="l">{{ __('app.phone') }}</label>
                 <input type="text" name="phone" value="{{ old('phone', $stylist?->phone ?? auth()->user()->phone) }}" required dir="ltr" class="inp">
             </div>
-            <div>
-                <label class="l">{{ __('app.city_en') }}</label>
-                <input type="text" name="city_en" value="{{ old('city_en', $stylist?->city_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.city_fa') }}</label>
-                <input type="text" name="city_fa" value="{{ old('city_fa', $stylist?->city_fa) }}" required dir="rtl" data-persian-field class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.coverage_areas_en') }}</label>
-                <input type="text" name="coverage_areas_en" value="{{ old('coverage_areas_en', $stylist?->coverage_areas_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.coverage_areas_fa') }}</label>
-                <input type="text" name="coverage_areas_fa" value="{{ old('coverage_areas_fa', $stylist?->coverage_areas_fa) }}" required dir="rtl" data-persian-field class="inp">
+            <div class="sm:col-span-2">
+                <label class="l">{{ $isRtl ? 'مناطق و محله‌های تحت پوشش *' : 'Coverage Areas / Neighborhoods *' }}</label>
+                <input type="text" name="coverage_areas" value="{{ old('coverage_areas', $stylist?->displayCoverageAreas()) }}" required class="inp" placeholder="{{ $isRtl ? 'مناطق فعالیت خود را بنویسید...' : 'Enter neighborhoods or zones you cover...' }}">
             </div>
             <div>
                 <label class="l">{{ __('app.max_radius_km') }}</label>
@@ -62,13 +50,9 @@
                 <label class="l">{{ __('app.travel_fee_in_toman') }}</label>
                 <input type="number" name="travel_fee" step="1" min="0" value="{{ old('travel_fee', $stylist?->travel_fee ?? 0) }}" required class="inp">
             </div>
-            <div>
-                <label class="l">{{ __('app.bio_en') }}</label>
-                <textarea name="bio_en" rows="2" class="inp">{{ old('bio_en', $stylist?->bio_en) }}</textarea>
-            </div>
-            <div>
-                <label class="l">{{ __('app.bio_fa') }}</label>
-                <textarea name="bio_fa" rows="2" dir="rtl" data-persian-field class="inp">{{ old('bio_fa', $stylist?->bio_fa) }}</textarea>
+            <div class="sm:col-span-2">
+                <label class="l">{{ $isRtl ? 'توضیحات و سوابق (اختیاری)' : 'Description & Experience (Optional)' }}</label>
+                <textarea name="bio" rows="2" class="inp" placeholder="{{ $isRtl ? 'توضیحات خود را به فارسی یا انگلیسی بنویسید...' : 'Short description in English or Persian...' }}">{{ old('bio', $stylist?->displayBio()) }}</textarea>
             </div>
             <div class="sm:col-span-2">
                 <label class="l">{{ __('app.deposit_card_info_label') }}</label>

@@ -366,6 +366,7 @@ CREATE TABLE IF NOT EXISTS `provider_photos` (
   `path` VARCHAR(255) NOT NULL,
   `caption_en` VARCHAR(150) NULL,
   `caption_fa` VARCHAR(150) NULL,
+  `description` TEXT NULL,
   `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
   `created_at` TIMESTAMP NULL,
   `updated_at` TIMESTAMP NULL,

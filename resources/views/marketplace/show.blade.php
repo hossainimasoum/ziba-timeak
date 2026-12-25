@@ -146,8 +146,15 @@
                         @foreach($photos as $photo)
                             <div class="card" style="overflow:hidden">
                                 <img src="{{ route('photos.show', $photo) }}" alt="{{ $photo->displayCaption() }}" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block">
-                                @if($photo->displayCaption())
-                                    <div class="sm mute" style="padding:8px 10px">{{ $photo->displayCaption() }}</div>
+                                @if($photo->displayCaption() || $photo->displayDescription())
+                                    <div style="padding:8px 10px">
+                                        @if($photo->displayCaption())
+                                            <div class="b sm">{{ $photo->displayCaption() }}</div>
+                                        @endif
+                                        @if($photo->displayDescription())
+                                            <div class="mute sm" style="margin-top:2px">{{ $photo->displayDescription() }}</div>
+                                        @endif
+                                    </div>
                                 @endif
                             </div>
                         @endforeach

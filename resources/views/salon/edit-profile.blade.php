@@ -19,12 +19,8 @@
         <form method="POST" action="{{ route('salon.profile.save') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @csrf
             <div>
-                <label class="l">{{ __('app.name_en') }}</label>
-                <input type="text" name="name_en" value="{{ old('name_en', $salon?->name_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.name_fa') }}</label>
-                <input type="text" name="name_fa" value="{{ old('name_fa', $salon?->name_fa) }}" required dir="rtl" data-persian-field class="inp">
+                <label class="l">{{ $isRtl ? 'نام سالن *' : 'Salon Name *' }}</label>
+                <input type="text" name="name" value="{{ old('name', $salon?->displayName()) }}" required class="inp" placeholder="{{ $isRtl ? 'نام سالن (فارسی یا انگلیسی)' : 'Salon name (English or Persian)' }}">
             </div>
             <div>
                 <label class="l">{{ __('app.category_label') }}</label>
@@ -35,24 +31,16 @@
                 </select>
             </div>
             <div>
+                <label class="l">{{ $isRtl ? 'شهر *' : 'City *' }}</label>
+                <input type="text" name="city" value="{{ old('city', $salon?->displayCity()) }}" required class="inp" placeholder="{{ $isRtl ? 'مثلاً سمنان یا تهران' : 'e.g. Semnan or Tehran' }}">
+            </div>
+            <div>
                 <label class="l">{{ __('app.phone') }}</label>
                 <input type="text" name="phone" value="{{ old('phone', $salon?->phone ?? auth()->user()->phone) }}" required dir="ltr" class="inp">
             </div>
-            <div>
-                <label class="l">{{ __('app.city_en') }}</label>
-                <input type="text" name="city_en" value="{{ old('city_en', $salon?->city_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.city_fa') }}</label>
-                <input type="text" name="city_fa" value="{{ old('city_fa', $salon?->city_fa) }}" required dir="rtl" data-persian-field class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.address_en') }}</label>
-                <input type="text" name="address_en" value="{{ old('address_en', $salon?->address_en) }}" required class="inp">
-            </div>
-            <div>
-                <label class="l">{{ __('app.address_fa') }}</label>
-                <input type="text" name="address_fa" value="{{ old('address_fa', $salon?->address_fa) }}" required dir="rtl" data-persian-field class="inp">
+            <div class="sm:col-span-2">
+                <label class="l">{{ $isRtl ? 'آدرس *' : 'Address *' }}</label>
+                <input type="text" name="address" value="{{ old('address', $salon?->displayAddress()) }}" required class="inp" placeholder="{{ $isRtl ? 'آدرس کامل سالن' : 'Full salon address' }}">
             </div>
             <div>
                 <label class="l">{{ __('app.opening_hours') }}</label>
@@ -62,13 +50,9 @@
                 <label class="l">{{ __('app.deposit_card_info_label') }}</label>
                 <input type="text" name="deposit_card_info" value="{{ old('deposit_card_info', $salon?->deposit_card_info) }}" class="inp">
             </div>
-            <div>
-                <label class="l">{{ __('app.description_en') }}</label>
-                <textarea name="description_en" rows="2" class="inp">{{ old('description_en', $salon?->description_en) }}</textarea>
-            </div>
-            <div>
-                <label class="l">{{ __('app.description_fa') }}</label>
-                <textarea name="description_fa" rows="2" dir="rtl" data-persian-field class="inp">{{ old('description_fa', $salon?->description_fa) }}</textarea>
+            <div class="sm:col-span-2">
+                <label class="l">{{ $isRtl ? 'توضیحات (اختیاری)' : 'Description (Optional)' }}</label>
+                <textarea name="description" rows="2" class="inp" placeholder="{{ $isRtl ? 'توضیحات سالن به فارسی یا انگلیسی...' : 'Salon description in English or Persian...' }}">{{ old('description', $salon?->displayDescription()) }}</textarea>
             </div>
             <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
                 <a href="{{ route('salon.dashboard') }}" class="btn ghost s">{{ $isRtl ? 'انصراف' : 'Cancel' }}</a>

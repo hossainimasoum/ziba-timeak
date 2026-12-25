@@ -370,13 +370,32 @@ class SalonPlatformTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
 
+        $this->actingAs($owner)
+            ->get('/salon/dashboard?tab=gallery')
+            ->assertOk()
+            ->assertSee('name="title"', false)
+            ->assertSee('name="description"', false)
+            ->assertDontSee('name="caption_en"', false)
+            ->assertDontSee('name="caption_fa"', false)
+            ->assertDontSee('data-persian-field', false);
+
         $this->actingAs($owner)->post('/salon/photos', [
             'photo' => UploadedFile::fake()->image('haircut.jpg', 600, 400),
-            'caption_en' => 'Classic Taper',
-            'caption_fa' => 'فید کلاسیک',
+            'title' => 'Classic Taper',
+            'description' => 'Clean low taper fade with scissor trim on top',
         ])->assertRedirect();
 
         $photo = ProviderPhoto::firstOrFail();
+        $this->assertSame('Classic Taper', $photo->caption_en);
+        $this->assertSame('Classic Taper', $photo->caption_fa);
+        $this->assertSame('Clean low taper fade with scissor trim on top', $photo->description);
+
+        $this->actingAs($owner)
+            ->get('/salon/dashboard?tab=gallery')
+            ->assertOk()
+            ->assertSee('Classic Taper')
+            ->assertSee('Clean low taper fade with scissor trim on top');
+
         $this->get("/photos/{$photo->id}")->assertOk();
 
         $this->actingAs($owner)->delete("/salon/photos/{$photo->id}")->assertRedirect();
@@ -888,29 +907,35 @@ class SalonPlatformTest extends TestCase
             ->assertSee('name="preferred_locale"', false)
             ->assertSee('Delete My Profile');
 
-        // Salon Owner /salon/dashboard is read-only in profile tab; /salon/profile/edit has inputs
+        // Salon Owner /salon/dashboard is read-only in profile tab; /salon/profile/edit has single-language inputs
         $this->actingAs($owner)
             ->get('/salon/dashboard')
             ->assertOk()
             ->assertSee(route('salon.profile.edit'))
+            ->assertDontSee('name="address"', false)
             ->assertDontSee('name="address_en"', false);
 
         $this->actingAs($owner)
             ->get('/salon/profile/edit')
             ->assertOk()
-            ->assertSee('name="address_en"', false);
+            ->assertSee('name="address"', false)
+            ->assertDontSee('name="address_en"', false)
+            ->assertDontSee('data-persian-field', false);
 
-        // Mobile Stylist /stylist/dashboard is read-only in profile tab; /stylist/profile/edit has inputs
+        // Mobile Stylist /stylist/dashboard is read-only in profile tab; /stylist/profile/edit has single-language inputs
         $this->actingAs($stylistUser)
             ->get('/stylist/dashboard')
             ->assertOk()
             ->assertSee(route('stylist.profile.edit'))
+            ->assertDontSee('name="coverage_areas"', false)
             ->assertDontSee('name="coverage_areas_en"', false);
 
         $this->actingAs($stylistUser)
             ->get('/stylist/profile/edit')
             ->assertOk()
-            ->assertSee('name="coverage_areas_en"', false);
+            ->assertSee('name="coverage_areas"', false)
+            ->assertDontSee('name="coverage_areas_en"', false)
+            ->assertDontSee('data-persian-field', false);
     }
 
     public function test_task6_single_name_and_description_for_salon_and_mobile_services(): void
@@ -1594,6 +1619,13 @@ class SalonPlatformTest extends TestCase
             ->post('/verify-account/check-email')
             ->assertRedirect(route('profile.edit'))
             ->assertSessionHas('success', __('app.otp_verified_popup'));
+
+        // Signing out and logging back in once verified MUST NOT ask for OTP again
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->post('/login', [
+            'email' => 'otpclient@nobatino.test',
+            'password' => 'OtpPass#2026',
+        ])->assertRedirect(route('profile.edit'));
     }
 
     public function test_bulletproof_logout_and_clean_sandbox_step4_ui(): void

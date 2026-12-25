@@ -55,33 +55,68 @@ class MobileStylistController extends Controller
 
     public function saveProfile(Request $request): RedirectResponse
     {
+        if (! $request->filled('display_name') && ($request->filled('display_name_fa') || $request->filled('display_name_en'))) {
+            $request->merge(['display_name' => trim((string) ($request->input('display_name_fa') ?: $request->input('display_name_en')))]);
+        }
+        if (! $request->filled('city') && ($request->filled('city_fa') || $request->filled('city_en'))) {
+            $request->merge(['city' => trim((string) ($request->input('city_fa') ?: $request->input('city_en')))]);
+        }
+        if (! $request->filled('coverage_areas') && ($request->filled('coverage_areas_fa') || $request->filled('coverage_areas_en'))) {
+            $request->merge(['coverage_areas' => trim((string) ($request->input('coverage_areas_fa') ?: $request->input('coverage_areas_en')))]);
+        }
+        if (! $request->has('bio') && ($request->has('bio_fa') || $request->has('bio_en'))) {
+            $request->merge(['bio' => trim((string) ($request->input('bio_fa') ?: $request->input('bio_en'))) ?: null]);
+        }
+
         $validated = $request->validate([
-            'display_name_en' => ['required', 'string', 'max:150'],
-            'display_name_fa' => ['required', 'string', 'max:150'],
+            'display_name' => ['required', 'string', 'max:150'],
             'specialty' => ['required', Rule::in(MobileStylist::SPECIALTIES)],
-            'city_en' => ['required', 'string', 'max:100'],
-            'city_fa' => ['required', 'string', 'max:100'],
-            'coverage_areas_en' => ['required', 'string', 'max:500'],
-            'coverage_areas_fa' => ['required', 'string', 'max:500'],
+            'city' => ['required', 'string', 'max:100'],
+            'coverage_areas' => ['required', 'string', 'max:500'],
             'max_radius_km' => ['required', 'integer', 'min:1', 'max:200'],
             'travel_fee' => ['required', 'numeric', 'min:0'],
             'phone' => ['required', 'string', 'max:30'],
-            'bio_en' => ['nullable', 'string', 'max:1000'],
-            'bio_fa' => ['nullable', 'string', 'max:1000'],
+            'bio' => ['nullable', 'string', 'max:1000'],
             'deposit_card_info' => ['nullable', 'string', 'max:500'],
             'is_available' => ['nullable', 'boolean'],
         ]);
 
-        $validated['is_available'] = $request->boolean('is_available');
+        $payload = [
+            'display_name_en' => $request->input('display_name_en') ?: $validated['display_name'],
+            'display_name_fa' => $request->input('display_name_fa') ?: $validated['display_name'],
+            'specialty' => $validated['specialty'],
+            'city_en' => $request->input('city_en') ?: $validated['city'],
+            'city_fa' => $request->input('city_fa') ?: $validated['city'],
+            'coverage_areas_en' => $request->input('coverage_areas_en') ?: $validated['coverage_areas'],
+            'coverage_areas_fa' => $request->input('coverage_areas_fa') ?: $validated['coverage_areas'],
+            'max_radius_km' => $validated['max_radius_km'],
+            'travel_fee' => $validated['travel_fee'],
+            'phone' => $validated['phone'],
+            'bio_en' => $request->has('bio_en') ? $request->input('bio_en') : ($validated['bio'] ?? null),
+            'bio_fa' => $request->has('bio_fa') ? $request->input('bio_fa') : ($validated['bio'] ?? null),
+            'deposit_card_info' => $validated['deposit_card_info'] ?? null,
+            'is_available' => $request->boolean('is_available'),
+        ];
+
+        if (! $request->has('display_name_en')) {
+            $payload['display_name_en'] = $validated['display_name'];
+            $payload['display_name_fa'] = $validated['display_name'];
+            $payload['city_en'] = $validated['city'];
+            $payload['city_fa'] = $validated['city'];
+            $payload['coverage_areas_en'] = $validated['coverage_areas'];
+            $payload['coverage_areas_fa'] = $validated['coverage_areas'];
+            $payload['bio_en'] = $validated['bio'] ?? null;
+            $payload['bio_fa'] = $validated['bio'] ?? null;
+        }
 
         $stylist = $request->user()->mobileStylist;
         if ($stylist) {
-            $stylist->update($validated);
+            $stylist->update($payload);
         } else {
-            $validated['user_id'] = $request->user()->id;
-            $validated['slug'] = Str::slug($validated['display_name_en']) . '-' . Str::lower(Str::random(4));
-            $validated['status'] = 'pending';
-            MobileStylist::create($validated);
+            $payload['user_id'] = $request->user()->id;
+            $payload['slug'] = (Str::slug($payload['display_name_en']) ?: 'stylist') . '-' . Str::lower(Str::random(4));
+            $payload['status'] = 'pending';
+            MobileStylist::create($payload);
         }
 
         return redirect()->route('stylist.dashboard')->with('success', __('app.stylist_saved_success'));

@@ -32,12 +32,12 @@
                     <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,.gif" required class="inp" style="padding:9px">
                 </div>
                 <div>
-                    <label class="l">{{ __('app.caption_en_label') }} *</label>
-                    <input type="text" name="caption_en" required placeholder="{{ $isRtl ? 'مثال: Skin Fade Haircut' : 'e.g. Skin Fade Haircut' }}" class="inp">
+                    <label class="l">{{ $isRtl ? 'عنوان *' : 'Title *' }}</label>
+                    <input type="text" name="title" required placeholder="{{ $isRtl ? 'مثال: فید کلاسیک یا بالیاژ' : 'e.g. Skin Fade or Classic Trim' }}" class="inp">
                 </div>
                 <div>
-                    <label class="l">{{ __('app.caption_fa_label') }}</label>
-                    <input type="text" name="caption_fa" dir="rtl" data-persian-field placeholder="مثال: فید کلاسیک" class="inp">
+                    <label class="l">{{ $isRtl ? 'توضیحات (اختیاری)' : 'Description (Optional)' }}</label>
+                    <input type="text" name="description" placeholder="{{ $isRtl ? 'توضیح کوتاه درباره نمونه کار...' : 'Short description of the work...' }}" class="inp">
                 </div>
                 <div>
                     <button type="submit" class="btn block s">{{ __('app.upload_photo_btn') }}</button>
@@ -66,8 +66,8 @@
                     </div>
                     <div style="padding:12px 14px;">
                         <div class="b sm">{{ $photo->displayCaption() ?: ($isRtl ? 'نمونه کار' : 'Showcase Work') }}</div>
-                        @if($photo->caption_en && $photo->caption_fa)
-                            <div class="mute sm">{{ app()->getLocale() === 'fa' ? $photo->caption_en : $photo->caption_fa }}</div>
+                        @if($photo->displayDescription())
+                            <div class="mute sm" style="margin-top:4px">{{ $photo->displayDescription() }}</div>
                         @endif
                     </div>
                 </div>

@@ -673,32 +673,6 @@ body[data-page=panel] #pnav{display:flex}
     });
   }
 
-  // Single Persian-field equivalent warning helper (bound strictly once per field)
-  document.querySelectorAll('[data-persian-field]').forEach(function (input) {
-    if (input.dataset.faWarnBound === '1') return;
-    input.dataset.faWarnBound = '1';
-
-    var msgEl = document.createElement('div');
-    msgEl.className = 'fa-warn-msg';
-    input.insertAdjacentElement('afterend', msgEl);
-
-    var warnText = @json($isRtl ? '⚠ لطفاً معادل فارسی را در این قسمت وارد کنید.' : '⚠ Please enter the Persian equivalent in this field.');
-
-    function checkPersianField() {
-      var val = (input.value || '').trim();
-      var hasLatin = /[A-Za-z]/.test(val);
-      if (val === '' || hasLatin) {
-        msgEl.textContent = warnText;
-        msgEl.classList.add('show');
-      } else {
-        msgEl.classList.remove('show');
-      }
-    }
-
-    input.addEventListener('input', checkPersianField);
-    input.addEventListener('blur', checkPersianField);
-    checkPersianField();
-  });
   // Auto-dismiss success flash toasts after ~6 seconds (pause while hovering)
   document.querySelectorAll('[data-flash-toast][data-autohide]').forEach(function (toast) {
     var ms = parseInt(toast.getAttribute('data-autohide'), 10) || 6000;

@@ -22,18 +22,27 @@ trait ManagesProviderPhotos
             return back()->with('error', __('app.gallery_limit_reached'));
         }
 
+        if (! $request->filled('title')) {
+            $fallbackTitle = trim((string) ($request->input('caption_fa') ?: $request->input('caption_en') ?: ''));
+            if ($fallbackTitle !== '') {
+                $request->merge(['title' => $fallbackTitle]);
+            }
+        }
+
         $validated = $request->validate([
             'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:15360'],
-            'caption_en' => ['nullable', 'string', 'max:150'],
-            'caption_fa' => ['nullable', 'string', 'max:150'],
+            'title' => ['nullable', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:500'],
         ]);
 
         $path = $request->file('photo')->store('provider_photos', 'local');
+        $title = $validated['title'] ?? null;
 
         $provider->photos()->create([
             'path' => $path,
-            'caption_en' => $validated['caption_en'] ?? null,
-            'caption_fa' => $validated['caption_fa'] ?? null,
+            'caption_en' => $title,
+            'caption_fa' => $title,
+            'description' => $validated['description'] ?? null,
             'sort_order' => $provider->photos()->count() + 1,
         ]);
 

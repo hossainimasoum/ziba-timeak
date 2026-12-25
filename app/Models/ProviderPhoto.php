@@ -17,6 +17,7 @@ class ProviderPhoto extends Model
         'path',
         'caption_en',
         'caption_fa',
+        'description',
         'sort_order',
     ];
 
@@ -28,5 +29,10 @@ class ProviderPhoto extends Model
     public function displayCaption(): ?string
     {
         return $this->localized('caption');
+    }
+
+    public function displayDescription(): ?string
+    {
+        return filled($this->description) ? (string) $this->description : null;
     }
 }
