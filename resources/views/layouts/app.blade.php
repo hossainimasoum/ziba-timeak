@@ -52,6 +52,15 @@ select.inp option:checked,select.vand-input option:checked,select.sel option:che
 .panel-tabs button{padding:9px 18px;border-radius:12px;font-size:13.5px;color:var(--mute);transition:all .25s var(--ease);display:inline-flex;align-items:center;gap:7px}
 .panel-tabs button:hover{color:var(--ink)}
 .panel-tabs button.on{background:var(--acc);color:var(--on-acc);font-weight:600}
+input[type="file"].inp::file-selector-button,input[type="file"].inp::-webkit-file-upload-button{background:var(--acc);color:var(--on-acc);border:0;border-radius:999px;padding:6px 14px;font-weight:600;font-size:12.5px;margin-inline-end:12px;cursor:pointer;transition:background .2s}
+input[type="file"].inp::file-selector-button:hover,input[type="file"].inp::-webkit-file-upload-button:hover{background:#dcc39f}
+.nb-upload{position:relative;display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:14px;border:1.5px dashed var(--line2);background:rgba(17,10,13,.45);transition:border-color .25s var(--ease),background .25s var(--ease);cursor:pointer;min-height:76px}
+.nb-upload:hover,.nb-upload.drag,.nb-upload.has-file{border-color:var(--acc);border-style:solid;background:rgba(205,176,137,.08)}
+.nb-upload-thumb{width:50px;height:50px;flex:none;border-radius:12px;background:var(--s2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--acc)}
+.nb-upload-thumb.round{border-radius:50%}
+.nb-upload-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.nb-upload-btn{flex:none;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--acc);color:var(--on-acc);white-space:nowrap;box-shadow:0 4px 14px rgba(205,176,137,.18)}
+.nb-upload input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn","Vazir","IRANSans",-apple-system,Tahoma,system-ui,sans-serif;font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body.noscroll{overflow:hidden}
 a{color:inherit;text-decoration:none}
@@ -759,6 +768,54 @@ body[data-page=panel] #pnav{display:flex}
   setInterval(refreshNotifications, 8000);
 })();
 @endauth
+
+(function () {
+  document.querySelectorAll('[data-nb-upload]').forEach(function (zone) {
+    var input = zone.querySelector('input[type="file"]');
+    var nameEl = zone.querySelector('[data-nb-filename]');
+    var subEl = zone.querySelector('[data-nb-sub]');
+    var thumbEl = zone.querySelector('[data-nb-thumb]');
+    var btnEl = zone.querySelector('[data-nb-btn]');
+    if (!input) return;
+
+    var defaultBtn = btnEl ? btnEl.textContent : '';
+    var changeLabel = zone.getAttribute('data-change-label') || defaultBtn;
+
+    function formatBytes(bytes) {
+      if (!bytes) return '';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return Math.round(bytes / 1024) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function applyFile(file) {
+      if (!file) return;
+      zone.classList.add('has-file');
+      if (nameEl) nameEl.textContent = file.name;
+      if (subEl) subEl.textContent = formatBytes(file.size) + (zone.getAttribute('data-ready-suffix') || '');
+      if (btnEl) btnEl.textContent = changeLabel;
+      if (thumbEl && file.type && file.type.indexOf('image/') === 0) {
+        var url = URL.createObjectURL(file);
+        thumbEl.innerHTML = '';
+        var img = document.createElement('img');
+        img.src = url;
+        img.alt = file.name;
+        img.onload = function () { URL.revokeObjectURL(url); };
+        thumbEl.appendChild(img);
+      }
+    }
+
+    input.addEventListener('change', function () {
+      if (input.files && input.files[0]) applyFile(input.files[0]);
+    });
+    ['dragenter', 'dragover'].forEach(function (evt) {
+      zone.addEventListener(evt, function () { zone.classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+      zone.addEventListener(evt, function () { zone.classList.remove('drag'); });
+    });
+  });
+})();
 </script>
 </body>
 </html>

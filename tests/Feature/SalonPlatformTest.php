@@ -906,6 +906,7 @@ class SalonPlatformTest extends TestCase
             ->get('/profile/edit')
             ->assertOk()
             ->assertSee('Preferred Language')
+            ->assertSee('nb-upload', false)
             ->assertSee('name="preferred_locale"', false)
             ->assertSee('Delete My Profile');
 

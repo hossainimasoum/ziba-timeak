@@ -25,11 +25,31 @@
     <!-- Collapsible Add Photo Panel (Opens cleanly when clicking "+ Add Photo") -->
     @if($photos->count() < 6)
         <div id="addPhotoPanel" class="{{ $photos->isEmpty() ? '' : 'hidden' }} demo" style="margin-top:4px;">
-            <form method="POST" action="{{ $storeRoute }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <form method="POST" action="{{ $storeRoute }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                 @csrf
-                <div>
+                <div class="sm:col-span-2">
                     <label class="l">{{ __('app.photo_file_label') }}</label>
-                    <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,.gif" required class="inp" style="padding:9px">
+                    <label class="nb-upload" data-nb-upload
+                           data-change-label="{{ $isRtl ? 'تغییر عکس' : 'Change Photo' }}"
+                           data-ready-suffix="{{ $isRtl ? ' • آماده آپلود' : ' • Ready to upload' }}">
+                        <div class="nb-upload-thumb" data-nb-thumb>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <path d="M21 15l-5-5L5 21"/>
+                            </svg>
+                        </div>
+                        <div class="grow" style="min-width:0">
+                            <div class="b sm" data-nb-filename style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                                {{ $isRtl ? 'انتخاب تصویر نمونه کار یا کشیدن و رها کردن' : 'Click or drop showcase photo here' }}
+                            </div>
+                            <div class="mute sm" data-nb-sub style="font-size:11.5px">
+                                {{ __('app.photo_max_size_hint') }}
+                            </div>
+                        </div>
+                        <span class="nb-upload-btn" data-nb-btn>{{ $isRtl ? 'انتخاب تصویر' : 'Choose Photo' }}</span>
+                        <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,.gif" required>
+                    </label>
                 </div>
                 <div>
                     <label class="l">{{ $isRtl ? 'عنوان *' : 'Title *' }}</label>
@@ -39,8 +59,8 @@
                     <label class="l">{{ $isRtl ? 'توضیحات (اختیاری)' : 'Description (Optional)' }}</label>
                     <input type="text" name="description" placeholder="{{ $isRtl ? 'توضیح کوتاه درباره نمونه کار...' : 'Short description of the work...' }}" class="inp">
                 </div>
-                <div>
-                    <button type="submit" class="btn block s">{{ __('app.upload_photo_btn') }}</button>
+                <div class="sm:col-span-2" style="display:flex;justify-content:flex-end">
+                    <button type="submit" class="btn s tap">{{ __('app.upload_photo_btn') }}</button>
                 </div>
             </form>
         </div>

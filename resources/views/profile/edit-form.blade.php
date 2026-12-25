@@ -33,8 +33,31 @@
             @method('PUT')
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="sm:col-span-2">
-                    <label class="l">{{ $isRtl ? 'تصویر پروفایل (JPG, PNG, WEBP — تا ۱۵ مگابایت)' : 'Profile Photo (JPG, PNG, WEBP — up to 15 MB)' }}</label>
-                    <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif" class="inp" style="padding:10px">
+                    <label class="l">{{ $isRtl ? 'تصویر پروفایل' : 'Profile Photo' }}</label>
+                    <label class="nb-upload" data-nb-upload
+                           data-change-label="{{ $isRtl ? 'تغییر عکس' : 'Change Photo' }}"
+                           data-ready-suffix="{{ $isRtl ? ' • آماده ذخیره' : ' • Ready to save' }}">
+                        <div class="nb-upload-thumb round" data-nb-thumb>
+                            @if($user->avatar_path)
+                                <img src="{{ route('avatars.show', $user) }}" alt="{{ $user->name }}">
+                            @else
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                    <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                                    <circle cx="12" cy="13" r="4"/>
+                                </svg>
+                            @endif
+                        </div>
+                        <div class="grow" style="min-width:0">
+                            <div class="b sm" data-nb-filename style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                                {{ $isRtl ? 'برای انتخاب یا کشیدن تصویر کلیک کنید' : 'Click or drop a profile photo here' }}
+                            </div>
+                            <div class="mute sm" data-nb-sub style="font-size:11.5px">
+                                {{ $isRtl ? 'فرمت‌های JPG، PNG، WEBP — تا ۱۵ مگابایت' : 'JPG, PNG, WEBP — up to 15 MB' }}
+                            </div>
+                        </div>
+                        <span class="nb-upload-btn" data-nb-btn>{{ $isRtl ? 'انتخاب تصویر' : 'Choose Photo' }}</span>
+                        <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif">
+                    </label>
                 </div>
                 <div>
                     <label class="l">{{ __('app.full_name') }}</label>
