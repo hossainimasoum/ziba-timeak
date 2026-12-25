@@ -64,8 +64,10 @@ class CustomerBookingController extends Controller
         ]);
 
         $providerClass = $validated['provider_type'] === 'salon' ? Salon::class : MobileStylist::class;
+        $ownerRelation = $providerClass === Salon::class ? 'owner' : 'user';
         $provider = $providerClass::where('id', $validated['provider_id'])
             ->where('status', 'approved')
+            ->whereHas($ownerRelation, fn ($uq) => $uq->where('is_active', true))
             ->firstOrFail();
 
         if ($provider instanceof MobileStylist && ! $provider->is_available) {

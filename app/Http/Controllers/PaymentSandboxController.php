@@ -48,6 +48,11 @@ class PaymentSandboxController extends Controller
     {
         abort_unless((int) $booking->customer_id === (int) $request->user()->id, 403);
 
+        if (! in_array($booking->status, [Booking::STATUS_PENDING_DEPOSIT, Booking::STATUS_DEPOSIT_REJECTED], true)) {
+            return redirect()->route('customer.bookings.index')
+                ->with('error', __('app.unauthorized_action'));
+        }
+
         $action = (string) $request->input('action', 'pay');
 
         if ($action === 'fail') {

@@ -288,7 +288,11 @@ class MarketplaceController extends Controller
         ]);
 
         $providerClass = $type === 'salon' ? Salon::class : MobileStylist::class;
-        $provider = $providerClass::where('id', $id)->where('status', 'approved')->firstOrFail();
+        $ownerRelation = $providerClass === Salon::class ? 'owner' : 'user';
+        $provider = $providerClass::where('id', $id)
+            ->where('status', 'approved')
+            ->whereHas($ownerRelation, fn ($uq) => $uq->where('is_active', true))
+            ->firstOrFail();
 
         $duration = 45;
         if (! empty($validated['service_id'])) {

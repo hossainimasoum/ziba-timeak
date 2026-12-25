@@ -306,14 +306,25 @@
     <!-- TAB 5: Reports Moderation -->
     <div id="admin-pane-reports" class="hidden space-y-5">
         <div class="card pad space-y-4">
-            <h2 class="big">{{ __('app.admin_reports') }}</h2>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="big">{{ __('app.admin_reports') }}</h2>
+                <input type="text" oninput="filterList('report-row', this.value, 'reportToggleBtn', 25)"
+                       placeholder="{{ $isRtl ? 'جستجو در گزارش‌ها...' : 'Search reports...' }}"
+                       class="inp" style="max-width:280px;padding:9px 14px;">
+            </div>
             <div class="space-y-3">
                 @forelse($reports as $report)
-                    <div class="card pad space-y-3">
+                    <div class="card pad space-y-3 report-row" data-search="{{ strtolower($report->reason.' '.$report->details.' '.$report->reporter?->name.' '.$report->reportable?->displayName()) }}">
                         <div class="meta">
                             <x-status-badge :status="$report->status" />
                             <b>{{ $report->reason }}</b>
+                            @if($report->reportable)
+                                <span class="tag">{{ $report->reportable->displayName() }}</span>
+                            @endif
                             <span class="mute sm">• {{ $report->reporter?->name }}</span>
+                            @if($report->resolver)
+                                <span class="mute sm">• {{ $isRtl ? 'بررسی توسط:' : 'Resolved by:' }} {{ $report->resolver->name }}</span>
+                            @endif
                         </div>
                         <p class="mute sm">{{ $report->details }}</p>
                         <form method="POST" action="{{ route('admin.reports.update', $report) }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">

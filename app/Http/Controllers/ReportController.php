@@ -21,7 +21,23 @@ class ReportController extends Controller
         ]);
 
         $modelClass = $validated['reportable_type'] === 'salon' ? Salon::class : MobileStylist::class;
-        $target = $modelClass::findOrFail($validated['reportable_id']);
+        $ownerRelation = $modelClass === Salon::class ? 'owner' : 'user';
+        $target = $modelClass::where('id', $validated['reportable_id'])
+            ->where('status', 'approved')
+            ->whereHas($ownerRelation, fn ($uq) => $uq->where('is_active', true))
+            ->firstOrFail();
+
+        $alreadyOpen = Report::where('reporter_id', $request->user()->id)
+            ->where('reportable_type', $modelClass)
+            ->where('reportable_id', $target->id)
+            ->whereIn('status', [Report::STATUS_OPEN, Report::STATUS_INVESTIGATING])
+            ->exists();
+
+        if ($alreadyOpen) {
+            return back()->with('error', app()->getLocale() === 'fa'
+                ? 'گزارش قبلی شما برای این مجموعه هنوز در حال بررسی است.'
+                : 'You already have an open report under review for this provider.');
+        }
 
         Report::create([
             'reporter_id' => $request->user()->id,

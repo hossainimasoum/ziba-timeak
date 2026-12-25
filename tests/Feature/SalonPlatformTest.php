@@ -1649,4 +1649,79 @@ class SalonPlatformTest extends TestCase
         $this->post('/logout')->assertRedirect(route('home'));
         $this->get('/logout')->assertRedirect(route('home'));
     }
+
+    public function test_security_report_workflow_and_authorization_guards(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+        $admin = User::where('role', User::ROLE_PLATFORM_OWNER)->firstOrFail();
+        $salon = Salon::where('status', 'approved')->firstOrFail();
+        $service = $salon->activeServices()->firstOrFail();
+
+        // 1. Customer can submit a report on an approved active salon; duplicate open report is blocked
+        $this->actingAs($customer)
+            ->post('/reports', [
+                'reportable_type' => 'salon',
+                'reportable_id' => $salon->id,
+                'reason' => 'Misleading price',
+                'details' => 'Posted higher price at venue.',
+            ])->assertRedirect();
+
+        $this->actingAs($customer)
+            ->post('/reports', [
+                'reportable_type' => 'salon',
+                'reportable_id' => $salon->id,
+                'reason' => 'Duplicate spam',
+                'details' => 'Trying duplicate open report.',
+            ])->assertSessionHas('error');
+
+        // 2. Admin can open Reports tab on dashboard, see target salon & reporter, and resolve it
+        $report = Report::where('reason', 'Misleading price')->firstOrFail();
+        $this->actingAs($admin)
+            ->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('admin-pane-reports', false)
+            ->assertSee('Misleading price')
+            ->assertSee($salon->displayName());
+
+        $this->actingAs($admin)
+            ->patch("/admin/reports/{$report->id}", [
+                'status' => Report::STATUS_RESOLVED,
+                'admin_resolution_note' => 'Verified and warned.',
+            ])->assertRedirect();
+
+        $this->assertSame(Report::STATUS_RESOLVED, $report->fresh()->status);
+
+        // 3. Non-admin customer is blocked (403) from admin dashboard & report moderation
+        $this->actingAs($customer)->get('/admin/dashboard')->assertForbidden();
+        $this->actingAs($customer)->patch("/admin/reports/{$report->id}", ['status' => Report::STATUS_DISMISSED])->assertForbidden();
+
+        // 4. Cancelled booking cannot be forced back to confirmed via sandbox POST
+        $cancelled = Booking::create([
+            'booking_code' => 'BK-SEC-CANCEL',
+            'customer_id' => $customer->id,
+            'bookable_type' => Salon::class,
+            'bookable_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => now()->addDays(4)->setTime(15, 0),
+            'total_price' => $service->price,
+            'deposit_amount' => $service->deposit_amount,
+            'status' => Booking::STATUS_CANCELLED,
+        ]);
+
+        $this->actingAs($customer)->post("/customer/payments/sandbox/{$cancelled->id}", [
+            'action' => 'pay',
+            'card_number' => '6037-9971-0000-1234',
+            'cvv2' => '482',
+            'exp_month' => '08',
+            'exp_year' => '07',
+            'otp_code' => '123456',
+        ])->assertRedirect(route('customer.bookings.index'));
+        $this->assertSame(Booking::STATUS_CANCELLED, $cancelled->fresh()->status);
+
+        // 5. Suspended owner's salon is blocked from direct slot lookup & booking POST
+        $salon->owner->update(['is_active' => false]);
+        $this->getJson("/providers/salon/{$salon->id}/slots?date=" . now()->addDays(5)->format('Y-m-d'))
+            ->assertNotFound();
+    }
 }

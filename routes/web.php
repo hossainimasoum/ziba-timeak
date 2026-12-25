@@ -53,9 +53,9 @@ Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->nam
 // OTP / Email Verification Gate (for authenticated but unverified accounts)
 Route::middleware('auth')->group(function () {
     Route::get('/verify-account', [AuthController::class, 'showVerifyOtp'])->name('verification.notice');
-    Route::post('/verify-account/otp', [AuthController::class, 'verifyOtp'])->name('verification.otp');
-    Route::post('/verify-account/check-email', [AuthController::class, 'checkEmailVerified'])->name('verification.check_email');
-    Route::post('/verify-account/resend', [AuthController::class, 'resendOtp'])->name('verification.resend_otp');
+    Route::post('/verify-account/otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify')->name('verification.otp');
+    Route::post('/verify-account/check-email', [AuthController::class, 'checkEmailVerified'])->middleware('throttle:otp-verify')->name('verification.check_email');
+    Route::post('/verify-account/resend', [AuthController::class, 'resendOtp'])->middleware('throttle:otp-resend')->name('verification.resend_otp');
     Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
 });
 

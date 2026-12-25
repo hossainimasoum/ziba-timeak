@@ -5,6 +5,8 @@ cd /app
 
 if [ ! -f .env ]; then
   cp .env.example .env
+  sed -i 's/^APP_ENV=.*/APP_ENV=production/' .env
+  sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' .env
 fi
 
 if [ -z "${APP_KEY}" ] && ! grep -q "^APP_KEY=base64:" .env; then
