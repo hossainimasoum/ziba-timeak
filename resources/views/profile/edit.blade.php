@@ -18,6 +18,8 @@
         <div class="acts">
             @if($user->hasVerifiedEmail())
                 <span class="tag ok">{{ __('app.email_verified_badge') }}</span>
+            @else
+                <a href="{{ route('profile.edit_form') }}#verify-email" class="btn ghost s tap">{{ __('app.verify_code_btn') }}</a>
             @endif
             <a href="{{ route('profile.edit_form') }}" class="btn s tap">{{ __('app.edit_profile_btn') }}</a>
         </div>
@@ -45,8 +47,8 @@
         </div>
     @endif
 
-    <!-- Strictly Read-Only Profile Card (No Editable Inputs) -->
-    <div class="card pad center" style="padding:30px">
+    <!-- Compact Read-Only Profile Summary Card (Full Details Live Inside Edit Profile) -->
+    <div class="card pad center" style="padding:26px">
         @if($user->avatar_path)
             <img src="{{ route('avatars.show', $user) }}" alt="{{ $user->name }}"
                  style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin:0 auto;display:block;border:2px solid var(--acc)">
@@ -56,34 +58,6 @@
         <div class="big" style="margin-top:12px">{{ $user->name }}</div>
         <div class="mute" dir="ltr">{{ $user->phone ?: $user->email }}</div>
         <div class="faint sm" style="margin-top:4px"><span dir="ltr">{{ $user->email }}</span> • {{ __('app.roles.' . $user->role) }}</div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-start" style="margin-top:22px">
-            <div class="row" style="margin-bottom:0">
-                <div class="grow">
-                    <div class="mute sm">{{ __('app.city') }}</div>
-                    <div class="b sm">{{ $user->city ?: '—' }}</div>
-                </div>
-            </div>
-            <div class="row" style="margin-bottom:0">
-                <div class="grow">
-                    <div class="mute sm">{{ __('app.phone') }}</div>
-                    <div class="b sm" dir="ltr">{{ $user->phone ?: '—' }}</div>
-                </div>
-            </div>
-            <div class="row" style="margin-bottom:0">
-                <div class="grow">
-                    <div class="mute sm">{{ __('app.preferred_language') }}</div>
-                    <div class="b sm">{{ $user->preferred_locale === 'fa' ? 'فارسی (RTL)' : 'English (LTR)' }}</div>
-                </div>
-            </div>
-        </div>
-
-        <div style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-            <a href="{{ route('profile.edit_form') }}" class="btn s tap">{{ __('app.edit_profile_btn') }}</a>
-            @if(! $user->hasVerifiedEmail())
-                <a href="{{ route('profile.edit_form') }}#verify-email" class="btn ghost s tap">{{ __('app.verify_code_btn') }}</a>
-            @endif
-        </div>
     </div>
 
     <div class="row" style="margin-top:16px">

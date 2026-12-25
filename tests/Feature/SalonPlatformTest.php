@@ -893,17 +893,19 @@ class SalonPlatformTest extends TestCase
         $owner = User::where('email', 'owner@zibatime.test')->firstOrFail();
         $stylistUser = User::where('email', 'stylist@zibatime.test')->firstOrFail();
 
-        // Customer /profile is read-only (no PUT form, no delete button); /profile/edit has edit + delete
+        // Customer /profile is compact & read-only (no PUT form, no delete button, no redundant detail boxes); /profile/edit has full details + delete
         $this->actingAs($customer)
             ->get('/profile')
             ->assertOk()
             ->assertSee(route('profile.edit_form'))
+            ->assertDontSee('Preferred Language')
             ->assertDontSee('name="preferred_locale"', false)
             ->assertDontSee('Delete My Profile');
 
         $this->actingAs($customer)
             ->get('/profile/edit')
             ->assertOk()
+            ->assertSee('Preferred Language')
             ->assertSee('name="preferred_locale"', false)
             ->assertSee('Delete My Profile');
 
