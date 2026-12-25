@@ -109,6 +109,14 @@ class RegistrationRules
         return function (string $attribute, mixed $value, Closure $fail): void {
             if (! is_string($value) || ! self::isValidEmailFormat($value)) {
                 $fail(__('app.invalid_real_email'));
+                return;
+            }
+
+            if (! app()->runningUnitTests()) {
+                $domain = substr(strrchr(strtolower(trim($value)), '@') ?: '', 1);
+                if ($domain === '' || (! @checkdnsrr($domain, 'MX') && ! @checkdnsrr($domain, 'A'))) {
+                    $fail(__('app.invalid_real_email'));
+                }
             }
         };
     }
