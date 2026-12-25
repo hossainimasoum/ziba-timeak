@@ -176,12 +176,7 @@
 
         <div id="stylist-pane-subscription" class="hidden space-y-4">
             <div class="card pad">
-                <h2 class="big" style="margin-bottom:6px">★ {{ __('app.salon_subscription_tab') }}</h2>
-                <p class="mute sm">
-                    {{ $isRtl
-                        ? 'آرایشگران سیار در پلن رایگان حداکثر ۵ رزرو در روز دارند. با ارتقا به اشتراک پرو، محدودیت روزانه برداشته شده و در رتبه‌های بالاتر نمایش داده می‌شوید.'
-                        : 'Free mobile stylists can accept up to 5 reservations per day. Upgrade to Stylist Pro anytime via the Nobatino Company sandbox gateway for unlimited daily bookings and priority ranking.' }}
-                </p>
+                <h2 class="big" style="margin-bottom:{{ $stylist->pro_last_payment_ref ? '12px' : '0' }}">★ {{ __('app.salon_subscription_tab') }}</h2>
                 @if($stylist->pro_last_payment_ref)
                     <div class="row" style="margin-top:12px;margin-bottom:0;border-color:var(--ok)">
                         <span class="tag ok">✓</span>

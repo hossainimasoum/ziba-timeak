@@ -929,6 +929,7 @@ class SalonPlatformTest extends TestCase
             ->get('/stylist/dashboard')
             ->assertOk()
             ->assertSee(route('stylist.profile.edit'))
+            ->assertDontSee('Upgrade to Stylist Pro anytime via the Nobatino Company sandbox gateway')
             ->assertDontSee('name="coverage_areas"', false)
             ->assertDontSee('name="coverage_areas_en"', false);
 
