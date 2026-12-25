@@ -43,6 +43,10 @@ class PlatformNotifier
 
     public static function generateVerificationCode(User $user): string
     {
+        if (filled($user->otp_code)) {
+            return (string) $user->otp_code;
+        }
+
         $hmac = hash_hmac('sha256', "otp|{$user->id}|{$user->getEmailForVerification()}", (string) config('app.key'));
         $num = hexdec(substr($hmac, 0, 8)) % 900000 + 100000;
 
@@ -80,7 +84,15 @@ class PlatformNotifier
     {
         $locale = in_array($user->preferred_locale, ['en', 'fa'], true) ? $user->preferred_locale : 'en';
         $verificationUrl = self::buildVerificationUrl($user);
-        $verificationCode = self::generateVerificationCode($user);
+
+        if (blank($user->otp_code)) {
+            $user->forceFill([
+                'otp_code' => (string) random_int(100000, 999999),
+                'otp_sent_at' => now(),
+            ])->save();
+        }
+
+        $verificationCode = (string) $user->otp_code;
 
         $sent = self::dispatchMail(
             $user->email,

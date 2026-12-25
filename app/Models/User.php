@@ -23,8 +23,12 @@ use Illuminate\Notifications\Notifiable;
     'city',
     'password',
     'email_verified_at',
+    'otp_code',
+    'otp_sent_at',
+    'otp_attempts',
+    'otp_locked_until',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'otp_code'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -54,6 +58,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'otp_sent_at' => 'datetime',
+            'otp_locked_until' => 'datetime',
+            'otp_attempts' => 'integer',
             'is_active' => 'boolean',
             'password' => 'hashed',
         ];

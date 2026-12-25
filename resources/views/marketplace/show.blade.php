@@ -268,7 +268,10 @@
                         @endforeach
                     </div>
 
-                    <div class="b" style="margin:8px 0 4px">{{ $isRtl ? 'چه ساعتی؟' : __('app.available_slots_label') }}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 4px">
+                        <div class="b">{{ $isRtl ? 'چه ساعتی؟' : __('app.available_slots_label') }}</div>
+                        <span id="sheetQuotaBadge" class="tag hidden" style="font-size:11px"></span>
+                    </div>
                     <div class="mute sm" style="margin-bottom:10px">{{ __('app.waitlist_slot_booked_hint') }}</div>
                     <div id="sheetSlotsGrid" class="slots"></div>
                     <div id="sheetSlotsEmpty" class="hidden empty" style="padding:20px 10px">{{ __('app.no_slots_available') }}</div>
@@ -467,6 +470,24 @@ function switchDetailTab(tab) {
             var res = await fetch(url, { headers: { 'Accept': 'application/json' } });
             var data = await res.json();
             grid.innerHTML = '';
+
+            var quotaBadge = document.getElementById('sheetQuotaBadge');
+            if (quotaBadge) {
+                if (data.remaining_today === null || typeof data.remaining_today === 'undefined') {
+                    quotaBadge.classList.add('hidden');
+                } else if (data.remaining_today <= 0) {
+                    quotaBadge.textContent = @json(__('app.no_reservations_left_today'));
+                    quotaBadge.style.borderColor = 'var(--bad)';
+                    quotaBadge.style.color = 'var(--bad)';
+                    quotaBadge.classList.remove('hidden');
+                } else {
+                    quotaBadge.textContent = (isRtl ? 'ظرفیت باقی‌مانده: ' : 'Remaining: ') + data.remaining_today;
+                    quotaBadge.style.borderColor = 'var(--line2)';
+                    quotaBadge.style.color = 'var(--acc)';
+                    quotaBadge.classList.remove('hidden');
+                }
+            }
+
             var slots = data.slots || [];
             if (!slots.length) {
                 emptyEl.textContent = data.daily_limit_message || @json(__('app.no_slots_available'));

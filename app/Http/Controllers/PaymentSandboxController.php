@@ -269,4 +269,98 @@ class PaymentSandboxController extends Controller
                 ? "پرداخت به شرکت نوبتینو در سندباکس موفق بود و «{$planMeta['name_fa']}» فعال شد! کد رهگیری: {$trackingCode}"
                 : "Sandbox payment to Nobatino Company succeeded and {$planMeta['name_en']} is now active! Tracking: {$trackingCode}");
     }
+
+    public function showStylistSubscription(Request $request, string $plan): View|RedirectResponse
+    {
+        $stylist = $request->user()->mobileStylist;
+        $planMeta = config("subscriptions.stylist_plans.{$plan}");
+
+        if (! $stylist || ! is_array($planMeta)) {
+            return redirect()->route('stylist.dashboard')
+                ->with('error', app()->getLocale() === 'fa'
+                    ? 'ابتدا پروفایل آرایشگر سیار خود را ثبت کرده و سپس پلن معتبر را انتخاب کنید.'
+                    : 'Please create your mobile stylist profile first and choose a valid Pro plan.');
+        }
+
+        $isRtl = app()->getLocale() === 'fa';
+        $sandboxOtp = (string) (100000 + (($stylist->id * 7417 + (int) $planMeta['duration_days']) % 899999));
+
+        return view('payments.sandbox', [
+            'mode' => 'subscription',
+            'booking' => null,
+            'waitlist' => null,
+            'planMeta' => $planMeta,
+            'providerName' => $isRtl ? 'شرکت نوبتینو (پرو آرایشگر سیار)' : 'Nobatino Company (Stylist Pro)',
+            'serviceName' => $isRtl ? $planMeta['name_fa'] : $planMeta['name_en'],
+            'slotTime' => $planMeta['duration_days'] . ($isRtl ? ' روز نامحدود' : ' Days Unlimited'),
+            'amount' => (float) $planMeta['price'],
+            'totalPrice' => (float) $planMeta['price'],
+            'referenceLabel' => 'MPRO-' . strtoupper($planMeta['key']) . '-' . $stylist->id,
+            'submitUrl' => route('stylist.subscription.sandbox.process', $planMeta['key']),
+            'cancelUrl' => route('stylist.dashboard', ['tab' => 'subscription']),
+            'sandboxOtp' => $sandboxOtp,
+            'merchantTitle' => $isRtl ? 'درگاه پرداخت شرکت نوبتینو (سندباکس)' : 'Nobatino Company Payment Gateway (Sandbox)',
+            'merchantSubtitle' => $isRtl ? 'گیرنده: شرکت نوبتینو • ارتقای اشتراک آرایشگر سیار ' . $stylist->displayName() : 'Beneficiary: Nobatino Company • Stylist: ' . $stylist->displayName(),
+        ]);
+    }
+
+    public function processStylistSubscription(Request $request, string $plan): RedirectResponse
+    {
+        $stylist = $request->user()->mobileStylist;
+        $planMeta = config("subscriptions.stylist_plans.{$plan}");
+
+        if (! $stylist || ! is_array($planMeta)) {
+            return redirect()->route('stylist.dashboard')->with('error', __('app.unauthorized_action'));
+        }
+
+        $action = (string) $request->input('action', 'pay');
+        if ($action === 'fail') {
+            return redirect()->route('stylist.dashboard', ['tab' => 'subscription'])
+                ->with('error', app()->getLocale() === 'fa'
+                    ? 'پرداخت اشتراک پرو آرایشگر سیار در سندباکس لغو شد.'
+                    : 'Stylist Pro sandbox payment was cancelled.');
+        }
+
+        $validated = $request->validate([
+            'card_number' => ['required', 'string', 'min:12', 'max:25'],
+            'cvv2' => ['required', 'string', 'min:3', 'max:4'],
+            'exp_month' => ['required', 'string', 'max:2'],
+            'exp_year' => ['required', 'string', 'max:2'],
+            'otp_code' => ['required', 'string', 'min:4', 'max:8'],
+        ]);
+
+        $digits = preg_replace('/\D/', '', $validated['card_number']) ?: '1234';
+        $last4 = substr($digits, -4);
+        $trackingCode = 'SBX-MPRO-' . strtoupper(Str::random(7));
+
+        $baseDate = ($stylist->pro_expires_at && $stylist->pro_expires_at->isFuture())
+            ? $stylist->pro_expires_at->copy()
+            : now();
+
+        $stylist->update([
+            'pro_plan' => $planMeta['key'],
+            'pro_started_at' => $stylist->pro_started_at ?: now(),
+            'pro_expires_at' => $baseDate->addDays((int) $planMeta['duration_days']),
+            'pro_last_payment_ref' => $trackingCode . " (Card ****{$last4})",
+        ]);
+
+        try {
+            PlatformNotifier::notifyUser(
+                $request->user(),
+                'stylist_pro_activated',
+                "Stylist Pro Activated ({$planMeta['name_en']})",
+                "اشتراک پرو آرایشگر سیار فعال شد ({$planMeta['name_fa']})",
+                "Unlimited daily bookings active until {$stylist->fresh()->pro_expires_at->format('Y-m-d')}. Tracking: {$trackingCode}",
+                "پذیرش نامحدود روزانه و امکانات ویژه تا {$stylist->fresh()->pro_expires_at->format('Y-m-d')} فعال شد. کد رهگیری: {$trackingCode}",
+                route('stylist.dashboard', ['tab' => 'subscription'])
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Failed to notify mobile stylist of Pro activation.', ['error' => $e->getMessage()]);
+        }
+
+        return redirect()->route('stylist.dashboard', ['tab' => 'subscription'])
+            ->with('success', app()->getLocale() === 'fa'
+                ? "پرداخت به شرکت نوبتینو در سندباکس موفق بود و «{$planMeta['name_fa']}» فعال شد! کد رهگیری: {$trackingCode}"
+                : "Sandbox payment to Nobatino Company succeeded and {$planMeta['name_en']} is now active! Tracking: {$trackingCode}");
+    }
 }

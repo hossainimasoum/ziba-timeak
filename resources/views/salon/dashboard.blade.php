@@ -37,41 +37,46 @@
         <div class="card stat"><span class="mute sm">{{ __('app.total_bookings') }}</span><b>{{ $stats['total'] }}</b></div>
         <div class="card stat"><span class="mute sm">{{ __('app.pending_confirmations') }}</span><b>{{ $stats['awaiting'] }}</b></div>
         <div class="card stat"><span class="mute sm">{{ __('app.confirmed_bookings') }}</span><b>{{ $stats['confirmed'] }}</b></div>
+        @php
+            $remainingToday = $salon ? $salon->remainingBookingsOn(now()) : 20;
+            $dailyLimit = $salon ? $salon->dailyBookingLimit() : 20;
+        @endphp
         <div class="card stat">
-            <span class="mute sm">{{ __('app.today_quota_label') }}</span>
-            <b>{{ $stats['today_count'] ?? 0 }} / {{ ($salon && $salon->hasUnlimitedDailyBookings()) ? '∞' : ($salon ? ($salon->dailyBookingLimit() ?? 20) : 20) }}</b>
+            <span class="mute sm">{{ __('app.remaining_today_label') }}</span>
+            @if($remainingToday === null)
+                <b style="color:var(--ok)">∞ {{ __('app.unlimited_label') }}</b>
+            @elseif($remainingToday === 0)
+                <b style="color:var(--bad);font-size:15px">{{ __('app.no_reservations_left_today') }}</b>
+            @else
+                <b>{{ $remainingToday }} / {{ $dailyLimit }}</b>
+            @endif
         </div>
     </div>
 
     @if($salon)
         @php
             $isPro = $salon->isProActive();
-            $inTrial = $salon->isInTrial();
             $activePlan = $salon->activeProPlanMeta();
         @endphp
-        <div class="row" style="margin-bottom:18px;border-color:{{ $isPro ? 'var(--acc)' : ($inTrial ? 'var(--ok)' : 'var(--warn)') }};flex-wrap:wrap">
+        <div class="row" style="margin-bottom:18px;border-color:{{ $isPro ? 'var(--ok)' : 'var(--warn)' }};{{ $isPro ? 'background:rgba(134,201,168,.07);' : '' }}flex-wrap:wrap">
             <div class="grow">
-                <div class="b sm" style="color:{{ $isPro ? 'var(--acc)' : ($inTrial ? 'var(--ok)' : 'var(--warn)') }}">
+                <div class="b sm" style="color:{{ $isPro ? 'var(--ok)' : 'var(--warn)' }}">
                     @if($isPro)
-                        ★ {{ __('app.pro_active_title', ['plan' => $activePlan ? ($isRtl ? $activePlan['name_fa'] : $activePlan['name_en']) : 'PRO']) }}
-                    @elseif($inTrial)
-                        ✓ {{ __('app.trial_active_title') }}
+                        ✓ {{ __('app.pro_active_title', ['plan' => $activePlan ? ($isRtl ? $activePlan['name_fa'] : $activePlan['name_en']) : 'PRO']) }}
                     @else
-                        ⚠ {{ __('app.free_tier_title') }}
+                        {{ __('app.free_tier_title') }}
                     @endif
                 </div>
                 <div class="mute sm" style="margin-top:3px">
                     @if($isPro)
                         {{ __('app.pro_active_desc', ['until' => $salon->pro_expires_at->format('Y-m-d')]) }}
-                    @elseif($inTrial)
-                        {{ __('app.trial_active_desc', ['days' => $salon->trialDaysRemaining()]) }}
                     @else
                         {{ __('app.free_tier_desc') }}
                     @endif
                 </div>
             </div>
-            <button type="button" onclick="switchSalonTab('subscription')" class="btn {{ $isPro ? 'ghost' : '' }} s tap">
-                {{ $isPro ? ($isRtl ? 'تمدید / مدیریت اشتراک' : 'Manage Pro Plan') : ($isRtl ? 'مشاهده پلن‌های پرو و خرید' : 'View Pro Plans') }}
+            <button type="button" onclick="switchSalonTab('subscription')" class="btn s tap" style="{{ $isPro ? 'background:var(--ok);color:#0f2419;' : '' }}">
+                {{ $isPro ? ($isRtl ? '★ پرو فعال (مدیریت)' : '★ Pro Active (Manage)') : ($isRtl ? 'مشاهده پلن‌های پرو و خرید' : 'View Pro Plans') }}
             </button>
         </div>
     @endif
@@ -85,7 +90,9 @@
             <button type="button" data-ptab="blocks" onclick="switchSalonTab('blocks')">{{ $isRtl ? 'برنامه کاری' : 'Working Schedule' }}</button>
             <button type="button" data-ptab="appointments" onclick="switchSalonTab('appointments')">{{ __('app.salon_appointments_tab') }} ({{ $bookings->count() }})</button>
             <button type="button" data-ptab="customers" onclick="switchSalonTab('customers')">{{ __('app.salon_customers_tab') }}</button>
-            <button type="button" data-ptab="subscription" onclick="switchSalonTab('subscription')" style="{{ $salon->isProActive() ? 'color:var(--acc)' : '' }}">★ {{ __('app.salon_subscription_tab') }}</button>
+            <button type="button" data-ptab="subscription" onclick="switchSalonTab('subscription')" @if($salon->isProActive()) class="pro-pill" style="background:rgba(134,201,168,.18);color:var(--ok);font-weight:700" @endif>
+                {{ $salon->isProActive() ? '✓ ' : '★ ' }}{{ __('app.salon_subscription_tab') }}
+            </button>
         @endif
     </div>
 
@@ -254,7 +261,13 @@ function switchSalonTab(tab) {
         var pane = document.getElementById('salon-pane-' + k);
         var btn = document.querySelector('[data-ptab="' + k + '"]');
         if (pane) pane.classList.toggle('hidden', k !== tab);
-        if (btn) btn.classList.toggle('on', k === tab);
+        if (btn) {
+            btn.classList.toggle('on', k === tab);
+            if (btn.classList.contains('pro-pill')) {
+                btn.style.background = (k === tab) ? 'var(--ok)' : 'rgba(134,201,168,.18)';
+                btn.style.color = (k === tab) ? '#0f2419' : 'var(--ok)';
+            }
+        }
     });
     try { sessionStorage.setItem('nobatino_salon_tab', tab); } catch (e) {}
 }

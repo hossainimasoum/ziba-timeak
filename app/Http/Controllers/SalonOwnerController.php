@@ -48,6 +48,7 @@ class SalonOwnerController extends Controller
             'confirmed' => $bookings->where('status', Booking::STATUS_CONFIRMED)->count(),
             'completed' => $bookings->where('status', Booking::STATUS_COMPLETED)->count(),
             'today_count' => $salon ? $salon->bookingsCountOnDate(now()) : 0,
+            'remaining_today' => $salon ? $salon->remainingBookingsOn(now()) : (int) config('subscriptions.daily_free_limit', 20),
         ];
 
         $subscriptionPlans = config('subscriptions.plans', []);

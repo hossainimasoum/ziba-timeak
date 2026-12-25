@@ -235,7 +235,9 @@ class MarketplaceController extends Controller
             ->with(['activeServices', 'visibleReviews'])
             ->withCount(['activeServices', 'visibleReviews'])
             ->latest()
-            ->get();
+            ->get()
+            ->sortByDesc(fn (MobileStylist $s) => $s->isProActive() ? 1 : 0)
+            ->values();
 
         $myMobileRequests = collect();
         if ($request->user() && $request->user()->role === 'customer') {
@@ -300,13 +302,16 @@ class MarketplaceController extends Controller
         }
 
         $day = \Illuminate\Support\Carbon::parse($validated['date']);
-        $dailyLimitReached = $provider instanceof Salon && $provider->hasReachedDailyLimitOn($day);
+        $dailyLimitReached = $provider->hasReachedDailyLimitOn($day);
+        $limitKey = $provider instanceof Salon ? 'app.salon_daily_limit_reached' : 'app.stylist_daily_limit_reached';
+        $defaultLimit = $provider instanceof Salon ? 20 : 5;
 
         return response()->json([
             'daily_limit_reached' => $dailyLimitReached,
+            'remaining_today' => $provider->remainingBookingsOn($day),
             'daily_limit_message' => $dailyLimitReached
-                ? __('app.salon_daily_limit_reached', [
-                    'limit' => $provider->dailyBookingLimit() ?? 20,
+                ? __($limitKey, [
+                    'limit' => $provider->dailyBookingLimit() ?? $defaultLimit,
                     'date' => $day->format('Y-m-d'),
                 ])
                 : null,

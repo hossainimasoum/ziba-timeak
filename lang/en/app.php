@@ -462,4 +462,23 @@ return [
     'today_quota_label' => "Today's Reservations",
     'unlimited_label' => 'Unlimited',
     'subscribe_pro_btn' => 'Subscribe via Nobatino Sandbox',
+    'remaining_today_label' => 'Remaining Reservations Today',
+    'no_reservations_left_today' => 'No reservations left today',
+    'stylist_daily_limit_reached' => 'This mobile stylist has reached their daily limit of :limit reservations on :date. Choose another date or upgrade to Pro for unlimited daily reservations.',
+    'stylist_free_tier_title' => 'Free Plan (Up to 5 Reservations / Day)',
+    'stylist_free_tier_desc' => 'Free mobile stylists can accept up to 5 reservations per day. Upgrade to Stylist Pro anytime for unlimited daily reservations and priority ranking.',
+
+    // Sign-In / Sign-Up OTP Verification Gate
+    'verify_otp_title' => 'Verify Your Account',
+    'verify_otp_subtitle' => 'Enter the 6-digit OTP sent to :email, or click the verification link in your inbox and press "I have verified by email".',
+    'enter_otp_label' => '6-Digit Email OTP',
+    'verify_otp_btn' => 'Verify OTP',
+    'verified_by_email_btn' => 'I Have Verified by Email',
+    'request_new_otp_btn' => 'Request New OTP',
+    'otp_verified_popup' => 'Verified! Your account is now active.',
+    'otp_not_verified_yet' => 'Email link not confirmed yet. Please click the verification link inside your inbox first or enter the 6-digit OTP.',
+    'otp_wrong_attempt' => 'Invalid OTP code. Attempt :attempt of 5. You can request a new OTP after 2 minutes.',
+    'otp_try_later_popup' => 'Too many wrong OTP attempts (5/5). Please try later.',
+    'otp_cooldown_error' => 'Please wait :seconds seconds before requesting a new OTP (2-minute cooldown).',
+    'otp_resent_success' => 'A new 6-digit OTP has been sent to your email address.',
 ];

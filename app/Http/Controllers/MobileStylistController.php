@@ -37,9 +37,13 @@ class MobileStylistController extends Controller
             'awaiting' => $bookings->where('status', Booking::STATUS_AWAITING_CONFIRMATION)->count(),
             'confirmed' => $bookings->where('status', Booking::STATUS_CONFIRMED)->count(),
             'completed' => $bookings->where('status', Booking::STATUS_COMPLETED)->count(),
+            'today_count' => $stylist ? $stylist->bookingsCountOnDate(now()) : 0,
+            'remaining_today' => $stylist ? $stylist->remainingBookingsOn(now()) : (int) config('subscriptions.stylist_daily_free_limit', 5),
         ];
 
-        return view('stylist.dashboard', compact('stylist', 'services', 'photos', 'timeBlocks', 'bookings', 'stats'));
+        $subscriptionPlans = config('subscriptions.stylist_plans', []);
+
+        return view('stylist.dashboard', compact('stylist', 'services', 'photos', 'timeBlocks', 'bookings', 'stats', 'subscriptionPlans'));
     }
 
     public function editProfile(Request $request): View

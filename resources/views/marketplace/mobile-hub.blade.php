@@ -31,6 +31,11 @@
                 <a href="{{ route('stylists.show', $stylist->slug) }}" class="bcd tap">
                     <div class="bcm" style="background-image:url('{{ $portraitUrl }}');">
                         <span class="tag">{{ __('app.nav_mobile_short') }}</span>
+                        @if($stylist->isProActive())
+                            <span class="tag" style="position:absolute;top:12px;inset-inline-end:12px;background:rgba(27,17,21,.86);border-color:var(--acc);color:var(--acc);font-weight:700">
+                                ★ {{ __('app.pro_badge') }}
+                            </span>
+                        @endif
                     </div>
                     <div class="b">{{ $stylist->displayName() }}</div>
                     <div class="mute sm">{{ __('app.categories.' . $stylist->specialty) }}</div>

@@ -37,6 +37,7 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_ADMIN,
             'preferred_locale' => 'en',
             'is_active' => true,
+            'email_verified_at' => now(),
             'password' => 'password',
         ]);
 
@@ -48,6 +49,7 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
             'is_active' => true,
+            'email_verified_at' => now(),
             'password' => 'password',
         ]);
 
@@ -59,6 +61,7 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_SALON_OWNER,
             'preferred_locale' => 'en',
             'is_active' => true,
+            'email_verified_at' => now(),
             'password' => 'password',
         ]);
 
@@ -70,6 +73,7 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_SALON_OWNER,
             'preferred_locale' => 'fa',
             'is_active' => true,
+            'email_verified_at' => now(),
             'password' => 'password',
         ]);
 
@@ -81,6 +85,7 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_SALON_OWNER,
             'preferred_locale' => 'fa',
             'is_active' => true,
+            'email_verified_at' => now(),
             'password' => 'password',
         ]);
 
@@ -92,6 +97,7 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_MOBILE_STYLIST,
             'preferred_locale' => 'en',
             'is_active' => true,
+            'email_verified_at' => now(),
             'password' => 'password',
         ]);
 
@@ -103,6 +109,7 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_MOBILE_STYLIST,
             'preferred_locale' => 'fa',
             'is_active' => true,
+            'email_verified_at' => now(),
             'password' => 'password',
         ]);
 

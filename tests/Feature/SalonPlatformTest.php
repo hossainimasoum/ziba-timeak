@@ -270,7 +270,7 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'Secret#1234',
             'password_confirmation' => 'Secret#1234',
-        ])->assertRedirect(route('profile.edit'));
+        ])->assertRedirect(route('verification.notice'));
 
         $user = User::where('email', 'newclient@zibatime.test')->firstOrFail();
         $this->assertNull($user->email_verified_at);
@@ -292,7 +292,7 @@ class SalonPlatformTest extends TestCase
         $this->assertNotNull($user->fresh()->email_verified_at);
 
         // Profile update & password reset form load
-        $this->actingAs($user)->put('/profile', [
+        $this->actingAs($user->fresh())->put('/profile', [
             'name' => 'Updated Client',
             'phone' => '+989120009999',
             'city' => 'Shiraz',
@@ -311,7 +311,11 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_SALON_OWNER,
             'password' => 'Secret#1234',
             'password_confirmation' => 'Secret#1234',
-        ])->assertRedirect(route('salon.dashboard'));
+        ])->assertRedirect(route('verification.notice'));
+
+        $owner = User::where('email', 'goldenscissors@zibatime.test')->firstOrFail();
+        $this->actingAs($owner)->post('/verify-account/otp', ['otp' => $owner->otp_code])
+            ->assertRedirect(route('salon.dashboard'));
 
         $this->assertDatabaseHas('salons', [
             'name_en' => 'Golden Scissors Shop',
@@ -704,7 +708,7 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'Secret#1234',
             'password_confirmation' => 'Secret#1234',
-        ])->assertRedirect(route('profile.edit'));
+        ])->assertRedirect(route('verification.notice'));
 
         $this->assertDatabaseHas('users', ['email' => 'maryam.nobatino@example.com']);
 
@@ -1010,46 +1014,51 @@ class SalonPlatformTest extends TestCase
         $c1 = User::create([
             'name' => 'First Booked Client',
             'email' => 'wait1@nobatino.test',
-            'phone' => '09120001111',
+            'phone' => '+989120001111',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
+            'email_verified_at' => now(),
             'password' => 'secret1234',
         ]);
         $c1b = User::create([
             'name' => 'Second Booked Client',
             'email' => 'wait1b@nobatino.test',
-            'phone' => '09120001112',
+            'phone' => '+989120001112',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
+            'email_verified_at' => now(),
             'password' => 'secret1234',
         ]);
         $c2 = User::create([
             'name' => 'Waitlist First',
             'email' => 'wait2@nobatino.test',
-            'phone' => '09120002222',
+            'phone' => '+989120002222',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'fa',
+            'email_verified_at' => now(),
             'password' => 'secret1234',
         ]);
         $c3 = User::create([
             'name' => 'Waitlist Second',
             'email' => 'wait3@nobatino.test',
-            'phone' => '09120003333',
+            'phone' => '+989120003333',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
+            'email_verified_at' => now(),
             'password' => 'secret1234',
         ]);
         $c4 = User::create([
             'name' => 'Outsider Client',
             'email' => 'wait4@nobatino.test',
-            'phone' => '09120004444',
+            'phone' => '+989120004444',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
+            'email_verified_at' => now(),
             'password' => 'secret1234',
         ]);
 
@@ -1176,10 +1185,11 @@ class SalonPlatformTest extends TestCase
         $customer = User::create([
             'name' => 'Deposit Guard Customer',
             'email' => 'depositguard@nobatino.test',
-            'phone' => '09125551122',
+            'phone' => '+989125551122',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
+            'email_verified_at' => now(),
             'password' => 'secret1234',
         ]);
 
@@ -1260,31 +1270,32 @@ class SalonPlatformTest extends TestCase
             ->assertDontSee('class="fb"', false)
             ->assertDontSee('class="mob-hero-auth', false);
 
-        // 3. Unverified user sees Option A 6-digit in-app verification code on /profile and can verify without VPN/email
+        // 3. Unverified user goes to /verify-account OTP gate, verifies OTP, and deletes account from /profile/edit
         $user = User::create([
             'name' => 'Iran User',
             'email' => 'iranuser@nobatino.test',
-            'phone' => '09127778899',
+            'phone' => '+989127778899',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
-            'password' => 'secret1234',
+            'otp_code' => '654321',
+            'otp_sent_at' => now(),
+            'password' => 'Secret#1234',
         ]);
-        $code = \App\Services\PlatformNotifier::generateVerificationCode($user);
 
+        // Unverified customer cannot skip straight to /profile
         $this->actingAs($user)
             ->get('/profile')
-            ->assertOk()
-            ->assertSee($code);
+            ->assertRedirect(route('verification.notice'));
 
         $this->actingAs($user)
-            ->post('/email/verify-code', ['code' => $code])
-            ->assertOk()
-            ->assertSee('Email Approved & Verified');
+            ->post('/verify-account/otp', ['otp' => '654321'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('success', __('app.otp_verified_popup'));
         $this->assertNotNull($user->fresh()->email_verified_at);
 
         // 4. User can delete their own account from /profile/edit
-        $this->actingAs($user)
+        $this->actingAs($user->fresh())
             ->delete('/profile')
             ->assertRedirect(route('home'));
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
@@ -1336,7 +1347,7 @@ class SalonPlatformTest extends TestCase
             ])->assertSessionHasErrors('phone');
         }
 
-        // 4. Valid Pakistan number (+923001234567) is silently accepted
+        // 4. Valid Pakistan number (+923001234567) is silently accepted and goes to /verify-account
         $this->post('/register', [
             'name' => 'Pakistani Client',
             'email' => 'pakclient@nobatino.test',
@@ -1345,7 +1356,7 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'Strong#2026',
             'password_confirmation' => 'Strong#2026',
-        ])->assertRedirect(route('profile.edit'));
+        ])->assertRedirect(route('verification.notice'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'pakclient@nobatino.test',
@@ -1354,37 +1365,23 @@ class SalonPlatformTest extends TestCase
         Mail::assertSent(WelcomeVerifyMail::class, fn ($m) => $m->hasTo('pakclient@nobatino.test'));
     }
 
-    public function test_salon_1_month_free_trial_20_per_day_limit_and_pro_company_sandbox_upgrade(): void
+    public function test_salon_and_stylist_daily_countdown_caps_and_pro_company_sandbox_upgrade(): void
     {
         Mail::fake();
         $this->seed(DatabaseSeeder::class);
 
-        // 1. New salon owner gets 1-month free unlimited trial automatically
-        $this->post('/register', [
-            'name' => 'Luxury Salon Semnan',
-            'email' => 'luxsalon@nobatino.test',
-            'phone' => '+989124448899',
-            'city' => 'Semnan',
-            'role' => User::ROLE_SALON_OWNER,
-            'password' => 'SalonPro#2026',
-            'password_confirmation' => 'SalonPro#2026',
-        ])->assertRedirect(route('salon.dashboard'));
-
-        $ownerUser = User::where('email', 'luxsalon@nobatino.test')->firstOrFail();
-        $newSalon = $ownerUser->salon;
-        $this->assertTrue($newSalon->isInTrial());
-        $this->assertTrue($newSalon->hasUnlimitedDailyBookings());
-        $this->assertGreaterThanOrEqual(29, $newSalon->trialDaysRemaining());
-
-        // 2. Approved salon past its 1-month trial is capped at 20 reservations/day on Free plan
         $approvedOwner = User::where('email', 'owner@zibatime.test')->firstOrFail();
         $salon = $approvedOwner->salon;
-        $salon->update([
-            'trial_ends_at' => now()->subDay(),
-            'pro_expires_at' => null,
-        ]);
+        $salon->update(['pro_expires_at' => null]);
         $service = $salon->activeServices()->firstOrFail();
         $targetDay = now()->addDays(7)->startOfDay();
+
+        // Free salon dashboard displays 20 / 20 remaining reservations initially
+        $this->actingAs($approvedOwner)
+            ->get('/salon/dashboard')
+            ->assertOk()
+            ->assertSee('20 / 20')
+            ->assertSee('9,000,000');
 
         $customer = User::create([
             'name' => 'Quota Tester',
@@ -1392,10 +1389,11 @@ class SalonPlatformTest extends TestCase
             'phone' => '+989128887766',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
+            'email_verified_at' => now(),
             'password' => 'Quota#2026!',
         ]);
 
-        // Seed 20 non-cancelled bookings on targetDay
+        // Seed 20 non-cancelled bookings on targetDay -> remaining hits 0 (No reservations left)
         for ($i = 0; $i < 20; $i++) {
             Booking::create([
                 'booking_code' => 'BK-LIM-' . $i,
@@ -1410,12 +1408,14 @@ class SalonPlatformTest extends TestCase
             ]);
         }
 
+        $this->assertSame(0, $salon->fresh()->remainingBookingsOn($targetDay));
         $this->assertTrue($salon->fresh()->hasReachedDailyLimitOn($targetDay));
 
-        // Slot endpoint signals daily_limit_reached = true and returns empty slots
+        // Slot endpoint signals daily_limit_reached = true, remaining_today = 0, and returns empty slots
         $slotsJson = $this->getJson("/providers/salon/{$salon->id}/slots?date=" . $targetDay->format('Y-m-d') . "&service_id={$service->id}")
             ->assertOk();
         $this->assertTrue($slotsJson->json('daily_limit_reached'));
+        $this->assertSame(0, $slotsJson->json('remaining_today'));
         $this->assertSame([], $slotsJson->json('slots'));
 
         // Attempting 21st booking on that date fails validation
@@ -1427,12 +1427,7 @@ class SalonPlatformTest extends TestCase
             'payment_method' => 'sandbox',
         ])->assertSessionHasErrors('appointment_at');
 
-        // 3. Salon owner opens Pro Plans & subscribes via Nobatino Company Payment Sandbox (9,000,000 Toman/month)
-        $this->actingAs($approvedOwner)
-            ->get('/salon/dashboard')
-            ->assertOk()
-            ->assertSee('9,000,000');
-
+        // Salon owner subscribes to Pro via Nobatino Company Payment Sandbox (9,000,000 Toman/month)
         $this->actingAs($approvedOwner)
             ->get('/salon/subscription/sandbox/monthly')
             ->assertOk()
@@ -1454,7 +1449,15 @@ class SalonPlatformTest extends TestCase
         $this->assertFalse($salon->hasReachedDailyLimitOn($targetDay));
         $this->assertStringStartsWith('SBX-PRO-', (string) $salon->pro_last_payment_ref);
 
-        // Customer can now book 21st slot cleanly because Pro is active!
+        // Pro dashboard renders green Pro Active status and readable Pro Subscription tab (NOT blank gold-on-gold!)
+        $this->actingAs($approvedOwner)
+            ->get('/salon/dashboard?tab=subscription')
+            ->assertOk()
+            ->assertSee('Unlimited')
+            ->assertSee('Pro Subscription')
+            ->assertSee('Pro Active (Manage)');
+
+        // Customer can now book 21st slot cleanly because Pro is active
         $this->actingAs($customer)->post('/customer/bookings', [
             'provider_type' => 'salon',
             'provider_id' => $salon->id,
@@ -1465,6 +1468,132 @@ class SalonPlatformTest extends TestCase
 
         // Salon card displays PRO badge
         $this->get('/salons')->assertOk()->assertSee('PRO');
+
+        // ---- Mobile Stylist ("pilot barber") 5/day limit + Pro Plan ----
+        $stylistUser = User::where('email', 'stylist@zibatime.test')->firstOrFail();
+        $stylist = $stylistUser->mobileStylist;
+        $stylistService = $stylist->activeServices()->firstOrFail();
+
+        $this->actingAs($stylistUser)
+            ->get('/stylist/dashboard')
+            ->assertOk()
+            ->assertSee('5 / 5')
+            ->assertSee('3,000,000');
+
+        for ($j = 0; $j < 5; $j++) {
+            Booking::create([
+                'booking_code' => 'BK-STYLIM-' . $j,
+                'customer_id' => $customer->id,
+                'bookable_type' => MobileStylist::class,
+                'bookable_id' => $stylist->id,
+                'service_id' => $stylistService->id,
+                'appointment_at' => $targetDay->copy()->setTime(9 + $j, 0),
+                'customer_address' => 'Semnan, Shahrdari Sq',
+                'total_price' => $stylistService->price,
+                'deposit_amount' => $stylistService->deposit_amount,
+                'status' => Booking::STATUS_CONFIRMED,
+            ]);
+        }
+
+        $this->assertSame(0, $stylist->fresh()->remainingBookingsOn($targetDay));
+        $this->assertTrue($stylist->fresh()->hasReachedDailyLimitOn($targetDay));
+
+        // 6th booking for free Mobile Stylist is blocked
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'mobile_stylist',
+            'provider_id' => $stylist->id,
+            'service_id' => $stylistService->id,
+            'appointment_at' => $targetDay->copy()->setTime(19, 0)->format('Y-m-d\TH:i'),
+            'customer_address' => 'Semnan, Shahrdari Sq',
+            'payment_method' => 'sandbox',
+        ])->assertSessionHasErrors('appointment_at');
+
+        // Mobile Stylist upgrades to Pro Monthly (3,000,000 Toman) via Nobatino Sandbox -> unlimited!
+        $this->actingAs($stylistUser)->post('/stylist/subscription/sandbox/stylist_monthly', [
+            'action' => 'pay',
+            'card_number' => '6037-9971-0000-1234',
+            'cvv2' => '482',
+            'exp_month' => '08',
+            'exp_year' => '07',
+            'otp_code' => '123456',
+        ])->assertRedirect(route('stylist.dashboard', ['tab' => 'subscription']));
+
+        $this->assertTrue($stylist->fresh()->isProActive());
+        $this->assertFalse($stylist->fresh()->hasReachedDailyLimitOn($targetDay));
+    }
+
+    public function test_signin_otp_gate_2min_resend_5_attempts_lock_and_verify_by_email(): void
+    {
+        Mail::fake();
+
+        // 1. Register unverified user -> lands on /verify-account and cannot enter /profile yet
+        $this->post('/register', [
+            'name' => 'OTP Customer',
+            'email' => 'otpclient@nobatino.test',
+            'phone' => '+989127771122',
+            'city' => 'Semnan',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => 'OtpPass#2026',
+            'password_confirmation' => 'OtpPass#2026',
+        ])->assertRedirect(route('verification.notice'));
+
+        $user = User::where('email', 'otpclient@nobatino.test')->firstOrFail();
+        $firstOtp = $user->otp_code;
+        $this->assertNotEmpty($firstOtp);
+
+        // Signing out and signing back in while still unverified also sends straight to /verify-account
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->post('/login', [
+            'email' => 'otpclient@nobatino.test',
+            'password' => 'OtpPass#2026',
+        ])->assertRedirect(route('verification.notice'));
+
+        // Requesting new OTP before 2 minutes is rejected with cooldown error
+        $this->actingAs($user)
+            ->post('/verify-account/resend')
+            ->assertSessionHasErrors('otp');
+
+        // Pressing "I Have Verified by Email" before clicking email link shows polite notice
+        $this->actingAs($user)
+            ->post('/verify-account/check-email')
+            ->assertSessionHasErrors('email_check');
+
+        // Entering 5 wrong OTPs triggers lockout with "Please try later"
+        for ($a = 1; $a <= 4; $a++) {
+            $this->actingAs($user)
+                ->post('/verify-account/otp', ['otp' => '000000'])
+                ->assertSessionHasErrors('otp');
+            $this->assertSame($a, $user->fresh()->otp_attempts);
+        }
+
+        // 5th wrong attempt locks out
+        $this->actingAs($user)
+            ->post('/verify-account/otp', ['otp' => '000000'])
+            ->assertSessionHas('error', __('app.otp_try_later_popup'));
+        $this->assertNotNull($user->fresh()->otp_locked_until);
+
+        // Even correct OTP or resend is blocked while locked ("Please try later")
+        $this->actingAs($user)
+            ->post('/verify-account/otp', ['otp' => $firstOtp])
+            ->assertSessionHas('error', __('app.otp_try_later_popup'));
+
+        // Clear lock & rewind otp_sent_at by 3 minutes -> Request New OTP works!
+        $user->refresh()->update(['otp_locked_until' => null, 'otp_attempts' => 0, 'otp_sent_at' => now()->subMinutes(3)]);
+        $this->actingAs($user->fresh())
+            ->post('/verify-account/resend')
+            ->assertSessionHas('success', __('app.otp_resent_success'));
+
+        $newOtp = $user->fresh()->otp_code;
+        $this->assertNotEmpty($newOtp);
+
+        // Also test: verifying by email link + pressing "I Have Verified by Email" lets user into /profile
+        $verifyUrl = \App\Services\PlatformNotifier::buildVerificationUrl($user->fresh());
+        $this->get($verifyUrl)->assertOk()->assertSee('Email Approved & Verified');
+
+        $this->actingAs($user->fresh())
+            ->post('/verify-account/check-email')
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('success', __('app.otp_verified_popup'));
     }
 
     public function test_bulletproof_logout_and_clean_sandbox_step4_ui(): void

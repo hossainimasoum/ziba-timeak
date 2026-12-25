@@ -60,6 +60,24 @@ class AuthController extends Controller
 
         session(['locale' => $user->preferred_locale ?: session('locale', 'en')]);
 
+        if (! $user->hasVerifiedEmail()) {
+            $cooldownPassed = ! $user->otp_sent_at || $user->otp_sent_at->diffInSeconds(now()) >= 120;
+            $notLocked = ! ($user->otp_locked_until && $user->otp_locked_until->isFuture());
+            if ($notLocked && (blank($user->otp_code) || $cooldownPassed)) {
+                $user->forceFill([
+                    'otp_code' => (string) random_int(100000, 999999),
+                    'otp_sent_at' => now(),
+                ])->save();
+                try {
+                    PlatformNotifier::sendWelcomeAndVerification($user);
+                } catch (\Throwable $e) {
+                    Log::warning('Login OTP email failed.', ['error' => $e->getMessage()]);
+                }
+            }
+
+            return redirect()->route('verification.notice');
+        }
+
         return redirect()->intended(route($user->dashboardRouteName()));
     }
 
@@ -143,6 +161,9 @@ class AuthController extends Controller
                 'preferred_locale' => app()->getLocale(),
                 'is_active' => true,
                 'password' => $validated['password'],
+                'otp_code' => (string) random_int(100000, 999999),
+                'otp_sent_at' => now(),
+                'otp_attempts' => 0,
             ]);
 
             if ($user->role === User::ROLE_SALON_OWNER) {
@@ -201,8 +222,140 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route($user->dashboardRouteName())
+        return redirect()->route('verification.notice')
             ->with('success', __($mailSent ? 'app.registration_email_sent' : 'app.registration_smtp_missing'));
+    }
+
+    public function showVerifyOtp(Request $request): View|RedirectResponse
+    {
+        $user = $request->user()->fresh();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route($user->dashboardRouteName())
+                ->with('success', __('app.otp_verified_popup'));
+        }
+
+        $isLocked = $user->otp_locked_until !== null && $user->otp_locked_until->isFuture();
+        $cooldownSeconds = 0;
+        if ($user->otp_sent_at) {
+            $cooldownSeconds = max(0, 120 - (int) $user->otp_sent_at->diffInSeconds(now()));
+        }
+
+        return view('auth.verify-otp', [
+            'user' => $user,
+            'isLocked' => $isLocked,
+            'cooldownSeconds' => $cooldownSeconds,
+            'attemptsUsed' => (int) $user->otp_attempts,
+        ]);
+    }
+
+    public function verifyOtp(Request $request): RedirectResponse
+    {
+        $user = $request->user()->fresh();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route($user->dashboardRouteName())
+                ->with('success', __('app.otp_verified_popup'));
+        }
+
+        if ($user->otp_locked_until !== null && $user->otp_locked_until->isFuture()) {
+            return back()
+                ->with('error', __('app.otp_try_later_popup'))
+                ->withErrors(['otp' => __('app.otp_try_later_popup')]);
+        }
+
+        $rawOtp = RegistrationRules::convertDigitsToAscii(trim((string) $request->input('otp', '')));
+        $request->merge(['otp' => $rawOtp]);
+
+        $validated = $request->validate([
+            'otp' => ['required', 'digits:6'],
+        ]);
+
+        if ($user->otp_code && hash_equals((string) $user->otp_code, $validated['otp'])) {
+            $user->forceFill([
+                'email_verified_at' => now(),
+                'otp_code' => null,
+                'otp_attempts' => 0,
+                'otp_locked_until' => null,
+            ])->save();
+
+            return redirect()->route($user->dashboardRouteName())
+                ->with('success', __('app.otp_verified_popup'));
+        }
+
+        $attempts = (int) $user->otp_attempts + 1;
+        if ($attempts >= 5) {
+            $user->forceFill([
+                'otp_attempts' => $attempts,
+                'otp_locked_until' => now()->addMinutes(15),
+            ])->save();
+
+            return back()
+                ->with('error', __('app.otp_try_later_popup'))
+                ->withErrors(['otp' => __('app.otp_try_later_popup')]);
+        }
+
+        $user->forceFill(['otp_attempts' => $attempts])->save();
+
+        return back()->withErrors([
+            'otp' => __('app.otp_wrong_attempt', ['attempt' => $attempts]),
+        ]);
+    }
+
+    public function checkEmailVerified(Request $request): RedirectResponse
+    {
+        $user = $request->user()->fresh();
+
+        if ($user->hasVerifiedEmail()) {
+            $user->forceFill([
+                'otp_code' => null,
+                'otp_attempts' => 0,
+                'otp_locked_until' => null,
+            ])->save();
+
+            return redirect()->route($user->dashboardRouteName())
+                ->with('success', __('app.otp_verified_popup'));
+        }
+
+        return back()->withErrors([
+            'email_check' => __('app.otp_not_verified_yet'),
+        ]);
+    }
+
+    public function resendOtp(Request $request): RedirectResponse
+    {
+        $user = $request->user()->fresh();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route($user->dashboardRouteName())
+                ->with('success', __('app.otp_verified_popup'));
+        }
+
+        if ($user->otp_locked_until !== null && $user->otp_locked_until->isFuture()) {
+            return back()
+                ->with('error', __('app.otp_try_later_popup'))
+                ->withErrors(['otp' => __('app.otp_try_later_popup')]);
+        }
+
+        if ($user->otp_sent_at) {
+            $elapsed = (int) $user->otp_sent_at->diffInSeconds(now());
+            if ($elapsed < 120) {
+                return back()->withErrors([
+                    'otp' => __('app.otp_cooldown_error', ['seconds' => 120 - $elapsed]),
+                ]);
+            }
+        }
+
+        $user->forceFill([
+            'otp_code' => (string) random_int(100000, 999999),
+            'otp_sent_at' => now(),
+            'otp_attempts' => 0,
+        ])->save();
+
+        try {
+            PlatformNotifier::sendWelcomeAndVerification($user);
+        } catch (\Throwable $e) {
+            Log::warning('Resend OTP email failed.', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('app.otp_resent_success'));
     }
 
     public function verifyEmail(Request $request, int $id, string $hash): View
@@ -234,7 +387,12 @@ class AuthController extends Controller
         }
 
         if (! $user->hasVerifiedEmail()) {
-            $user->markEmailAsVerified();
+            $user->forceFill([
+                'email_verified_at' => now(),
+                'otp_code' => null,
+                'otp_attempts' => 0,
+                'otp_locked_until' => null,
+            ])->save();
         }
 
         if (! Auth::check()) {

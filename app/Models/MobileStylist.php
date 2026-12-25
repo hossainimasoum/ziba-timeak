@@ -7,6 +7,7 @@ use App\Models\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class MobileStylist extends Model
 {
@@ -34,6 +35,10 @@ class MobileStylist extends Model
         'is_available',
         'working_schedule',
         'status',
+        'pro_plan',
+        'pro_started_at',
+        'pro_expires_at',
+        'pro_last_payment_ref',
         'admin_note',
     ];
 
@@ -44,6 +49,8 @@ class MobileStylist extends Model
             'working_schedule' => 'array',
             'travel_fee' => 'decimal:2',
             'max_radius_km' => 'integer',
+            'pro_started_at' => 'datetime',
+            'pro_expires_at' => 'datetime',
         ];
     }
 
@@ -99,5 +106,57 @@ class MobileStylist extends Model
         $idx = max(0, ((int) $this->id) - 1) % count($pool);
 
         return asset($pool[$idx]);
+    }
+
+    public function isProActive(): bool
+    {
+        return $this->pro_expires_at !== null && $this->pro_expires_at->isFuture();
+    }
+
+    public function hasUnlimitedDailyBookings(): bool
+    {
+        return $this->isProActive();
+    }
+
+    public function dailyBookingLimit(): ?int
+    {
+        return $this->hasUnlimitedDailyBookings() ? null : (int) config('subscriptions.stylist_daily_free_limit', 5);
+    }
+
+    public function bookingsCountOnDate(Carbon $date): int
+    {
+        return $this->bookings()
+            ->whereDate('appointment_at', $date->toDateString())
+            ->where('status', '!=', Booking::STATUS_CANCELLED)
+            ->count();
+    }
+
+    public function remainingBookingsOn(Carbon $date): ?int
+    {
+        $limit = $this->dailyBookingLimit();
+        if ($limit === null) {
+            return null;
+        }
+
+        return max(0, $limit - $this->bookingsCountOnDate($date));
+    }
+
+    public function hasReachedDailyLimitOn(Carbon $date): bool
+    {
+        $limit = $this->dailyBookingLimit();
+        if ($limit === null) {
+            return false;
+        }
+
+        return $this->bookingsCountOnDate($date) >= $limit;
+    }
+
+    public function activeProPlanMeta(): ?array
+    {
+        if (! $this->isProActive() || ! $this->pro_plan) {
+            return null;
+        }
+
+        return config("subscriptions.stylist_plans.{$this->pro_plan}");
     }
 }

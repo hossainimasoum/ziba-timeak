@@ -125,7 +125,7 @@ class Salon extends Model
 
     public function hasUnlimitedDailyBookings(): bool
     {
-        return $this->isProActive() || $this->isInTrial();
+        return $this->isProActive();
     }
 
     public function dailyBookingLimit(): ?int
@@ -148,6 +148,16 @@ class Salon extends Model
             ->whereDate('appointment_at', $date->toDateString())
             ->where('status', '!=', Booking::STATUS_CANCELLED)
             ->count();
+    }
+
+    public function remainingBookingsOn(Carbon $date): ?int
+    {
+        $limit = $this->dailyBookingLimit();
+        if ($limit === null) {
+            return null;
+        }
+
+        return max(0, $limit - $this->bookingsCountOnDate($date));
     }
 
     public function hasReachedDailyLimitOn(Carbon $date): bool

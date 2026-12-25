@@ -5,6 +5,8 @@ return [
 
     'daily_free_limit' => (int) env('SALON_DAILY_FREE_LIMIT', 20),
 
+    'stylist_daily_free_limit' => (int) env('STYLIST_DAILY_FREE_LIMIT', 5),
+
     'plans' => [
         'monthly' => [
             'key' => 'monthly',
@@ -70,6 +72,75 @@ return [
                 'بالاترین اولویت نمایش VIP در سراسر پلتفرم',
                 '۱۸ میلیون تومان صرفه‌جویی نسبت به پرداخت ماهانه',
                 'پشتیبانی VIP و حفاظت از برند سالن',
+            ],
+        ],
+    ],
+
+    'stylist_plans' => [
+        'stylist_monthly' => [
+            'key' => 'stylist_monthly',
+            'name_en' => 'Stylist Pro Monthly',
+            'name_fa' => 'پرو آرایشگر سیار (ماهانه)',
+            'badge_en' => 'Most Flexible',
+            'badge_fa' => 'منعطف',
+            'price' => 3000000,
+            'duration_days' => 30,
+            'popular' => false,
+            'benefits_en' => [
+                'Unlimited daily home-visit reservations (removes 5/day cap)',
+                'Verified PRO badge on all mobile stylist cards',
+                'Priority ranking in /mobile-stylists directory',
+                'Priority waitlist & client messaging boost',
+            ],
+            'benefits_fa' => [
+                'درخواست نامحدود روزانه (حذف سقف ۵ نوبت در روز)',
+                'نشان رسمی PRO روی کارت آرایشگر سیار',
+                'نمایش در رتبه‌های بالاتر صفحه آرایشگران سیار',
+                'اولویت در لیست انتظار و دسترسی کامل پروفایل',
+            ],
+        ],
+        'stylist_quarterly' => [
+            'key' => 'stylist_quarterly',
+            'name_en' => 'Stylist Pro 3-Month',
+            'name_fa' => 'پرو آرایشگر سیار (سه‌ماهه)',
+            'badge_en' => 'Most Popular — Save 1M',
+            'badge_fa' => 'پرفروش‌ترین — ۱ میلیون تخفیف',
+            'price' => 8000000,
+            'duration_days' => 90,
+            'popular' => true,
+            'benefits_en' => [
+                'All Stylist Pro benefits + Unlimited daily requests',
+                'Homepage Mobile Stylists Spotlight placement',
+                'Save 1,000,000 Toman vs monthly plan',
+                'Priority support from Nobatino team',
+            ],
+            'benefits_fa' => [
+                'تمامی امکانات پرو + پذیرش نامحدود روزانه',
+                'نمایش ویژه در بخش آرایشگران برتر صفحه اصلی',
+                '۱ میلیون تومان صرفه‌جویی نسبت به پلن ماهانه',
+                'پشتیبانی اختصاصی تیم نوبتینو',
+            ],
+        ],
+        'stylist_annual' => [
+            'key' => 'stylist_annual',
+            'name_en' => 'Stylist Pro Annual VIP',
+            'name_fa' => 'پرو سالانه آرایشگر سیار VIP',
+            'badge_en' => '2 Months Free',
+            'badge_fa' => '۲ ماه رایگان',
+            'price' => 30000000,
+            'duration_days' => 365,
+            'popular' => false,
+            'benefits_en' => [
+                '12 months of unlimited daily mobile reservations',
+                'Top VIP Crown badge across /mobile-stylists',
+                'Save 6,000,000 Toman compared to monthly billing',
+                'Full portfolio gallery & VIP partner badge',
+            ],
+            'benefits_fa' => [
+                '۱۲ ماه کامل پذیرش نامحدود روزانه',
+                'بالاترین اولویت و نشان VIP در سراسر سایت',
+                '۶ میلیون تومان صرفه‌جویی در هزینه سالانه',
+                'نمایش کامل گالری و پشتیبانی VIP',
             ],
         ],
     ],

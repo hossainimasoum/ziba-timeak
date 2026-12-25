@@ -88,10 +88,13 @@ class CustomerBookingController extends Controller
 
         $appointmentAt = Carbon::parse($validated['appointment_at']);
 
-        if ($provider instanceof Salon && $provider->hasReachedDailyLimitOn($appointmentAt)) {
+        if ($provider->hasReachedDailyLimitOn($appointmentAt)) {
+            $limitKey = $provider instanceof Salon ? 'app.salon_daily_limit_reached' : 'app.stylist_daily_limit_reached';
+            $defaultLimit = $provider instanceof Salon ? 20 : 5;
+
             return back()->withInput()->withErrors([
-                'appointment_at' => __('app.salon_daily_limit_reached', [
-                    'limit' => $provider->dailyBookingLimit() ?? 20,
+                'appointment_at' => __($limitKey, [
+                    'limit' => $provider->dailyBookingLimit() ?? $defaultLimit,
                     'date' => $appointmentAt->format('Y-m-d'),
                 ]),
             ]);

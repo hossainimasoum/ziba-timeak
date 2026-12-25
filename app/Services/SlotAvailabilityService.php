@@ -29,7 +29,7 @@ class SlotAvailabilityService
         }
 
         $day = Carbon::parse($date)->startOfDay();
-        if ($provider instanceof Salon && $provider->hasReachedDailyLimitOn($day)) {
+        if ($provider->hasReachedDailyLimitOn($day)) {
             return [];
         }
         $dayKey = strtolower(substr($day->format('D'), 0, 3));
@@ -98,7 +98,7 @@ class SlotAvailabilityService
 
     public static function hasConflict(Salon|MobileStylist $provider, Carbon $startAt, int $durationMinutes, ?int $ignoreWaitlistId = null): bool
     {
-        if ($provider instanceof Salon && $ignoreWaitlistId === null && $provider->hasReachedDailyLimitOn($startAt)) {
+        if ($ignoreWaitlistId === null && $provider->hasReachedDailyLimitOn($startAt)) {
             return true;
         }
 

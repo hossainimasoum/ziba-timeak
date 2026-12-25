@@ -50,8 +50,17 @@ Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
 
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Shared Authenticated Endpoints
+// OTP / Email Verification Gate (for authenticated but unverified accounts)
 Route::middleware('auth')->group(function () {
+    Route::get('/verify-account', [AuthController::class, 'showVerifyOtp'])->name('verification.notice');
+    Route::post('/verify-account/otp', [AuthController::class, 'verifyOtp'])->name('verification.otp');
+    Route::post('/verify-account/check-email', [AuthController::class, 'checkEmailVerified'])->name('verification.check_email');
+    Route::post('/verify-account/resend', [AuthController::class, 'resendOtp'])->name('verification.resend_otp');
+    Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
+});
+
+// Shared Verified Authenticated Endpoints
+Route::middleware(['auth', 'verified_otp'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::get('/profile/edit', [ProfileController::class, 'editForm'])->name('profile.edit_form');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -65,7 +74,6 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')
         ->name('verification.send');
 
-    Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
     Route::get('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
 
@@ -82,7 +90,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // 1. Customer Panel
-Route::middleware(['auth', 'role:customer'])->prefix('customer')->name('customer.')->group(function () {
+Route::middleware(['auth', 'verified_otp', 'role:customer'])->prefix('customer')->name('customer.')->group(function () {
     Route::get('/bookings', [CustomerBookingController::class, 'index'])->name('bookings.index');
     Route::post('/bookings', [CustomerBookingController::class, 'store'])->name('bookings.store');
     Route::post('/bookings/{booking}/deposit', [CustomerBookingController::class, 'submitDeposit'])->name('bookings.deposit');
@@ -98,7 +106,7 @@ Route::middleware(['auth', 'role:customer'])->prefix('customer')->name('customer
 });
 
 // 2. Salon Owner Panel
-Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')->group(function () {
+Route::middleware(['auth', 'verified_otp', 'role:salon_owner'])->prefix('salon')->name('salon.')->group(function () {
     Route::get('/dashboard', [SalonOwnerController::class, 'dashboard'])->name('dashboard');
     Route::get('/profile/edit', [SalonOwnerController::class, 'editProfile'])->name('profile.edit');
     Route::post('/profile', [SalonOwnerController::class, 'saveProfile'])->name('profile.save');
@@ -116,7 +124,7 @@ Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')
 });
 
 // 3. Mobile Stylist Panel
-Route::middleware(['auth', 'role:mobile_stylist'])->prefix('stylist')->name('stylist.')->group(function () {
+Route::middleware(['auth', 'verified_otp', 'role:mobile_stylist'])->prefix('stylist')->name('stylist.')->group(function () {
     Route::get('/dashboard', [MobileStylistController::class, 'dashboard'])->name('dashboard');
     Route::get('/profile/edit', [MobileStylistController::class, 'editProfile'])->name('profile.edit');
     Route::post('/profile', [MobileStylistController::class, 'saveProfile'])->name('profile.save');
@@ -129,10 +137,12 @@ Route::middleware(['auth', 'role:mobile_stylist'])->prefix('stylist')->name('sty
     Route::post('/time-blocks', [MobileStylistController::class, 'storeTimeBlock'])->name('time_blocks.store');
     Route::delete('/time-blocks/{block}', [MobileStylistController::class, 'deleteTimeBlock'])->name('time_blocks.delete');
     Route::patch('/bookings/{booking}/status', [MobileStylistController::class, 'updateBookingStatus'])->name('bookings.status');
+    Route::get('/subscription/sandbox/{plan}', [PaymentSandboxController::class, 'showStylistSubscription'])->name('subscription.sandbox.show');
+    Route::post('/subscription/sandbox/{plan}', [PaymentSandboxController::class, 'processStylistSubscription'])->name('subscription.sandbox.process');
 });
 
 // 4. Platform Owner & Admin Panel
-Route::middleware(['auth', 'role:platform_owner,admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'verified_otp', 'role:platform_owner,admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::post('/staff', [AdminController::class, 'createStaffAdmin'])->name('staff.store');
     Route::patch('/salons/{salon}/status', [AdminController::class, 'updateSalonStatus'])->name('salons.status');
