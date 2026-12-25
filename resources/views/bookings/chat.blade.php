@@ -93,15 +93,34 @@
             @endforelse
         </div>
 
-        <form id="chat-send-form" class="p-4 border-t v-border v-surface flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <form id="chat-send-form" class="p-4 border-t v-border v-surface flex flex-col gap-3">
             @csrf
-            <input type="text" id="chat-message-input" name="message" placeholder="{{ __('app.chat_input_placeholder') }}"
-                   class="flex-1 vand-input px-4 py-2.5 text-sm">
-            <input type="file" id="chat-attachment-input" name="attachment" accept=".jpg,.jpeg,.png,.webp"
-                   class="text-xs v-muted max-w-[200px]">
-            <button type="submit" class="v-btn-primary px-6 py-2.5 text-sm font-normal">
-                {{ __('app.send_message_btn') }}
-            </button>
+            <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                <input type="text" id="chat-message-input" name="message" placeholder="{{ __('app.chat_input_placeholder') }}"
+                       class="flex-1 vand-input px-4 py-2.5 text-sm">
+                <button type="submit" class="btn s tap" style="white-space:nowrap">
+                    {{ __('app.send_message_btn') }}
+                </button>
+            </div>
+            <label class="nb-upload" data-nb-upload style="min-height:60px;padding:9px 14px"
+                   data-change-label="{{ app()->getLocale() === 'fa' ? 'تغییر عکس' : 'Change Photo' }}"
+                   data-ready-suffix="{{ app()->getLocale() === 'fa' ? ' • پیوست آماده ارسال' : ' • Ready to send' }}">
+                <div class="nb-upload-thumb" data-nb-thumb style="width:40px;height:40px;border-radius:10px">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <path d="M21 15l-5-5L5 21"/>
+                    </svg>
+                </div>
+                <div class="grow" style="min-width:0">
+                    <div class="b sm" data-nb-filename style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                        {{ app()->getLocale() === 'fa' ? 'افزودن تصویر به پیام (اختیاری)' : 'Attach photo to message (optional)' }}
+                    </div>
+                    <div class="mute sm" data-nb-sub style="font-size:11px">JPG, PNG, WEBP</div>
+                </div>
+                <span class="nb-upload-btn" data-nb-btn style="padding:5px 12px;font-size:12px">{{ app()->getLocale() === 'fa' ? 'انتخاب تصویر' : 'Choose Photo' }}</span>
+                <input type="file" id="chat-attachment-input" name="attachment" accept=".jpg,.jpeg,.png,.webp">
+            </label>
         </form>
     </div>
 </div>
@@ -196,6 +215,7 @@
             if (type === 'text') {
                 msgInput.value = '';
                 fileInput.value = '';
+                fileInput.dispatchEvent(new Event('nb-reset'));
             }
         }
     }

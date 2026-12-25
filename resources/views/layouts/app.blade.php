@@ -52,8 +52,8 @@ select.inp option:checked,select.vand-input option:checked,select.sel option:che
 .panel-tabs button{padding:9px 18px;border-radius:12px;font-size:13.5px;color:var(--mute);transition:all .25s var(--ease);display:inline-flex;align-items:center;gap:7px}
 .panel-tabs button:hover{color:var(--ink)}
 .panel-tabs button.on{background:var(--acc);color:var(--on-acc);font-weight:600}
-input[type="file"].inp::file-selector-button,input[type="file"].inp::-webkit-file-upload-button{background:var(--acc);color:var(--on-acc);border:0;border-radius:999px;padding:6px 14px;font-weight:600;font-size:12.5px;margin-inline-end:12px;cursor:pointer;transition:background .2s}
-input[type="file"].inp::file-selector-button:hover,input[type="file"].inp::-webkit-file-upload-button:hover{background:#dcc39f}
+input[type="file"]::file-selector-button,input[type="file"]::-webkit-file-upload-button{background:var(--acc);color:var(--on-acc);border:0;border-radius:999px;padding:6px 14px;font-weight:600;font-size:12.5px;margin-inline-end:12px;cursor:pointer;transition:background .2s}
+input[type="file"]::file-selector-button:hover,input[type="file"]::-webkit-file-upload-button:hover{background:#dcc39f}
 .nb-upload{position:relative;display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:14px;border:1.5px dashed var(--line2);background:rgba(17,10,13,.45);transition:border-color .25s var(--ease),background .25s var(--ease);cursor:pointer;min-height:76px}
 .nb-upload:hover,.nb-upload.drag,.nb-upload.has-file{border-color:var(--acc);border-style:solid;background:rgba(205,176,137,.08)}
 .nb-upload-thumb{width:50px;height:50px;flex:none;border-radius:12px;background:var(--s2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--acc)}
@@ -779,7 +779,18 @@ body[data-page=panel] #pnav{display:flex}
     if (!input) return;
 
     var defaultBtn = btnEl ? btnEl.textContent : '';
+    var defaultName = nameEl ? nameEl.textContent : '';
+    var defaultSub = subEl ? subEl.textContent : '';
+    var defaultThumb = thumbEl ? thumbEl.innerHTML : '';
     var changeLabel = zone.getAttribute('data-change-label') || defaultBtn;
+
+    function resetZone() {
+      zone.classList.remove('has-file', 'drag');
+      if (nameEl) nameEl.textContent = defaultName;
+      if (subEl) subEl.textContent = defaultSub;
+      if (btnEl) btnEl.textContent = defaultBtn;
+      if (thumbEl) thumbEl.innerHTML = defaultThumb;
+    }
 
     function formatBytes(bytes) {
       if (!bytes) return '';
@@ -789,7 +800,7 @@ body[data-page=panel] #pnav{display:flex}
     }
 
     function applyFile(file) {
-      if (!file) return;
+      if (!file) { resetZone(); return; }
       zone.classList.add('has-file');
       if (nameEl) nameEl.textContent = file.name;
       if (subEl) subEl.textContent = formatBytes(file.size) + (zone.getAttribute('data-ready-suffix') || '');
@@ -807,7 +818,10 @@ body[data-page=panel] #pnav{display:flex}
 
     input.addEventListener('change', function () {
       if (input.files && input.files[0]) applyFile(input.files[0]);
+      else resetZone();
     });
+    input.addEventListener('nb-reset', resetZone);
+    if (input.form) input.form.addEventListener('reset', resetZone);
     ['dragenter', 'dragover'].forEach(function (evt) {
       zone.addEventListener(evt, function () { zone.classList.add('drag'); });
     });
