@@ -19,6 +19,11 @@
             <span class="tag" style="position:absolute;top:12px;inset-inline-start:12px;background:rgba(27,17,21,.72)">
                 {{ __('app.categories.' . $provider->category) }}
             </span>
+            @if($provider->isProActive())
+                <span class="tag" style="position:absolute;top:12px;inset-inline-end:12px;background:rgba(27,17,21,.86);border-color:var(--acc);color:var(--acc);font-weight:700">
+                    ★ {{ __('app.pro_badge') }}
+                </span>
+            @endif
         @else
             <span class="tag" style="position:absolute;top:12px;inset-inline-start:12px;background:rgba(27,17,21,.72)">
                 <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17v-4l2-5.5h12L20 13v4"/><path d="M3.5 17h17"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/><path d="M4 13h16"/></svg>

@@ -29,6 +29,9 @@ class SlotAvailabilityService
         }
 
         $day = Carbon::parse($date)->startOfDay();
+        if ($provider instanceof Salon && $provider->hasReachedDailyLimitOn($day)) {
+            return [];
+        }
         $dayKey = strtolower(substr($day->format('D'), 0, 3));
         $schedule = $provider->resolvedWorkingSchedule();
         $daySchedule = $schedule[$dayKey] ?? null;
@@ -95,6 +98,10 @@ class SlotAvailabilityService
 
     public static function hasConflict(Salon|MobileStylist $provider, Carbon $startAt, int $durationMinutes, ?int $ignoreWaitlistId = null): bool
     {
+        if ($provider instanceof Salon && $ignoreWaitlistId === null && $provider->hasReachedDailyLimitOn($startAt)) {
+            return true;
+        }
+
         $endAt = $startAt->copy()->addMinutes($durationMinutes);
 
         if (! empty($provider->working_schedule)) {

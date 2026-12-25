@@ -325,17 +325,6 @@
                         <div class="big" id="pay_amount" style="font-size:30px;font-weight:300;margin-top:6px">—</div>
                         <div class="sm" id="pay_title" style="opacity:.8;margin-top:6px">—</div>
                     </div>
-
-                    <div class="card pad" style="margin-top:14px;border-color:rgba(134,201,168,.35)">
-                        <div class="b sm" style="color:var(--ok);margin-bottom:6px">
-                            {{ $isRtl ? 'درگاه پرداخت اینترنتی شاپرک (آزمایشی / سندباکس)' : 'Shaparak Online Payment Gateway (Sandbox)' }}
-                        </div>
-                        <div class="mute sm">
-                            {{ $isRtl
-                                ? 'با کلیک روی دکمه زیر به صفحه درگاه پرداخت آزمایشی (سندباکس) هدایت می‌شوید تا بیعانه را به‌صورت آنلاین پرداخت کرده و نوبت خود را بلافاصله قطعی کنید.'
-                                : 'Click below to open the simulated Shaparak payment gateway sandbox and confirm your appointment instantly without real charges.' }}
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -480,6 +469,7 @@ function switchDetailTab(tab) {
             grid.innerHTML = '';
             var slots = data.slots || [];
             if (!slots.length) {
+                emptyEl.textContent = data.daily_limit_message || @json(__('app.no_slots_available'));
                 emptyEl.classList.remove('hidden');
                 return;
             }

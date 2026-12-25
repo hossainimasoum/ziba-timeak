@@ -520,7 +520,7 @@ body[data-page=panel] #pnav{display:flex}
 @endif
 
 <main id="main" style="{{ $showPanelNav ? 'padding-top: 132px; padding-bottom: 90px;' : ($isHomePage || $isAuthPage ? '' : 'padding-top: 76px;') }}">
-  @if(session('success') || session('error') || $errors->any())
+  @if(session('success') || session('error') || (isset($errors) && $errors->any()))
     <div id="flash-toast-wrap" class="wrap" role="status" aria-live="polite" style="{{ $isHomePage ? 'position:fixed;top:86px;left:0;right:0;z-index:58;pointer-events:auto;max-width:780px;' : 'padding-top: ' . ($isAuthPage ? '24px' : '18px') . ';' }}">
       @if(session('success'))
         <div class="row" data-flash-toast data-autohide="6000" style="border-color: var(--ok); box-shadow: 0 14px 36px rgba(0,0,0,.45);">
@@ -541,7 +541,7 @@ body[data-page=panel] #pnav{display:flex}
           <button type="button" onclick="this.closest('[data-flash-toast]').remove()" class="mute sm" style="padding:4px 8px" aria-label="{{ __('app.dismiss_label') }}">✕</button>
         </div>
       @endif
-      @if($errors->any())
+      @if(isset($errors) && $errors->any())
         <div class="row" data-flash-toast style="border-color: var(--bad); align-items:flex-start; justify-content:space-between; gap:10px; box-shadow: 0 14px 36px rgba(0,0,0,.45);">
           <div style="display:flex;flex-direction:column;gap:6px" class="grow">
             @foreach($errors->all() as $error)

@@ -175,4 +175,98 @@ class PaymentSandboxController extends Controller
                 ? "نوبت لیست انتظار شما با پرداخت سندباکس قطعی شد! کد رهگیری: {$trackingCode}"
                 : "Your waitlist slot is confirmed via Payment Sandbox! Tracking code: {$trackingCode}");
     }
+
+    public function showSubscription(Request $request, string $plan): View|RedirectResponse
+    {
+        $salon = $request->user()->salon;
+        $planMeta = config("subscriptions.plans.{$plan}");
+
+        if (! $salon || ! is_array($planMeta)) {
+            return redirect()->route('salon.dashboard')
+                ->with('error', app()->getLocale() === 'fa'
+                    ? 'ابتدا پروفایل سالن خود را ثبت کرده و سپس پلن معتبر را انتخاب کنید.'
+                    : 'Please create your salon profile first and choose a valid Pro plan.');
+        }
+
+        $isRtl = app()->getLocale() === 'fa';
+        $sandboxOtp = (string) (100000 + (($salon->id * 8191 + (int) $planMeta['duration_days']) % 899999));
+
+        return view('payments.sandbox', [
+            'mode' => 'subscription',
+            'booking' => null,
+            'waitlist' => null,
+            'planMeta' => $planMeta,
+            'providerName' => $isRtl ? 'شرکت نوبتینو (اشتراک پرو)' : 'Nobatino Company (Pro Plan)',
+            'serviceName' => $isRtl ? $planMeta['name_fa'] : $planMeta['name_en'],
+            'slotTime' => $planMeta['duration_days'] . ($isRtl ? ' روز نامحدود' : ' Days Unlimited'),
+            'amount' => (float) $planMeta['price'],
+            'totalPrice' => (float) $planMeta['price'],
+            'referenceLabel' => 'PRO-' . strtoupper($planMeta['key']) . '-' . $salon->id,
+            'submitUrl' => route('salon.subscription.sandbox.process', $planMeta['key']),
+            'cancelUrl' => route('salon.dashboard', ['tab' => 'subscription']),
+            'sandboxOtp' => $sandboxOtp,
+            'merchantTitle' => $isRtl ? 'درگاه پرداخت شرکت نوبتینو (سندباکس)' : 'Nobatino Company Payment Gateway (Sandbox)',
+            'merchantSubtitle' => $isRtl ? 'گیرنده: شرکت نوبتینو • ارتقای اشتراک سالن ' . $salon->displayName() : 'Beneficiary: Nobatino Company • Salon: ' . $salon->displayName(),
+        ]);
+    }
+
+    public function processSubscription(Request $request, string $plan): RedirectResponse
+    {
+        $salon = $request->user()->salon;
+        $planMeta = config("subscriptions.plans.{$plan}");
+
+        if (! $salon || ! is_array($planMeta)) {
+            return redirect()->route('salon.dashboard')->with('error', __('app.unauthorized_action'));
+        }
+
+        $action = (string) $request->input('action', 'pay');
+        if ($action === 'fail') {
+            return redirect()->route('salon.dashboard', ['tab' => 'subscription'])
+                ->with('error', app()->getLocale() === 'fa'
+                    ? 'پرداخت اشتراک پرو در سندباکس لغو شد.'
+                    : 'Pro subscription sandbox payment was cancelled.');
+        }
+
+        $validated = $request->validate([
+            'card_number' => ['required', 'string', 'min:12', 'max:25'],
+            'cvv2' => ['required', 'string', 'min:3', 'max:4'],
+            'exp_month' => ['required', 'string', 'max:2'],
+            'exp_year' => ['required', 'string', 'max:2'],
+            'otp_code' => ['required', 'string', 'min:4', 'max:8'],
+        ]);
+
+        $digits = preg_replace('/\D/', '', $validated['card_number']) ?: '1234';
+        $last4 = substr($digits, -4);
+        $trackingCode = 'SBX-PRO-' . strtoupper(Str::random(7));
+
+        $baseDate = ($salon->pro_expires_at && $salon->pro_expires_at->isFuture())
+            ? $salon->pro_expires_at->copy()
+            : now();
+
+        $salon->update([
+            'pro_plan' => $planMeta['key'],
+            'pro_started_at' => $salon->pro_started_at ?: now(),
+            'pro_expires_at' => $baseDate->addDays((int) $planMeta['duration_days']),
+            'pro_last_payment_ref' => $trackingCode . " (Card ****{$last4})",
+        ]);
+
+        try {
+            PlatformNotifier::notifyUser(
+                $request->user(),
+                'salon_pro_activated',
+                "Pro Subscription Activated ({$planMeta['name_en']})",
+                "اشتراک پرو با موفقیت فعال شد ({$planMeta['name_fa']})",
+                "Unlimited daily bookings active until {$salon->fresh()->pro_expires_at->format('Y-m-d')}. Tracking: {$trackingCode}",
+                "رزرو نامحدود روزانه و امکانات ویژه تا {$salon->fresh()->pro_expires_at->format('Y-m-d')} فعال شد. کد رهگیری: {$trackingCode}",
+                route('salon.dashboard', ['tab' => 'subscription'])
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Failed to notify salon owner of Pro activation.', ['error' => $e->getMessage()]);
+        }
+
+        return redirect()->route('salon.dashboard', ['tab' => 'subscription'])
+            ->with('success', app()->getLocale() === 'fa'
+                ? "پرداخت به شرکت نوبتینو در سندباکس موفق بود و «{$planMeta['name_fa']}» فعال شد! کد رهگیری: {$trackingCode}"
+                : "Sandbox payment to Nobatino Company succeeded and {$planMeta['name_en']} is now active! Tracking: {$trackingCode}");
+    }
 }

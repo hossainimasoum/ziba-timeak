@@ -7,6 +7,7 @@ use App\Models\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class Salon extends Model
 {
@@ -43,12 +44,20 @@ class Salon extends Model
         'status',
         'admin_note',
         'cover_image',
+        'trial_ends_at',
+        'pro_plan',
+        'pro_started_at',
+        'pro_expires_at',
+        'pro_last_payment_ref',
     ];
 
     protected function casts(): array
     {
         return [
             'working_schedule' => 'array',
+            'trial_ends_at' => 'datetime',
+            'pro_started_at' => 'datetime',
+            'pro_expires_at' => 'datetime',
         ];
     }
 
@@ -102,5 +111,61 @@ class Salon extends Model
         $idx = max(0, ((int) $this->id) - 1) % count($pool);
 
         return asset($pool[$idx]);
+    }
+
+    public function isProActive(): bool
+    {
+        return $this->pro_expires_at !== null && $this->pro_expires_at->isFuture();
+    }
+
+    public function isInTrial(): bool
+    {
+        return $this->trial_ends_at !== null && $this->trial_ends_at->isFuture();
+    }
+
+    public function hasUnlimitedDailyBookings(): bool
+    {
+        return $this->isProActive() || $this->isInTrial();
+    }
+
+    public function dailyBookingLimit(): ?int
+    {
+        return $this->hasUnlimitedDailyBookings() ? null : (int) config('subscriptions.daily_free_limit', 20);
+    }
+
+    public function trialDaysRemaining(): int
+    {
+        if (! $this->isInTrial()) {
+            return 0;
+        }
+
+        return max(1, (int) ceil(now()->diffInHours($this->trial_ends_at, false) / 24));
+    }
+
+    public function bookingsCountOnDate(Carbon $date): int
+    {
+        return $this->bookings()
+            ->whereDate('appointment_at', $date->toDateString())
+            ->where('status', '!=', Booking::STATUS_CANCELLED)
+            ->count();
+    }
+
+    public function hasReachedDailyLimitOn(Carbon $date): bool
+    {
+        $limit = $this->dailyBookingLimit();
+        if ($limit === null) {
+            return false;
+        }
+
+        return $this->bookingsCountOnDate($date) >= $limit;
+    }
+
+    public function activeProPlanMeta(): ?array
+    {
+        if (! $this->isProActive() || ! $this->pro_plan) {
+            return null;
+        }
+
+        return config("subscriptions.plans.{$this->pro_plan}");
     }
 }

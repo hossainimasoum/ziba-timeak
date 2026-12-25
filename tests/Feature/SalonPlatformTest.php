@@ -268,8 +268,8 @@ class SalonPlatformTest extends TestCase
             'phone' => '+989120009988',
             'city' => 'Tehran',
             'role' => User::ROLE_CUSTOMER,
-            'password' => 'secret1234',
-            'password_confirmation' => 'secret1234',
+            'password' => 'Secret#1234',
+            'password_confirmation' => 'Secret#1234',
         ])->assertRedirect(route('profile.edit'));
 
         $user = User::where('email', 'newclient@zibatime.test')->firstOrFail();
@@ -309,8 +309,8 @@ class SalonPlatformTest extends TestCase
             'phone' => '+989123339999',
             'city' => 'Tehran',
             'role' => User::ROLE_SALON_OWNER,
-            'password' => 'secret1234',
-            'password_confirmation' => 'secret1234',
+            'password' => 'Secret#1234',
+            'password_confirmation' => 'Secret#1234',
         ])->assertRedirect(route('salon.dashboard'));
 
         $this->assertDatabaseHas('salons', [
@@ -699,11 +699,11 @@ class SalonPlatformTest extends TestCase
         $this->post('/register', [
             'name' => 'مریم کریمی',
             'email' => 'maryam.nobatino@example.com',
-            'phone' => '09123334455',
+            'phone' => '+989123334455',
             'city' => 'تهران',
             'role' => User::ROLE_CUSTOMER,
-            'password' => 'secret1234',
-            'password_confirmation' => 'secret1234',
+            'password' => 'Secret#1234',
+            'password_confirmation' => 'Secret#1234',
         ])->assertRedirect(route('profile.edit'));
 
         $this->assertDatabaseHas('users', ['email' => 'maryam.nobatino@example.com']);
@@ -1288,5 +1288,200 @@ class SalonPlatformTest extends TestCase
             ->delete('/profile')
             ->assertRedirect(route('home'));
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    }
+
+    public function test_registration_enforces_real_email_iran_and_silent_pakistan_phones_and_strong_passwords(): void
+    {
+        Mail::fake();
+
+        // Register page defaults to +98 and does NOT display Pakistan/+92 in UI
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('value="+98"', false)
+            ->assertDontSee('+92')
+            ->assertDontSee('Pakistan');
+
+        // 1. Weak password (no symbol) is rejected
+        $this->post('/register', [
+            'name' => 'Weak User',
+            'email' => 'weakuser@nobatino.test',
+            'phone' => '+989123456789',
+            'city' => 'Semnan',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => 'WeakPass123',
+            'password_confirmation' => 'WeakPass123',
+        ])->assertSessionHasErrors('password');
+
+        // 2. Common weak password 12345678 is rejected
+        $this->post('/register', [
+            'name' => 'Weak User 2',
+            'email' => 'weak2@nobatino.test',
+            'phone' => '+989123456789',
+            'city' => 'Semnan',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => '12345678',
+            'password_confirmation' => '12345678',
+        ])->assertSessionHasErrors('password');
+
+        // 3. Unreal Iranian phone (+989000000000) & missing country code & >10-digit Pakistan number are rejected
+        foreach (['+989000000000', '09123456789', '+12025550199', '+9230012345678'] as $badPhone) {
+            $this->post('/register', [
+                'name' => 'Bad Phone User',
+                'email' => 'badphone@nobatino.test',
+                'phone' => $badPhone,
+                'city' => 'Semnan',
+                'role' => User::ROLE_CUSTOMER,
+                'password' => 'Strong#2026',
+                'password_confirmation' => 'Strong#2026',
+            ])->assertSessionHasErrors('phone');
+        }
+
+        // 4. Valid Pakistan number (+923001234567) is silently accepted
+        $this->post('/register', [
+            'name' => 'Pakistani Client',
+            'email' => 'pakclient@nobatino.test',
+            'phone' => '+923001234567',
+            'city' => 'Semnan',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => 'Strong#2026',
+            'password_confirmation' => 'Strong#2026',
+        ])->assertRedirect(route('profile.edit'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'pakclient@nobatino.test',
+            'phone' => '+923001234567',
+        ]);
+        Mail::assertSent(WelcomeVerifyMail::class, fn ($m) => $m->hasTo('pakclient@nobatino.test'));
+    }
+
+    public function test_salon_1_month_free_trial_20_per_day_limit_and_pro_company_sandbox_upgrade(): void
+    {
+        Mail::fake();
+        $this->seed(DatabaseSeeder::class);
+
+        // 1. New salon owner gets 1-month free unlimited trial automatically
+        $this->post('/register', [
+            'name' => 'Luxury Salon Semnan',
+            'email' => 'luxsalon@nobatino.test',
+            'phone' => '+989124448899',
+            'city' => 'Semnan',
+            'role' => User::ROLE_SALON_OWNER,
+            'password' => 'SalonPro#2026',
+            'password_confirmation' => 'SalonPro#2026',
+        ])->assertRedirect(route('salon.dashboard'));
+
+        $ownerUser = User::where('email', 'luxsalon@nobatino.test')->firstOrFail();
+        $newSalon = $ownerUser->salon;
+        $this->assertTrue($newSalon->isInTrial());
+        $this->assertTrue($newSalon->hasUnlimitedDailyBookings());
+        $this->assertGreaterThanOrEqual(29, $newSalon->trialDaysRemaining());
+
+        // 2. Approved salon past its 1-month trial is capped at 20 reservations/day on Free plan
+        $approvedOwner = User::where('email', 'owner@zibatime.test')->firstOrFail();
+        $salon = $approvedOwner->salon;
+        $salon->update([
+            'trial_ends_at' => now()->subDay(),
+            'pro_expires_at' => null,
+        ]);
+        $service = $salon->activeServices()->firstOrFail();
+        $targetDay = now()->addDays(7)->startOfDay();
+
+        $customer = User::create([
+            'name' => 'Quota Tester',
+            'email' => 'quotatester@nobatino.test',
+            'phone' => '+989128887766',
+            'city' => 'Semnan',
+            'role' => User::ROLE_CUSTOMER,
+            'password' => 'Quota#2026!',
+        ]);
+
+        // Seed 20 non-cancelled bookings on targetDay
+        for ($i = 0; $i < 20; $i++) {
+            Booking::create([
+                'booking_code' => 'BK-LIM-' . $i,
+                'customer_id' => $customer->id,
+                'bookable_type' => Salon::class,
+                'bookable_id' => $salon->id,
+                'service_id' => $service->id,
+                'appointment_at' => $targetDay->copy()->setTime(9 + (int) ($i / 2), ($i % 2) * 30),
+                'total_price' => $service->price,
+                'deposit_amount' => $service->deposit_amount,
+                'status' => Booking::STATUS_CONFIRMED,
+            ]);
+        }
+
+        $this->assertTrue($salon->fresh()->hasReachedDailyLimitOn($targetDay));
+
+        // Slot endpoint signals daily_limit_reached = true and returns empty slots
+        $slotsJson = $this->getJson("/providers/salon/{$salon->id}/slots?date=" . $targetDay->format('Y-m-d') . "&service_id={$service->id}")
+            ->assertOk();
+        $this->assertTrue($slotsJson->json('daily_limit_reached'));
+        $this->assertSame([], $slotsJson->json('slots'));
+
+        // Attempting 21st booking on that date fails validation
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $targetDay->copy()->setTime(20, 0)->format('Y-m-d\TH:i'),
+            'payment_method' => 'sandbox',
+        ])->assertSessionHasErrors('appointment_at');
+
+        // 3. Salon owner opens Pro Plans & subscribes via Nobatino Company Payment Sandbox (9,000,000 Toman/month)
+        $this->actingAs($approvedOwner)
+            ->get('/salon/dashboard')
+            ->assertOk()
+            ->assertSee('9,000,000');
+
+        $this->actingAs($approvedOwner)
+            ->get('/salon/subscription/sandbox/monthly')
+            ->assertOk()
+            ->assertSee('Nobatino Company')
+            ->assertSee('9,000,000');
+
+        $this->actingAs($approvedOwner)
+            ->post('/salon/subscription/sandbox/monthly', [
+                'action' => 'pay',
+                'card_number' => '6037-9971-0000-1234',
+                'cvv2' => '482',
+                'exp_month' => '08',
+                'exp_year' => '07',
+                'otp_code' => '123456',
+            ])->assertRedirect(route('salon.dashboard', ['tab' => 'subscription']));
+
+        $salon->refresh();
+        $this->assertTrue($salon->isProActive());
+        $this->assertFalse($salon->hasReachedDailyLimitOn($targetDay));
+        $this->assertStringStartsWith('SBX-PRO-', (string) $salon->pro_last_payment_ref);
+
+        // Customer can now book 21st slot cleanly because Pro is active!
+        $this->actingAs($customer)->post('/customer/bookings', [
+            'provider_type' => 'salon',
+            'provider_id' => $salon->id,
+            'service_id' => $service->id,
+            'appointment_at' => $targetDay->copy()->setTime(20, 0)->format('Y-m-d\TH:i'),
+            'payment_method' => 'sandbox',
+        ])->assertRedirect();
+
+        // Salon card displays PRO badge
+        $this->get('/salons')->assertOk()->assertSee('PRO');
+    }
+
+    public function test_bulletproof_logout_and_clean_sandbox_step4_ui(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $salon = Salon::where('status', 'approved')->firstOrFail();
+        $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
+
+        // Booking Step 4 omits removed Shaparak green box text
+        $this->actingAs($customer)
+            ->get('/salons/' . $salon->slug)
+            ->assertOk()
+            ->assertSee('SANDBOX')
+            ->assertDontSee('simulated Shaparak payment gateway sandbox');
+
+        // Unauthenticated GET or POST /logout still redirects straight to homepage, never /login
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->get('/logout')->assertRedirect(route('home'));
     }
 }

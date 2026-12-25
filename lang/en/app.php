@@ -443,4 +443,23 @@ return [
     'waitlist_empty' => 'You are not on any waitlist yet. If a time slot is booked, tap it on the salon booking sheet to join its waitlist.',
     'waitlist_position_label' => 'Queue Position: #:position',
     'dismiss_label' => 'Dismiss',
+
+    // Registration Rectifiers & Phone / Password Rules
+    'invalid_real_email' => 'Please enter a valid real email address (e.g. name@domain.com).',
+    'invalid_real_phone' => 'This is not a real phone number. Please enter a valid number starting with country code +98.',
+    'weak_password_requirements' => 'Password is too weak. It must be at least 8 characters and include a letter, a number, and a special symbol (!@#$...).',
+
+    // Salon 1-Month Trial, 20/Day Cap & Pro Subscriptions
+    'salon_daily_limit_reached' => 'This salon has reached its daily limit of :limit reservations on :date. Choose another date or subscribe to Pro for unlimited daily reservations.',
+    'salon_subscription_tab' => 'Pro Subscription',
+    'pro_badge' => 'PRO',
+    'trial_active_title' => '1-Month Free Unlimited Trial Active',
+    'trial_active_desc' => ':days day(s) remaining with unlimited daily reservations. You can upgrade to Pro at any time.',
+    'free_tier_title' => 'Free Plan (Up to 20 Reservations / Day)',
+    'free_tier_desc' => 'Your 1-month free trial has ended. Upgrade to Nobatino Pro below for unlimited daily reservations and extra benefits.',
+    'pro_active_title' => 'Nobatino Pro Active (:plan)',
+    'pro_active_desc' => 'Unlimited daily reservations & Pro benefits active until :until.',
+    'today_quota_label' => "Today's Reservations",
+    'unlimited_label' => 'Unlimited',
+    'subscribe_pro_btn' => 'Subscribe via Nobatino Sandbox',
 ];

@@ -6,6 +6,7 @@ use App\Models\MobileStylist;
 use App\Models\Salon;
 use App\Models\User;
 use App\Services\PlatformNotifier;
+use App\Support\RegistrationRules;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,17 +90,42 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        if ($request->filled('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        }
+        if ($request->filled('phone')) {
+            $request->merge(['phone' => RegistrationRules::normalizePhone((string) $request->input('phone'))]);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'phone' => ['required', 'string', 'max:30'],
+            'email' => [
+                'required',
+                'string',
+                'email:rfc',
+                'max:150',
+                'unique:users,email',
+                RegistrationRules::emailValidationClosure(),
+            ],
+            'phone' => [
+                'required',
+                'string',
+                'max:30',
+                RegistrationRules::phoneValidationClosure(),
+            ],
             'city' => ['required', 'string', 'max:100'],
             'role' => ['required', Rule::in([
                 User::ROLE_CUSTOMER,
                 User::ROLE_SALON_OWNER,
                 User::ROLE_MOBILE_STYLIST,
             ])],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
+                RegistrationRules::strongPasswordClosure(),
+            ],
         ]);
 
         $configuredOwnerEmail = strtolower(trim((string) config('app.platform_owner_email')));
@@ -133,6 +159,7 @@ class AuthController extends Controller
                     'phone' => $user->phone,
                     'opening_hours' => '09:00 - 21:00',
                     'status' => 'pending',
+                    'trial_ends_at' => now()->addDays((int) config('subscriptions.trial_days', 30)),
                 ]);
             } elseif ($user->role === User::ROLE_MOBILE_STYLIST) {
                 MobileStylist::create([

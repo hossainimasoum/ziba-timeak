@@ -47,9 +47,12 @@ class SalonOwnerController extends Controller
             'awaiting' => $bookings->where('status', Booking::STATUS_AWAITING_CONFIRMATION)->count(),
             'confirmed' => $bookings->where('status', Booking::STATUS_CONFIRMED)->count(),
             'completed' => $bookings->where('status', Booking::STATUS_COMPLETED)->count(),
+            'today_count' => $salon ? $salon->bookingsCountOnDate(now()) : 0,
         ];
 
-        return view('salon.dashboard', compact('salon', 'services', 'photos', 'timeBlocks', 'bookings', 'customers', 'stats'));
+        $subscriptionPlans = config('subscriptions.plans', []);
+
+        return view('salon.dashboard', compact('salon', 'services', 'photos', 'timeBlocks', 'bookings', 'customers', 'stats', 'subscriptionPlans'));
     }
 
     public function editProfile(Request $request): View
@@ -87,6 +90,7 @@ class SalonOwnerController extends Controller
             $validated['owner_id'] = $request->user()->id;
             $validated['slug'] = Str::slug($validated['name_en']) . '-' . Str::lower(Str::random(4));
             $validated['status'] = 'pending';
+            $validated['trial_ends_at'] = now()->addDays((int) config('subscriptions.trial_days', 30));
             Salon::create($validated);
         }
 

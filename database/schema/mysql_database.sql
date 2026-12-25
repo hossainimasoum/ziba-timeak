@@ -126,6 +126,11 @@ CREATE TABLE IF NOT EXISTS `salons` (
   `status` VARCHAR(20) NOT NULL DEFAULT 'pending' COMMENT 'pending, approved, rejected',
   `admin_note` TEXT NULL,
   `cover_image` VARCHAR(255) NULL,
+  `trial_ends_at` TIMESTAMP NULL,
+  `pro_plan` VARCHAR(40) NULL,
+  `pro_started_at` TIMESTAMP NULL,
+  `pro_expires_at` TIMESTAMP NULL,
+  `pro_last_payment_ref` VARCHAR(80) NULL,
   `created_at` TIMESTAMP NULL,
   `updated_at` TIMESTAMP NULL,
   PRIMARY KEY (`id`),
@@ -134,6 +139,7 @@ CREATE TABLE IF NOT EXISTS `salons` (
   KEY `salons_category_index` (`category`),
   KEY `salons_city_en_index` (`city_en`),
   KEY `salons_status_index` (`status`),
+  KEY `salons_pro_expires_at_index` (`pro_expires_at`),
   CONSTRAINT `salons_owner_id_foreign` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

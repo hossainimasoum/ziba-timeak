@@ -48,7 +48,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middle
 Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
     ->name('verification.verify');
 
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Shared Authenticated Endpoints
 Route::middleware('auth')->group(function () {
@@ -111,6 +111,8 @@ Route::middleware(['auth', 'role:salon_owner'])->prefix('salon')->name('salon.')
     Route::post('/time-blocks', [SalonOwnerController::class, 'storeTimeBlock'])->name('time_blocks.store');
     Route::delete('/time-blocks/{block}', [SalonOwnerController::class, 'deleteTimeBlock'])->name('time_blocks.delete');
     Route::patch('/bookings/{booking}/status', [SalonOwnerController::class, 'updateBookingStatus'])->name('bookings.status');
+    Route::get('/subscription/sandbox/{plan}', [PaymentSandboxController::class, 'showSubscription'])->name('subscription.sandbox.show');
+    Route::post('/subscription/sandbox/{plan}', [PaymentSandboxController::class, 'processSubscription'])->name('subscription.sandbox.process');
 });
 
 // 3. Mobile Stylist Panel

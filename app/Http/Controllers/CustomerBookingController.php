@@ -88,6 +88,15 @@ class CustomerBookingController extends Controller
 
         $appointmentAt = Carbon::parse($validated['appointment_at']);
 
+        if ($provider instanceof Salon && $provider->hasReachedDailyLimitOn($appointmentAt)) {
+            return back()->withInput()->withErrors([
+                'appointment_at' => __('app.salon_daily_limit_reached', [
+                    'limit' => $provider->dailyBookingLimit() ?? 20,
+                    'date' => $appointmentAt->format('Y-m-d'),
+                ]),
+            ]);
+        }
+
         $receiptPath = null;
         if ($request->hasFile('deposit_receipt')) {
             $receiptPath = $request->file('deposit_receipt')->store('receipts', 'local');

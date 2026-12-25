@@ -123,6 +123,7 @@ class DatabaseSeeder extends Seeder
             'opening_hours' => '09:30 - 22:00',
             'deposit_card_info' => 'Card: 6037-9975-1234-5678 (Kaveh Sharifi) - Transfer deposit & enter tracking code.',
             'status' => 'approved',
+            'trial_ends_at' => now()->addDays(30),
         ]);
 
         $womensSalon = Salon::create([
@@ -141,6 +142,7 @@ class DatabaseSeeder extends Seeder
             'opening_hours' => '10:00 - 20:30',
             'deposit_card_info' => 'Card: 6219-8610-9876-5432 (Negin Moradi)',
             'status' => 'approved',
+            'trial_ends_at' => now()->addDays(30),
         ]);
 
         Salon::create([
@@ -159,6 +161,7 @@ class DatabaseSeeder extends Seeder
             'opening_hours' => '10:00 - 21:00',
             'deposit_card_info' => 'Card: 5022-2910-1122-3344',
             'status' => 'pending',
+            'trial_ends_at' => now()->addDays(30),
         ]);
 
         // Mobile Stylists

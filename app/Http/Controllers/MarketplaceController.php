@@ -222,6 +222,8 @@ class MarketplaceController extends Controller
             $salons = $salons->filter(fn ($s) => $s->averageRating() >= 4.0)->values();
         }
 
+        $salons = $salons->sortByDesc(fn (Salon $s) => $s->isProActive() ? 1 : 0)->values();
+
         return view('marketplace.salons', compact('salons', 'q', 'cat'));
     }
 
@@ -297,7 +299,17 @@ class MarketplaceController extends Controller
             }
         }
 
+        $day = \Illuminate\Support\Carbon::parse($validated['date']);
+        $dailyLimitReached = $provider instanceof Salon && $provider->hasReachedDailyLimitOn($day);
+
         return response()->json([
+            'daily_limit_reached' => $dailyLimitReached,
+            'daily_limit_message' => $dailyLimitReached
+                ? __('app.salon_daily_limit_reached', [
+                    'limit' => $provider->dailyBookingLimit() ?? 20,
+                    'date' => $day->format('Y-m-d'),
+                ])
+                : null,
             'slots' => SlotAvailabilityService::getSlotsForDate($provider, $validated['date'], $duration),
         ]);
     }

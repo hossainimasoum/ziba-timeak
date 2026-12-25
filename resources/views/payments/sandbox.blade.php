@@ -14,18 +14,18 @@
             <div style="display:flex;align-items:center;gap:10px">
                 <img src="/images/nobatino-logo.svg" alt="Nobatino" style="width:36px;height:36px;border-radius:10px">
                 <div>
-                    <div class="b" style="font-size:15px">{{ $isRtl ? 'درگاه پرداخت اینترنتی شاپرک (سندباکس)' : 'Shaparak Online Payment Gateway (Sandbox)' }}</div>
-                    <div class="mute sm">{{ $isRtl ? 'پذیرنده: سامانه نوبتینو' : 'Merchant: Nobatino Platform' }}</div>
+                    <div class="b" style="font-size:15px">{{ $merchantTitle ?? ($isRtl ? 'درگاه پرداخت اینترنتی شاپرک (سندباکس)' : 'Shaparak Online Payment Gateway (Sandbox)') }}</div>
+                    <div class="mute sm">{{ $merchantSubtitle ?? ($isRtl ? 'پذیرنده: سامانه نوبتینو' : 'Merchant: Nobatino Platform') }}</div>
                 </div>
             </div>
             <span class="tag" style="border-color:var(--acc);color:var(--acc);font-weight:700">SANDBOX</span>
         </div>
 
-        <!-- Amount & Booking Summary Card -->
+        <!-- Amount & Order Summary Card -->
         <div class="cardm" style="margin-bottom:20px">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
                 <div>
-                    <div class="sm" style="opacity:.82">{{ $isRtl ? 'مبلغ قابل پرداخت (بیعانه)' : 'Advance Payment Due' }}</div>
+                    <div class="sm" style="opacity:.82">{{ ($mode ?? 'booking') === 'subscription' ? ($isRtl ? 'مبلغ اشتراک پرو (پرداخت به شرکت نوبتینو)' : 'Pro Subscription Fee (Pay to Nobatino Co.)') : ($isRtl ? 'مبلغ قابل پرداخت (بیعانه)' : 'Advance Payment Due') }}</div>
                     <div class="big" style="font-size:28px;font-weight:600;margin-top:4px">
                         {{ number_format((float) $amount) }} {{ __('app.currency') }}
                     </div>
@@ -42,8 +42,16 @@
             </div>
             <div class="sm" style="display:flex;justify-content:space-between;gap:10px;opacity:.75;margin-top:4px">
                 <span>{{ $isRtl ? 'کد سفارش:' : 'Order Code:' }} <b dir="ltr">{{ $referenceLabel }}</b></span>
-                <span>{{ $isRtl ? 'مبلغ کل خدمت:' : 'Total Service:' }} {{ number_format((float) $totalPrice) }} {{ __('app.currency') }}</span>
+                <span>{{ $isRtl ? 'مبلغ کل:' : 'Total:' }} {{ number_format((float) $totalPrice) }} {{ __('app.currency') }}</span>
             </div>
+            @if(($mode ?? '') === 'subscription' && ! empty($planMeta))
+                <div class="hr" style="margin:12px 0;opacity:.2"></div>
+                <div class="sm" style="display:flex;flex-direction:column;gap:4px;opacity:.95">
+                    @foreach(($isRtl ? $planMeta['benefits_fa'] : $planMeta['benefits_en']) as $benefit)
+                        <div>✓ {{ $benefit }}</div>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         <!-- Sandbox Notice -->
