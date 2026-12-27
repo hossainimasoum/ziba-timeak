@@ -78,6 +78,11 @@ class AuthController extends Controller
             $chosenLocale = $fallbackLocale;
         }
 
+        $intended = (string) $request->session()->get('url.intended', '');
+        if ($intended !== '' && (str_contains($intended, '/notifications/poll') || str_contains($intended, '/call/signals'))) {
+            $request->session()->forget('url.intended');
+        }
+
         return redirect()->intended(route($user->dashboardRouteName()))
             ->withCookie(cookie('nobatino_locale', $chosenLocale, 60 * 24 * 365));
     }
