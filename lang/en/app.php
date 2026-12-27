@@ -481,4 +481,5 @@ return [
     'otp_try_later_popup' => 'Too many wrong OTP attempts (5/5). Please try later.',
     'otp_cooldown_error' => 'Please wait :seconds seconds before requesting a new OTP (2-minute cooldown).',
     'otp_resent_success' => 'A new 6-digit OTP has been sent to your email address.',
+    'otp_send_failed' => 'Could not send email via mail server. Please check SMTP credentials or try again later.',
 ];

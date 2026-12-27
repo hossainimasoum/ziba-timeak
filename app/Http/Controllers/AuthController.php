@@ -353,10 +353,17 @@ class AuthController extends Controller
             'otp_attempts' => 0,
         ])->save();
 
+        $sent = false;
         try {
-            PlatformNotifier::sendWelcomeAndVerification($user);
+            $sent = PlatformNotifier::sendWelcomeAndVerification($user);
         } catch (\Throwable $e) {
             Log::warning('Resend OTP email failed.', ['error' => $e->getMessage()]);
+        }
+
+        if (! $sent) {
+            return back()
+                ->with('error', __('app.otp_send_failed'))
+                ->withErrors(['otp' => __('app.otp_send_failed')]);
         }
 
         return back()->with('success', __('app.otp_resent_success'));
