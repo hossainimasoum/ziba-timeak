@@ -18,6 +18,6 @@ class LocaleController extends Controller
             auth()->user()->update(['preferred_locale' => $locale]);
         }
 
-        return back();
+        return back()->withCookie(cookie('nobatino_locale', $locale, 60 * 24 * 365));
     }
 }

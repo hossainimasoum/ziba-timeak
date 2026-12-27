@@ -66,7 +66,7 @@ class ProfileController extends Controller
                 : 'The main Platform Owner account cannot be deleted.');
         }
 
-        $preservedLocale = session('locale', $user->preferred_locale ?? app()->getLocale());
+        $preservedLocale = session('locale') ?: $request->cookie('nobatino_locale') ?: $user->preferred_locale ?: app()->getLocale();
         if (! in_array($preservedLocale, ['en', 'fa'], true)) {
             $preservedLocale = 'en';
         }
@@ -84,7 +84,8 @@ class ProfileController extends Controller
 
         return redirect()->route('home')->with('success', $preservedLocale === 'fa'
             ? 'حساب کاربری شما با موفقیت حذف شد.'
-            : 'Your account has been permanently deleted.');
+            : 'Your account has been permanently deleted.')
+            ->withCookie(cookie('nobatino_locale', $preservedLocale, 60 * 24 * 365));
     }
 
     public function update(Request $request): RedirectResponse
@@ -126,7 +127,9 @@ class ProfileController extends Controller
         $user->update($updates);
         session(['locale' => $validated['preferred_locale']]);
 
-        return redirect()->route('profile.edit')->with('success', __('app.profile_updated_success'));
+        return redirect()->route('profile.edit')
+            ->with('success', __('app.profile_updated_success', [], $validated['preferred_locale']))
+            ->withCookie(cookie('nobatino_locale', $validated['preferred_locale'], 60 * 24 * 365));
     }
 
     public function deleteAvatar(Request $request): RedirectResponse

@@ -13,7 +13,22 @@ class SetLocale
         $locale = session('locale');
 
         if (! in_array($locale, ['en', 'fa'], true)) {
-            $locale = auth()->check() ? auth()->user()->preferred_locale : config('app.locale', 'en');
+            $cookieLocale = $request->cookie('nobatino_locale');
+            if (in_array($cookieLocale, ['en', 'fa'], true)) {
+                $locale = $cookieLocale;
+                session(['locale' => $locale]);
+            }
+        }
+
+        if (! in_array($locale, ['en', 'fa'], true) && auth()->check()) {
+            $locale = auth()->user()->preferred_locale;
+            if (in_array($locale, ['en', 'fa'], true)) {
+                session(['locale' => $locale]);
+            }
+        }
+
+        if (! in_array($locale, ['en', 'fa'], true)) {
+            $locale = config('app.locale', 'en');
         }
 
         if (! in_array($locale, ['en', 'fa'], true)) {

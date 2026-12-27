@@ -725,6 +725,32 @@ class SalonPlatformTest extends TestCase
             ->assertSee('lang="fa"', false)
             ->assertSee('dir="rtl"', false)
             ->assertSee('نوبتینو');
+
+        // 3. Logging into an account whose DB preferred_locale is 'en' keeps browser's chosen 'fa' and never snaps to English
+        $this->seed(DatabaseSeeder::class);
+        $enUser = User::where('email', 'customer@zibatime.test')->firstOrFail();
+        $this->assertSame('en', $enUser->preferred_locale);
+
+        $this->withCookie('nobatino_locale', 'fa')->post('/login', [
+            'email' => 'customer@zibatime.test',
+            'password' => 'password',
+        ])->assertRedirect(route('profile.edit'));
+
+        $this->assertSame('fa', session('locale'));
+        $this->assertSame('fa', $enUser->fresh()->preferred_locale);
+
+        // 4. Even after session expires/restarts, nobatino_locale=fa cookie preserves Persian until user clicks /locale/en
+        $this->flushSession();
+        $this->withCookie('nobatino_locale', 'fa')->get('/')
+            ->assertOk()
+            ->assertSee('lang="fa"', false)
+            ->assertSee('dir="rtl"', false);
+
+        $this->get('/locale/en')->assertRedirect();
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('lang="en"', false)
+            ->assertSee('dir="ltr"', false);
     }
 
     public function test_task1_salon_categories_owner_update_and_filtering_in_en_and_fa(): void

@@ -18,13 +18,18 @@ class EnsureRole
         }
 
         if (! $user->is_active) {
+            $preservedLocale = session('locale') ?: $request->cookie('nobatino_locale', 'en');
+            if (! in_array($preservedLocale, ['en', 'fa'], true)) {
+                $preservedLocale = 'en';
+            }
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+            $request->session()->put('locale', $preservedLocale);
 
             return redirect()->route('login')->withErrors([
-                'email' => __('app.account_suspended'),
-            ]);
+                'email' => __('app.account_suspended', [], $preservedLocale),
+            ])->withCookie(cookie('nobatino_locale', $preservedLocale, 60 * 24 * 365));
         }
 
         if ($roles !== [] && ! $user->hasRole(...$roles)) {

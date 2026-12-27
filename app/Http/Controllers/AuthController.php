@@ -51,16 +51,35 @@ class AuthController extends Controller
 
         $user = $request->user();
         if (! $user->is_active) {
+            $preservedLocale = session('locale') ?: $request->cookie('nobatino_locale', 'en');
+            if (! in_array($preservedLocale, ['en', 'fa'], true)) {
+                $preservedLocale = 'en';
+            }
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+            $request->session()->put('locale', $preservedLocale);
 
-            return back()->withErrors(['email' => __('app.account_suspended')]);
+            return back()
+                ->withErrors(['email' => __('app.account_suspended', [], $preservedLocale)])
+                ->withCookie(cookie('nobatino_locale', $preservedLocale, 60 * 24 * 365));
         }
 
-        session(['locale' => $user->preferred_locale ?: session('locale', 'en')]);
+        // Preserve user's active language choice so logging in never snaps back to English
+        $chosenLocale = session('locale') ?: $request->cookie('nobatino_locale');
+        if (in_array($chosenLocale, ['en', 'fa'], true)) {
+            session(['locale' => $chosenLocale]);
+            if ($user->preferred_locale !== $chosenLocale) {
+                $user->update(['preferred_locale' => $chosenLocale]);
+            }
+        } else {
+            $fallbackLocale = in_array($user->preferred_locale, ['en', 'fa'], true) ? $user->preferred_locale : 'en';
+            session(['locale' => $fallbackLocale]);
+            $chosenLocale = $fallbackLocale;
+        }
 
-        return redirect()->intended(route($user->dashboardRouteName()));
+        return redirect()->intended(route($user->dashboardRouteName()))
+            ->withCookie(cookie('nobatino_locale', $chosenLocale, 60 * 24 * 365));
     }
 
     public function demoLogin(Request $request, string $role): RedirectResponse
@@ -435,13 +454,20 @@ class AuthController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
+            $preservedLocale = session('locale') ?: $request->cookie('nobatino_locale', app()->getLocale());
+            if (! in_array($preservedLocale, ['en', 'fa'], true)) {
+                $preservedLocale = 'en';
+            }
             if (Auth::check()) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
             }
+            $request->session()->put('locale', $preservedLocale);
 
-            return redirect()->route('login')->with('success', __('app.password_reset_success'));
+            return redirect()->route('login')
+                ->with('success', __('app.password_reset_success', [], $preservedLocale))
+                ->withCookie(cookie('nobatino_locale', $preservedLocale, 60 * 24 * 365));
         }
 
         return back()->withInput($request->only('email'))->withErrors(['email' => __('app.password_reset_failed')]);
@@ -449,7 +475,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $preservedLocale = session('locale', Auth::user()?->preferred_locale ?? app()->getLocale());
+        $preservedLocale = session('locale') ?: $request->cookie('nobatino_locale') ?: Auth::user()?->preferred_locale ?: app()->getLocale();
         if (! in_array($preservedLocale, ['en', 'fa'], true)) {
             $preservedLocale = 'en';
         }
@@ -459,7 +485,9 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
         $request->session()->put('locale', $preservedLocale);
 
-        return redirect()->route('home')->with('success', __('app.logged_out', [], $preservedLocale));
+        return redirect()->route('home')
+            ->with('success', __('app.logged_out', [], $preservedLocale))
+            ->withCookie(cookie('nobatino_locale', $preservedLocale, 60 * 24 * 365));
     }
 
     private function notifyAdminsOfPendingProvider(string $providerName): void
