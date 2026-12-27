@@ -22,9 +22,6 @@ class SetLocale
 
         if (! in_array($locale, ['en', 'fa'], true) && auth()->check()) {
             $locale = auth()->user()->preferred_locale;
-            if (in_array($locale, ['en', 'fa'], true)) {
-                session(['locale' => $locale]);
-            }
         }
 
         if (! in_array($locale, ['en', 'fa'], true)) {

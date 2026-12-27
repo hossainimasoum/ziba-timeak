@@ -727,7 +727,6 @@ class SalonPlatformTest extends TestCase
             ->assertSee('نوبتینو');
 
         // 3. Logging into an account whose DB preferred_locale is 'en' keeps browser's chosen 'fa' and never snaps to English
-        $this->seed(DatabaseSeeder::class);
         $enUser = User::where('email', 'customer@zibatime.test')->firstOrFail();
         $this->assertSame('en', $enUser->preferred_locale);
 
