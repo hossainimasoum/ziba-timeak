@@ -10,6 +10,16 @@ class EnsureOtpVerified
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $user = $request->user();
+
+        if ($user && ! $user->hasVerifiedEmail()) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('app.verify_otp_title')], 403);
+            }
+
+            return redirect()->route('verification.notice');
+        }
+
         return $next($request);
     }
 }

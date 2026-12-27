@@ -98,6 +98,29 @@
         </form>
     </div>
 
+    @if(! $user->hasVerifiedEmail())
+        <div id="verify-email" class="card pad" style="margin-top:16px">
+            <div class="b sm" style="margin-bottom:8px">{{ $isRtl ? 'تأیید آدرس ایمیل (بدون نیاز به VPN)' : 'Verify Email Address (No VPN Needed)' }}</div>
+            @if(! empty($inAppVerificationCode))
+                <p class="mute sm" style="margin-bottom:10px">
+                    {{ $isRtl ? 'کد ۶ رقمی تأیید شما:' : 'Your 6-digit verification code:' }}
+                    <strong dir="ltr" style="color:var(--acc);letter-spacing:3px;margin-inline-start:6px">{{ $inAppVerificationCode }}</strong>
+                </p>
+            @endif
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                <form method="POST" action="{{ route('verification.code') }}" style="display:inline-flex;gap:8px;align-items:center">
+                    @csrf
+                    <input type="text" name="code" value="{{ $inAppVerificationCode ?? '' }}" maxlength="6" placeholder="6-digit code" dir="ltr" class="inp" style="width:150px;padding:9px 12px;text-align:center">
+                    <button type="submit" class="btn s tap">{{ __('app.verify_code_btn') }}</button>
+                </form>
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="btn ghost s tap">{{ __('app.resend_verification_btn') }}</button>
+                </form>
+            </div>
+        </div>
+    @endif
+
     @if(! $user->isPlatformOwner())
         <div class="card pad" style="margin-top:16px;border-color:rgba(232,131,127,.38)">
             <div class="b sm" style="color:var(--bad);margin-bottom:6px">

@@ -40,19 +40,24 @@ class ProfileController extends Controller
         }
 
         $recentNotifications = $user->appNotifications()->latest()->take(12)->get();
+        $inAppVerificationCode = $user->hasVerifiedEmail() ? null : PlatformNotifier::generateVerificationCode($user);
 
         return view('profile.edit', [
             'user' => $user,
             'refundedCredit' => $refundedCredit,
             'recentNotifications' => $recentNotifications,
             'offeredWaitlist' => $offeredWaitlist,
+            'inAppVerificationCode' => $inAppVerificationCode,
         ]);
     }
 
     public function editForm(Request $request): View
     {
+        $user = $request->user();
+
         return view('profile.edit-form', [
-            'user' => $request->user(),
+            'user' => $user,
+            'inAppVerificationCode' => $user->hasVerifiedEmail() ? null : PlatformNotifier::generateVerificationCode($user),
         ]);
     }
 
@@ -118,6 +123,7 @@ class ProfileController extends Controller
 
         if (filled($validated['email'] ?? null) && strtolower(trim($validated['email'])) !== strtolower($user->email)) {
             $updates['email'] = trim($validated['email']);
+            $updates['email_verified_at'] = null;
         }
 
         if (filled($validated['password'] ?? null)) {

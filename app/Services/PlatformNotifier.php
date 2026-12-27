@@ -80,26 +80,6 @@ class PlatformNotifier
         return "{$base}/reset-password/{$token}?email={$email}";
     }
 
-    public static function notifyWelcomeInApp(User $user): void
-    {
-        $welcomeLink = match ($user->role) {
-            User::ROLE_SALON_OWNER => route('salon.dashboard'),
-            User::ROLE_MOBILE_STYLIST => route('stylist.dashboard'),
-            User::ROLE_ADMIN, User::ROLE_PLATFORM_OWNER => route('admin.dashboard'),
-            default => route('salons.index'),
-        };
-
-        self::notifyUser(
-            $user,
-            'welcome',
-            'Welcome to Nobatino',
-            'به نوبتینو خوش آمدید',
-            'Your account is active and ready to use.',
-            'حساب کاربری شما با موفقیت ایجاد شد و آماده استفاده است.',
-            $welcomeLink
-        );
-    }
-
     public static function sendWelcomeAndVerification(User $user): bool
     {
         $locale = in_array($user->preferred_locale, ['en', 'fa'], true) ? $user->preferred_locale : 'en';
