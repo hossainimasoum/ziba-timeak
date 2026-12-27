@@ -1599,12 +1599,20 @@ class SalonPlatformTest extends TestCase
         $salon = Salon::where('status', 'approved')->firstOrFail();
         $customer = User::where('role', User::ROLE_CUSTOMER)->firstOrFail();
 
-        // Booking Step 4 omits removed Shaparak green box text
+        // Booking Step 4 omits removed Shaparak green box text, and signed-in non-customer is NOT sent to /login on salon page
         $this->actingAs($customer)
             ->get('/salons/' . $salon->slug)
             ->assertOk()
             ->assertSee('SANDBOX')
+            ->assertDontSee('Sign in to Book')
             ->assertDontSee('simulated Shaparak payment gateway sandbox');
+
+        $salonOwner = User::where('role', User::ROLE_SALON_OWNER)->firstOrFail();
+        $this->actingAs($salonOwner)
+            ->get('/salons/' . $salon->slug)
+            ->assertOk()
+            ->assertDontSee('Sign in to Book')
+            ->assertSee('Customer account required');
 
         // Unauthenticated GET or POST /logout still redirects straight to homepage, never /login
         $this->post('/logout')->assertRedirect(route('home'));

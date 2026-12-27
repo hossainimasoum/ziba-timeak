@@ -16,6 +16,7 @@
         : $provider->fallbackPhotoUrl();
 
     $isCustomer = auth()->check() && auth()->user()->role === 'customer';
+    $isSignedInOtherRole = auth()->check() && ! $isCustomer;
     $pendingDepositBooking = $isCustomer ? \App\Models\Booking::pendingDepositReviewFor(auth()->user()) : null;
     $ctaLabel = $isCustomer
         ? ($isRtl ? 'رزرو' : 'Book')
@@ -115,6 +116,8 @@
                         <b>{{ number_format((float) $service->price) }} {{ __('app.currency') }}</b>
                         @if($isCustomer)
                             <button type="button" onclick="openBookingModal({{ $service->id }})" class="btn s tap">{{ $ctaLabel }}</button>
+                        @elseif($isSignedInOtherRole)
+                            <span class="tag" style="font-size:11px">{{ $isRtl ? 'نیازمند حساب مشتری' : 'Customer account required' }}</span>
                         @else
                             <a href="{{ route('login') }}" class="btn s tap">{{ $ctaLabel }}</a>
                         @endif
@@ -208,6 +211,10 @@
         <div class="sfoot">
             @if($isCustomer)
                 <button type="button" onclick="openBookingModal(null)" class="btn block tap">{{ $bottomCtaLabel }}</button>
+            @elseif($isSignedInOtherRole)
+                <a href="{{ route(auth()->user()->dashboardRouteName()) }}" class="btn ghost block tap">
+                    {{ $isRtl ? 'شما با نقش ' . __('app.roles.' . auth()->user()->role) . ' وارد شده‌اید — برای رزرو با حساب مشتری وارد شوید' : 'Signed in as ' . __('app.roles.' . auth()->user()->role) . ' — Sign in as Customer to Book' }}
+                </a>
             @else
                 <a href="{{ route('login') }}" class="btn block tap">{{ $bottomCtaLabel }}</a>
             @endif
