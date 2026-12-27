@@ -78,25 +78,6 @@ class AuthController extends Controller
             $chosenLocale = $fallbackLocale;
         }
 
-        if (! $user->hasVerifiedEmail()) {
-            $cooldownPassed = ! $user->otp_sent_at || $user->otp_sent_at->diffInSeconds(now()) >= 120;
-            $notLocked = ! ($user->otp_locked_until && $user->otp_locked_until->isFuture());
-            if ($notLocked && (blank($user->otp_code) || $cooldownPassed)) {
-                $user->forceFill([
-                    'otp_code' => (string) random_int(100000, 999999),
-                    'otp_sent_at' => now(),
-                ])->save();
-                try {
-                    PlatformNotifier::sendWelcomeAndVerification($user);
-                } catch (\Throwable $e) {
-                    Log::warning('Login OTP email failed.', ['error' => $e->getMessage()]);
-                }
-            }
-
-            return redirect()->route('verification.notice')
-                ->withCookie(cookie('nobatino_locale', $chosenLocale, 60 * 24 * 365));
-        }
-
         $intended = (string) $request->session()->get('url.intended', '');
         if ($intended !== '' && (str_contains($intended, '/notifications/poll') || str_contains($intended, '/call/signals'))) {
             $request->session()->forget('url.intended');
@@ -185,9 +166,10 @@ class AuthController extends Controller
                 'role' => $assignedRole,
                 'preferred_locale' => app()->getLocale(),
                 'is_active' => true,
+                'email_verified_at' => now(),
                 'password' => $validated['password'],
-                'otp_code' => (string) random_int(100000, 999999),
-                'otp_sent_at' => now(),
+                'otp_code' => null,
+                'otp_sent_at' => null,
                 'otp_attempts' => 0,
             ]);
 
@@ -237,40 +219,20 @@ class AuthController extends Controller
             }
         }
 
-        $mailSent = false;
-        try {
-            $mailSent = PlatformNotifier::sendWelcomeAndVerification($user);
-        } catch (\Throwable $e) {
-            Log::warning('Welcome verification dispatch failed after registration.', ['error' => $e->getMessage()]);
-        }
+        PlatformNotifier::notifyWelcomeInApp($user);
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('verification.notice')
-            ->with('success', __($mailSent ? 'app.registration_email_sent' : 'app.registration_smtp_missing'));
+        return redirect()->route($user->dashboardRouteName())
+            ->with('success', app()->getLocale() === 'fa'
+                ? 'حساب کاربری شما با موفقیت ایجاد شد!'
+                : 'Your account has been created successfully!');
     }
 
-    public function showVerifyOtp(Request $request): View|RedirectResponse
+    public function showVerifyOtp(Request $request): RedirectResponse
     {
-        $user = $request->user()->fresh();
-        if ($user->hasVerifiedEmail()) {
-            return redirect()->route($user->dashboardRouteName())
-                ->with('success', __('app.otp_verified_popup'));
-        }
-
-        $isLocked = $user->otp_locked_until !== null && $user->otp_locked_until->isFuture();
-        $cooldownSeconds = 0;
-        if ($user->otp_sent_at) {
-            $cooldownSeconds = max(0, 120 - (int) $user->otp_sent_at->diffInSeconds(now()));
-        }
-
-        return view('auth.verify-otp', [
-            'user' => $user,
-            'isLocked' => $isLocked,
-            'cooldownSeconds' => $cooldownSeconds,
-            'attemptsUsed' => (int) $user->otp_attempts,
-        ]);
+        return redirect()->route($request->user()->dashboardRouteName());
     }
 
     public function verifyOtp(Request $request): RedirectResponse
