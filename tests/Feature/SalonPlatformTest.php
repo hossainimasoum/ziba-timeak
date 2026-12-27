@@ -1616,8 +1616,17 @@ class SalonPlatformTest extends TestCase
             ->post('/verify-account/otp', ['otp' => $firstOtp])
             ->assertSessionHas('error', __('app.otp_try_later_popup'));
 
-        // Clear lock & rewind otp_sent_at by 3 minutes -> Request New OTP works!
+        // If mail server is unconfigured/failing, resend reports honest error instead of false success
         $user->refresh()->update(['otp_locked_until' => null, 'otp_attempts' => 0, 'otp_sent_at' => now()->subMinutes(3)]);
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.username' => null]);
+        $this->actingAs($user->fresh())
+            ->post('/verify-account/resend')
+            ->assertSessionHas('error', __('app.otp_send_failed'))
+            ->assertSessionHasErrors('otp');
+
+        // Restore working test mailer & rewind cooldown -> Request New OTP works!
+        config(['mail.default' => 'array']);
+        $user->refresh()->update(['otp_sent_at' => now()->subMinutes(3)]);
         $this->actingAs($user->fresh())
             ->post('/verify-account/resend')
             ->assertSessionHas('success', __('app.otp_resent_success'));
