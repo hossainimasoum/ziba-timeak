@@ -258,7 +258,7 @@ class SalonPlatformTest extends TestCase
         $this->actingAs($customer)->get('/stylist/dashboard')->assertForbidden();
     }
 
-    public function test_registration_sends_welcome_verification_email_and_verifies_signed_link(): void
+    public function test_registration_activates_account_immediately_without_otp_or_email(): void
     {
         Mail::fake();
 
@@ -270,28 +270,16 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'Secret#1234',
             'password_confirmation' => 'Secret#1234',
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect(route('profile.edit'));
 
         $user = User::where('email', 'newclient@zibatime.test')->firstOrFail();
-        $this->assertNull($user->email_verified_at);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertNull($user->otp_code);
 
-        Mail::assertSent(WelcomeVerifyMail::class, fn ($mail) => $mail->hasTo('newclient@zibatime.test'));
+        // No OTP or verification email is dispatched on signup
+        Mail::assertNothingSent();
 
-        $verifyUrl = \App\Services\PlatformNotifier::buildVerificationUrl($user);
-
-        // Invalid token shows clean Not-Approved status page instead of raw error
-        $this->get("/email/verify/{$user->id}/invalidhash")
-            ->assertOk()
-            ->assertSee('Email Verification Link Invalid or Expired');
-
-        // Valid verification link opens dedicated Email Approved & Verified page
-        $this->get($verifyUrl)
-            ->assertOk()
-            ->assertSee('Email Approved & Verified');
-
-        $this->assertNotNull($user->fresh()->email_verified_at);
-
-        // Profile update & password reset form load
+        // Profile update loads and saves directly
         $this->actingAs($user->fresh())->put('/profile', [
             'name' => 'Updated Client',
             'phone' => '+989120009999',
@@ -301,7 +289,7 @@ class SalonPlatformTest extends TestCase
 
         $this->assertSame('Updated Client', $user->fresh()->name);
 
-        // Registering as salon_owner automatically creates a starter pending Salon record
+        // Registering as salon_owner skips OTP directly to salon.dashboard and creates pending Salon record
         $this->post('/logout');
         $this->post('/register', [
             'name' => 'Golden Scissors Shop',
@@ -311,11 +299,9 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_SALON_OWNER,
             'password' => 'Secret#1234',
             'password_confirmation' => 'Secret#1234',
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect(route('salon.dashboard'));
 
-        $owner = User::where('email', 'goldenscissors@zibatime.test')->firstOrFail();
-        $this->actingAs($owner)->post('/verify-account/otp', ['otp' => $owner->otp_code])
-            ->assertRedirect(route('salon.dashboard'));
+        Mail::assertNothingSent();
 
         $this->assertDatabaseHas('salons', [
             'name_en' => 'Golden Scissors Shop',
@@ -727,7 +713,7 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'Secret#1234',
             'password_confirmation' => 'Secret#1234',
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect(route('profile.edit'));
 
         $this->assertDatabaseHas('users', ['email' => 'maryam.nobatino@example.com']);
 
@@ -1299,7 +1285,7 @@ class SalonPlatformTest extends TestCase
             ->assertDontSee('class="fb"', false)
             ->assertDontSee('class="mob-hero-auth', false);
 
-        // 3. Unverified user goes to /verify-account OTP gate, verifies OTP, and deletes account from /profile/edit
+        // 3. Even legacy users without email_verified_at access /profile directly without OTP, no verification box in /profile/edit, and can delete account
         $user = User::create([
             'name' => 'Iran User',
             'email' => 'iranuser@nobatino.test',
@@ -1307,21 +1293,17 @@ class SalonPlatformTest extends TestCase
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
             'preferred_locale' => 'en',
-            'otp_code' => '654321',
-            'otp_sent_at' => now(),
             'password' => 'Secret#1234',
         ]);
 
-        // Unverified customer cannot skip straight to /profile
         $this->actingAs($user)
             ->get('/profile')
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk();
 
         $this->actingAs($user)
-            ->post('/verify-account/otp', ['otp' => '654321'])
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHas('success', __('app.otp_verified_popup'));
-        $this->assertNotNull($user->fresh()->email_verified_at);
+            ->get('/profile/edit')
+            ->assertOk()
+            ->assertDontSee('6-digit verification code');
 
         // 4. User can delete their own account from /profile/edit
         $this->actingAs($user->fresh())
@@ -1376,7 +1358,7 @@ class SalonPlatformTest extends TestCase
             ])->assertSessionHasErrors('phone');
         }
 
-        // 4. Valid Pakistan number (+923001234567) is silently accepted and goes to /verify-account
+        // 4. Valid Pakistan number (+923001234567) is silently accepted and goes directly to /profile without OTP
         $this->post('/register', [
             'name' => 'Pakistani Client',
             'email' => 'pakclient@nobatino.test',
@@ -1385,13 +1367,13 @@ class SalonPlatformTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
             'password' => 'Strong#2026',
             'password_confirmation' => 'Strong#2026',
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect(route('profile.edit'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'pakclient@nobatino.test',
             'phone' => '+923001234567',
         ]);
-        Mail::assertSent(WelcomeVerifyMail::class, fn ($m) => $m->hasTo('pakclient@nobatino.test'));
+        Mail::assertNothingSent();
     }
 
     public function test_salon_and_stylist_daily_countdown_caps_and_pro_company_sandbox_upgrade(): void
@@ -1551,104 +1533,39 @@ class SalonPlatformTest extends TestCase
         $this->assertFalse($stylist->fresh()->hasReachedDailyLimitOn($targetDay));
     }
 
-    public function test_signin_otp_gate_2min_resend_5_attempts_lock_and_verify_by_email(): void
+    public function test_registration_and_login_skip_otp_and_legacy_verify_route_redirects(): void
     {
         Mail::fake();
 
-        // 1. Register unverified user -> lands on /verify-account and cannot enter /profile yet
+        // 1. Register user -> enters /profile directly without sending any OTP or email
         $this->post('/register', [
-            'name' => 'OTP Customer',
-            'email' => 'otpclient@nobatino.test',
+            'name' => 'Direct Client',
+            'email' => 'directclient@nobatino.test',
             'phone' => '+989127771122',
             'city' => 'Semnan',
             'role' => User::ROLE_CUSTOMER,
-            'password' => 'OtpPass#2026',
-            'password_confirmation' => 'OtpPass#2026',
-        ])->assertRedirect(route('verification.notice'));
-
-        $user = User::where('email', 'otpclient@nobatino.test')->firstOrFail();
-        $firstOtp = $user->otp_code;
-        $this->assertNotEmpty($firstOtp);
-
-        // Signing out and signing back in while still unverified also sends straight to /verify-account
-        $this->post('/logout')->assertRedirect(route('home'));
-        $this->post('/login', [
-            'email' => 'otpclient@nobatino.test',
-            'password' => 'OtpPass#2026',
-        ])->assertRedirect(route('verification.notice'));
-
-        // Requesting new OTP before 2 minutes is rejected with cooldown error
-        $this->actingAs($user)
-            ->post('/verify-account/resend')
-            ->assertSessionHasErrors('otp');
-
-        // Pressing "I Have Verified by Email" before clicking email link shows polite notice
-        $this->actingAs($user)
-            ->post('/verify-account/check-email')
-            ->assertSessionHasErrors('email_check');
-
-        // Even if 3+ minutes passed, submitting a wrong OTP resets the 2-minute resend cooldown
-        $user->refresh()->update(['otp_sent_at' => now()->subMinutes(3)]);
-        $this->actingAs($user->fresh())
-            ->post('/verify-account/otp', ['otp' => '000000'])
-            ->assertSessionHasErrors('otp');
-        $this->assertSame(1, $user->fresh()->otp_attempts);
-        $this->actingAs($user->fresh())
-            ->post('/verify-account/resend')
-            ->assertSessionHasErrors('otp');
-
-        // Entering 4 more wrong OTPs (total 5) triggers lockout with "Please try later"
-        for ($a = 2; $a <= 4; $a++) {
-            $this->actingAs($user)
-                ->post('/verify-account/otp', ['otp' => '000000'])
-                ->assertSessionHasErrors('otp');
-            $this->assertSame($a, $user->fresh()->otp_attempts);
-        }
-
-        // 5th wrong attempt locks out
-        $this->actingAs($user)
-            ->post('/verify-account/otp', ['otp' => '000000'])
-            ->assertSessionHas('error', __('app.otp_try_later_popup'));
-        $this->assertNotNull($user->fresh()->otp_locked_until);
-
-        // Even correct OTP or resend is blocked while locked ("Please try later")
-        $this->actingAs($user)
-            ->post('/verify-account/otp', ['otp' => $firstOtp])
-            ->assertSessionHas('error', __('app.otp_try_later_popup'));
-
-        // If mail server is unconfigured/failing, resend reports honest error instead of false success
-        $user->refresh()->update(['otp_locked_until' => null, 'otp_attempts' => 0, 'otp_sent_at' => now()->subMinutes(3)]);
-        config(['mail.default' => 'smtp', 'mail.mailers.smtp.username' => null]);
-        $this->actingAs($user->fresh())
-            ->post('/verify-account/resend')
-            ->assertSessionHas('error', __('app.otp_send_failed'))
-            ->assertSessionHasErrors('otp');
-
-        // Restore working test mailer & rewind cooldown -> Request New OTP works!
-        config(['mail.default' => 'array']);
-        $user->refresh()->update(['otp_sent_at' => now()->subMinutes(3)]);
-        $this->actingAs($user->fresh())
-            ->post('/verify-account/resend')
-            ->assertSessionHas('success', __('app.otp_resent_success'));
-
-        $newOtp = $user->fresh()->otp_code;
-        $this->assertNotEmpty($newOtp);
-
-        // Also test: verifying by email link + pressing "I Have Verified by Email" lets user into /profile
-        $verifyUrl = \App\Services\PlatformNotifier::buildVerificationUrl($user->fresh());
-        $this->get($verifyUrl)->assertOk()->assertSee('Email Approved & Verified');
-
-        $this->actingAs($user->fresh())
-            ->post('/verify-account/check-email')
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHas('success', __('app.otp_verified_popup'));
-
-        // Signing out and logging back in once verified MUST NOT ask for OTP again
-        $this->post('/logout')->assertRedirect(route('home'));
-        $this->post('/login', [
-            'email' => 'otpclient@nobatino.test',
-            'password' => 'OtpPass#2026',
+            'password' => 'DirectPass#2026',
+            'password_confirmation' => 'DirectPass#2026',
         ])->assertRedirect(route('profile.edit'));
+
+        Mail::assertNothingSent();
+
+        $user = User::where('email', 'directclient@nobatino.test')->firstOrFail();
+        $this->assertNull($user->otp_code);
+
+        // 2. Old /verify-account URL redirects cleanly to user dashboard
+        $this->actingAs($user)
+            ->get('/verify-account')
+            ->assertRedirect(route('profile.edit'));
+
+        // 3. Signing out and logging back in goes straight to /profile with zero OTP prompt
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->post('/login', [
+            'email' => 'directclient@nobatino.test',
+            'password' => 'DirectPass#2026',
+        ])->assertRedirect(route('profile.edit'));
+
+        Mail::assertNothingSent();
     }
 
     public function test_bulletproof_logout_and_clean_sandbox_step4_ui(): void

@@ -9,18 +9,12 @@
     $refundedCredit = $refundedCredit ?? 0;
     $recentNotifications = $recentNotifications ?? collect();
     $offeredWaitlist = $offeredWaitlist ?? collect();
-    $inAppVerificationCode = $inAppVerificationCode ?? null;
 @endphp
 
 <div class="pwrap" style="padding-top:24px">
     <div class="hdr">
         <h1>{{ __('app.nav_profile_short') }}</h1>
         <div class="acts">
-            @if($user->hasVerifiedEmail())
-                <span class="tag ok">{{ __('app.email_verified_badge') }}</span>
-            @else
-                <a href="{{ route('profile.edit_form') }}#verify-email" class="btn ghost s tap">{{ __('app.verify_code_btn') }}</a>
-            @endif
             <a href="{{ route('profile.edit_form') }}" class="btn s tap">{{ __('app.edit_profile_btn') }}</a>
         </div>
     </div>
